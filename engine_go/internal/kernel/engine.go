@@ -217,13 +217,13 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 
 	// Compile metabolism formulas.
 	metabRows, err := db.Conn.Query(
-		"SELECT nutrient_id, min_formula, critical_formula, optimal_formula, max_formula FROM metabolism ORDER BY nutrient_id")
+		"SELECT nutrient_id, min_formula, critical_formula, optimal_formula, max_formula, initial_formula FROM metabolism ORDER BY nutrient_id")
 	if err == nil {
 		defer metabRows.Close()
 		for metabRows.Next() {
 			var nutID int64
-			var minF, critF, optF, maxF string
-			if err := metabRows.Scan(&nutID, &minF, &critF, &optF, &maxF); err != nil {
+			var minF, critF, optF, maxF, initF string
+			if err := metabRows.Scan(&nutID, &minF, &critF, &optF, &maxF, &initF); err != nil {
 				continue
 			}
 			nIdx := int(nutID - 1)
@@ -231,6 +231,7 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			registry.Compile(fmt.Sprintf("metabolism.%d.critical", nIdx), critF)
 			registry.Compile(fmt.Sprintf("metabolism.%d.optimal", nIdx), optF)
 			registry.Compile(fmt.Sprintf("metabolism.%d.max", nIdx), maxF)
+			registry.Compile(fmt.Sprintf(initialReserveKeyFmt, nIdx), initF)
 		}
 		err = metabRows.Err()
 	}
@@ -602,7 +603,59 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		dynamicSubstrates: dynamicSubstrates,
 	}
 
+	initAgentReserves(w, registry, eval, envBuilder)
 	return e, nil
+}
+
+// initialReserveKeyFmt is the registry key of a nutrient's initial-reserve
+// formula (metabolism.initial_formula). It is not part of EvalRefValues because
+// it is only evaluated once per agent, at load time.
+const initialReserveKeyFmt = "metabolism.%d.initial"
+
+// defaultInitialReserve is used when a nutrient has no metabolism row or its
+// formula fails to evaluate (same default as the schema).
+const defaultInitialReserve = 50
+
+// initAgentReserves sets the reserves of every initial agent from the
+// metabolism initial_formula of each nutrient (Cold Path, once per agent).
+//
+// Legacy (EditorEntornos.InsertaAgente): per inserted agent and per nutrient,
+// Reservas.X := Mediador.ValorEntero['InicialX'], i.e. the formula (one per
+// nutrient, with no per-prototype/stage variant) is evaluated with the agent's
+// variables, may use randomness, and the result is rounded (Calculate.GetInt).
+// Nutrients are evaluated in order, so a formula sees the reserves already set
+// for earlier nutrients (the rest start at 0). The legacy does not clamp the
+// value to the reserve maximum, and neither do we.
+func initAgentReserves(w *world.World, reg *formulas.Registry, eval *formulas.Evaluator, envBuilder *formulas.EnvBuilder) {
+	numNut := w.Config.NumNutrients
+	a := w.Agents
+	envBuilder.SetWorldVars(w)
+	for i := 0; i < a.Count; i++ {
+		for n := 0; n < numNut; n++ {
+			a.Reserves[i*numNut+n] = 0
+		}
+		for n := 0; n < numNut; n++ {
+			// Variables are rebuilt per nutrient so the formula sees the
+			// reserves set so far.
+			envBuilder.SetAgentVars(w, i)
+			a.Reserves[i*numNut+n] = evalInitialReserve(reg, eval, n)
+		}
+	}
+}
+
+// evalInitialReserve evaluates one nutrient's initial-reserve formula and
+// rounds it to the nearest integer (halves away from zero, like the legacy
+// FormatFloat('0')).
+func evalInitialReserve(reg *formulas.Registry, eval *formulas.Evaluator, nutrient int) int32 {
+	p := reg.Get(fmt.Sprintf(initialReserveKeyFmt, nutrient))
+	if p == nil {
+		return defaultInitialReserve
+	}
+	v, err := eval.RunProgramFloat(p)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+		return defaultInitialReserve
+	}
+	return int32(math.Round(v))
 }
 
 // Tick executes one simulation cycle.

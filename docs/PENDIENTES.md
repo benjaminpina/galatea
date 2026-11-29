@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 12, 13 y 14 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+Los ítems 1 a 9, 12, 13, 14, 16 y 17 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
 El ítem 15 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6 y 7 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7 y 8 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -26,7 +26,7 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 5 | ~~Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes~~ **HECHO** | Media |
 | 6 | ~~Clave de fórmulas morfológicas por prototipo con ID aproximado~~ **HECHO** | Media |
 | 7 | ~~Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos~~ **HECHO** | Media |
-| 8 | Reservas iniciales de los agentes | Media |
+| 8 | ~~Reservas iniciales de los agentes~~ **HECHO** | Media |
 | 9 | Auditoría del editor Flutter frente al engine | Media |
 | 10 | Repaso sistemático legacy contra engine | Media |
 | 11 | Validación estadística legacy contra nuevo | Opcional |
@@ -34,6 +34,8 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 13 | Semilla de azar opcional para depuración | Baja |
 | 14 | Orden total en la carga de interacción de agentes y fuentes | Baja |
 | 15 | Actualizar la documentación y las métricas | Final |
+| 16 | Genotipo de los agentes iniciales | Media |
+| 17 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
 
 ---
 
@@ -412,7 +414,17 @@ reserva de la hembra nunca supera su máximo por consumo de paquetes.
 
 ---
 
-## Ítem 8. Reservas iniciales de los agentes
+## Ítem 8. Reservas iniciales de los agentes (HECHO)
+
+**Estado:** hecho. Había diferencia funcional: `loadInitialReserves` parseaba `initial_formula` como
+entero y cualquier otra fórmula caía a 50 para todos los agentes. El legacy (`EditorEntornos.pas`
+1286-1289, `Mediadores.pas` 625) evalúa por agente inicial la fórmula `Metabolismo[4,i]` (una por
+nutriente, sin variante por prototipo ni estadio) con las variables del agente, con azar posible,
+redondeando (`Calculate.GetInt`), en orden de nutriente y sin limitar al máximo. Ahora
+`initAgentReserves` (`engine.go`, Cold Path de `Build`) hace lo mismo con la clave
+`metabolism.N.initial`. Valor por defecto 50 si falta la fila o la fórmula falla. El loader ya no
+fija reservas. Tests en `kernel/initial_reserves_test.go`. No se probó con un proyecto real.
+Como el legacy no tiene valores por prototipo ni estadio, el editor (ítem 9) no necesita exponerlos.
 
 **Prioridad:** media. **Depende de:** nada.
 
@@ -655,3 +667,60 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 > si no se pudo medir algo, dilo.
 
 **Aceptación.** Cifras verificables con el comando indicado; ninguna métrica sin respaldo.
+
+---
+
+## Ítem 16. Genotipo de los agentes iniciales
+
+**Prioridad:** media. **Depende de:** ítem 8 (hallado allí).
+
+**Por qué va en este lugar.** Es una diferencia confirmada que afecta a los resultados de
+todo proyecto con loci, y las fórmulas de reservas iniciales (ítem 8), morfología y longevidad
+leen esas variables. Si el ítem 11 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
+
+**Por qué es necesario.** `loadAgents` (`world/loader.go`) no asigna genotipo ni dominancia a
+los agentes iniciales: quedan en 0. El legacy fija cada locus continuo y discreto, paterno y
+materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `InsertaAgente`,
+~1270-1280, `Genotipo.PatContinuos/MatContinuos/PatDiscretos/MatDiscretos`). Las variables
+`CL*`/`DL*` de un agente inicial valen hoy 0 en vez del valor dominante.
+
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: confirma en
+> `legacy_pascal/EditorEntornos.pas` (`InsertaAgente`) y en `Agentes.pas` cómo se genotipa un
+> agente inicial y qué valores usa (dominante del locus, dominancia). Compáralo con
+> `loadAgents` y con cómo el engine genotipa huevos y descendientes (`systems/genetics.go`,
+> esquema de `loci`). Haz que los agentes iniciales reciban el genotipo equivalente, en el
+> Cold Path. Agrega un test: un agente inicial expresa el valor dominante de cada locus
+> (variables `CL*`/`DL*`) y una fórmula de reserva inicial que lea un locus lo ve.
+
+**Aceptación.** Un agente inicial expresa el valor dominante de cada locus; test que lo fija.
+
+---
+
+## Ítem 17. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
+
+**Prioridad:** baja. **Depende de:** ítem 10 (para decidir con el repaso completo) y decisión
+del usuario.
+
+**Por qué va en este lugar.** Hallado en el ítem 8. Son diferencias menores que pueden
+agruparse con lo que revele el repaso, y la primera requiere una decisión.
+
+**Por qué es necesario.**
+- `formulas.toInt` trunca (`int(val)`) y el legacy redondea (`Calculate.GetInt`, vía
+  `FormatFloat`). Toda fórmula entera del engine (reservas mínima/crítica/óptima/máxima,
+  longevidad, costos, ganancias, etc.) difiere hasta en una unidad. El ítem 8 usa redondeo solo
+  para la reserva inicial.
+- Los `nutID - 1` de `Build` (`engine.go`) suponen IDs de nutriente contiguos desde 1, el mismo
+  problema que el ítem 2 corrigió en sustratos.
+
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: (1) confirma en el legacy si todas
+> las conversiones a entero de fórmulas redondean (`Calculate.GetInt`) o algunas truncan
+> (`Trunc`). Presenta al usuario las opciones (redondear en `toInt`, redondear solo donde el
+> legacy lo hace, mantener truncado) con su impacto, y espera su decisión. Implementa la
+> elegida con test. (2) Reemplaza `nutID - 1` por un índice por posición, como
+> `Config.SubstrateIndex`, en todos los usos de `Build` y del loader, con un test de IDs de
+> nutriente no contiguos.
+
+**Aceptación.** Decisión registrada en un comentario; test de redondeo; test de IDs no
+contiguos.
