@@ -9,8 +9,13 @@ import (
 // Evaluator runs compiled formula programs against an environment map.
 // It is designed to be reused across multiple evaluations by updating the
 // env map in place (avoiding allocations in the Hot Path).
+//
+// An Evaluator is NOT safe for concurrent use: it owns one reusable VM whose
+// stack and scratch buffers persist between runs (vm.Run would otherwise build
+// a fresh VM, and allocate, on every evaluation).
 type Evaluator struct {
 	env map[string]any
+	vm  vm.VM
 }
 
 // NewEvaluator creates an Evaluator with a pre-allocated environment map.
@@ -53,7 +58,7 @@ func (e *Evaluator) Clear() {
 
 // Run executes a compiled program and returns the raw result.
 func (e *Evaluator) Run(program *vm.Program) (any, error) {
-	result, err := vm.Run(program, e.env)
+	result, err := e.vm.Run(program, e.env)
 	if err != nil {
 		return nil, fmt.Errorf("formula eval: %w", err)
 	}

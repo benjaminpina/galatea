@@ -151,6 +151,11 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 
 	eval := formulas.NewEvaluator(128)
 	envBuilder := formulas.NewEnvBuilder(eval, w.Config)
+	// Registry keys are built from indices; precompute them once so the Hot
+	// Path does not format strings per lookup.
+	systems.PrecomputeKeys(
+		max(w.Config.NumPrototypes, max(w.Config.NumResourceTypes, w.Config.NumSubstrates)),
+		w.Config.NumPrototypes, w.Config.NumBehaviors)
 
 	// Compile morphology formulas from prototype_morphology table.
 	// Key pattern: "morph.<prototypeID>.<characterIdx>.gen" and ".env"
@@ -773,20 +778,26 @@ func (e *Engine) recordTick() {
 		}
 	}
 
-	// Count by prototype (adults).
-	for p := 0; p < w.Config.NumPrototypesM+w.Config.NumPrototypesF; p++ {
+	// Count by prototype (adults). PrototypeID is the DB id - 1; iterate the
+	// real prototype IDs instead of assuming they are contiguous.
+	protoIDs := append(append([]int32{}, w.Config.ProtoIDsM...), w.Config.ProtoIDsF...)
+	if len(protoIDs) == 0 { // config not loaded from a database
+		for p := 0; p < w.Config.NumPrototypesM+w.Config.NumPrototypesF; p++ {
+			protoIDs = append(protoIDs, int32(p))
+		}
+	}
+	for _, pid := range protoIDs {
 		c := 0
 		for i := 0; i < a.Count; i++ {
-			if a.StageID[i] == -1 && a.PrototypeID[i] == int32(p) {
+			if a.StageID[i] == -1 && a.PrototypeID[i] == pid {
 				c++
 			}
 		}
 		if c > 0 {
-			protoID := int64(p + 1)
+			protoID := int64(pid) + 1
 			counts = append(counts, storage.TickCount{Tick: tick, PrototypeID: &protoID, Count: c})
 		}
 	}
-
 	// Total egg count.
 	if w.Eggs.Count > 0 {
 		counts = append(counts, storage.TickCount{Tick: tick, Count: w.Eggs.Count})
@@ -1185,14 +1196,24 @@ func buildSubstrateAttractiveness(
 		return nil, spec
 	}
 
-	field := systems.NewSubstrateField(
-		cfg.NumPrototypes, cfg.NumBehaviors, cfg.GridWidth, cfg.GridHeight, cfg.NumSubstrates)
+	// Perceivers with identical effective rows share one storage slot, and
+	// perceivers with no rows get none (see SubstrateField memory notes).
+	slotOf, numSlots, reps := groupSubstrateRows(rows, cfg.NumPrototypes)
+	if numSlots == 0 {
+		return nil, spec
+	}
+	field := systems.NewSharedSubstrateField(
+		slotOf, numSlots, cfg.NumBehaviors, cfg.GridWidth, cfg.GridHeight, cfg.NumSubstrates)
 
 	// For each constant (substrate, perceiver) row, sweep every cell of the map
 	// that holds that substrate and radiate its attractiveness into the cells
 	// within radius, exactly as the legacy per-agent sweep would have, but from
 	// the substrate's point of view (equivalent, and computed once).
 	for _, row := range rows {
+		// Write each slot once, through its representative perceiver.
+		if !reps[row.perceiverIdx] {
+			continue
+		}
 		radius := row.radius
 		// A row must have a positive radius to perceive anything, and must
 		// contribute EITHER attractiveness (tendency) OR a constant interaction
@@ -1211,6 +1232,51 @@ func buildSubstrateAttractiveness(
 		}
 	}
 	return field, spec
+}
+
+// effectiveSubstrateRow reports whether a row adds anything to the field (the
+// same condition buildSubstrateAttractiveness uses to skip a row).
+func effectiveSubstrateRow(row substrateAttrRow) bool {
+	return row.radius > 0 && (row.attr != 0 || row.interVec != nil)
+}
+
+// groupSubstrateRows assigns storage slots to perceivers. Two perceivers get
+// the same slot when their effective rows (substrate, attractiveness, radius
+// and interaction vector) are identical, so the field stores that result once.
+// A perceiver with no effective rows gets slot -1. reps marks, per perceiver,
+// whether it is the representative that must write its slot.
+func groupSubstrateRows(rows []substrateAttrRow, numPerceivers int) (slotOf []int, numSlots int, reps []bool) {
+	perPerceiver := make([][]substrateAttrRow, numPerceivers)
+	for _, r := range rows {
+		if r.perceiverIdx < 0 || r.perceiverIdx >= numPerceivers || !effectiveSubstrateRow(r) {
+			continue
+		}
+		perPerceiver[r.perceiverIdx] = append(perPerceiver[r.perceiverIdx], r)
+	}
+	slotOf = make([]int, numPerceivers)
+	reps = make([]bool, numPerceivers)
+	bySig := make(map[string]int)
+	for p, rs := range perPerceiver {
+		if len(rs) == 0 {
+			slotOf[p] = -1
+			continue
+		}
+		sort.SliceStable(rs, func(i, j int) bool { return rs[i].substrateIdx < rs[j].substrateIdx })
+		var sb strings.Builder
+		for _, r := range rs {
+			fmt.Fprintf(&sb, "%d|%d|%g|%v;", r.substrateIdx, r.attr, r.radius, r.interVec)
+		}
+		sig := sb.String()
+		slot, ok := bySig[sig]
+		if !ok {
+			slot = numSlots
+			numSlots++
+			bySig[sig] = slot
+			reps[p] = true
+		}
+		slotOf[p] = slot
+	}
+	return slotOf, numSlots, reps
 }
 
 // accumulateSubstrateCell radiates the attractiveness of the substrate cell at

@@ -47,16 +47,31 @@ const (
 
 // InteractionKeyAgent builds the registry key for an agent-interaction cell.
 func InteractionKeyAgent(observedIdx, perceiverIdx, behaviorIdx int) string {
+	if t := keys.Load(); t != nil {
+		if i := t.idx3(observedIdx, perceiverIdx, behaviorIdx); i >= 0 {
+			return t.agent[i]
+		}
+	}
 	return fmt.Sprintf("interaction.agent.%d.%d.%d", observedIdx, perceiverIdx, behaviorIdx)
 }
 
 // InteractionKeySource builds the registry key for a source-interaction cell.
 func InteractionKeySource(resourceType, perceiverIdx, behaviorIdx int) string {
+	if t := keys.Load(); t != nil {
+		if i := t.idx3(resourceType, perceiverIdx, behaviorIdx); i >= 0 {
+			return t.source[i]
+		}
+	}
 	return fmt.Sprintf("interaction.source.%d.%d.%d", resourceType, perceiverIdx, behaviorIdx)
 }
 
 // InteractionKeySubstrate builds the registry key for a substrate-interaction cell.
 func InteractionKeySubstrate(substrateIdx, perceiverIdx, behaviorIdx int) string {
+	if t := keys.Load(); t != nil {
+		if i := t.idx3(substrateIdx, perceiverIdx, behaviorIdx); i >= 0 {
+			return t.substrate[i]
+		}
+	}
 	return fmt.Sprintf("interaction.substrate.%d.%d.%d", substrateIdx, perceiverIdx, behaviorIdx)
 }
 
@@ -87,12 +102,22 @@ func CourtshipStrategyKey(protoIdx, action, oppAction int) string {
 // SubstrateAttractKey builds the registry key for a substrate's (dynamic)
 // attractiveness formula for a given perceiver.
 func SubstrateAttractKey(substrateIdx, perceiverIdx int) string {
+	if t := keys.Load(); t != nil {
+		if i := t.idx2(substrateIdx, perceiverIdx); i >= 0 {
+			return t.attract[i]
+		}
+	}
 	return fmt.Sprintf("substrate_attract.%d.%d", substrateIdx, perceiverIdx)
 }
 
 // SubstrateRadiusKey builds the registry key for a substrate's (dynamic)
 // perception-radius formula for a given perceiver.
 func SubstrateRadiusKey(substrateIdx, perceiverIdx int) string {
+	if t := keys.Load(); t != nil {
+		if i := t.idx2(substrateIdx, perceiverIdx); i >= 0 {
+			return t.radius[i]
+		}
+	}
 	return fmt.Sprintf("substrate_radius.%d.%d", substrateIdx, perceiverIdx)
 }
 
@@ -182,6 +207,9 @@ type PerceptionContext struct {
 	// perceived that element this tick (reused across agents, reset per agent).
 	// It feeds the per-tick perception-memory update (legacy ActualizaMemoria).
 	perceivedThisTick []bool
+	// radiusBuf holds the per-substrate radii of the dynamic sweep (reused
+	// across agents so perceiveSubstrateDynamic does not allocate).
+	radiusBuf []float64
 }
 
 // Perceive runs the full perception pipeline for agent at idx.
@@ -431,8 +459,14 @@ func perceiveSubstrateDynamic(ctx *PerceptionContext, idx, perceiverIdx, sx, sy 
 	// Determine the sweep radius: the max over dynamic substrates, evaluating
 	// per-agent radii where needed. The agent env is already set by Perceive.
 	maxR := 0.0
-	radiusOf := make([]float64, len(specs))
+	// Reuse the per-context buffer: a make() here would allocate once per
+	// agent per tick in the Hot Path.
+	if cap(ctx.radiusBuf) < len(specs) {
+		ctx.radiusBuf = make([]float64, len(specs))
+	}
+	radiusOf := ctx.radiusBuf[:len(specs)]
 	for s, spec := range specs {
+		radiusOf[s] = 0
 		if spec == nil {
 			continue
 		}
@@ -905,11 +939,9 @@ func getPerceiverIndex(a *world.AgentArrays, idx int, cfg world.Config) int {
 	if stageID := a.StageID[idx]; stageID >= 0 {
 		return int(stageID)
 	}
-	protoID := int(a.PrototypeID[idx])
-	if a.Sex[idx] == world.SexMale {
-		return cfg.NumStages + protoID
-	}
-	return cfg.NumStages + cfg.NumPrototypesM + protoID
+	// PrototypeID is the DB id - 1, not an index within the sex: convert it
+	// through the explicit mapping in Config.
+	return cfg.PerceiverIndexOfProto(a.Sex[idx] != world.SexMale, a.PrototypeID[idx])
 }
 
 // relativeDirection computes which of the 8 directional buckets a target point

@@ -451,8 +451,11 @@ func becomeAdult(w *world.World, idx int, ontCfg OntogenyConfig) {
 	a := w.Agents
 
 	// Assign prototype.
-	protoIdx := AssignPrototype(w, idx, ontCfg)
-	a.PrototypeID[idx] = int32(protoIdx)
+	// AssignPrototype returns the index within the sex; the agent stores the
+	// PrototypeID (DB id - 1), which is what every per-prototype formula key
+	// (prototype.N.*, combat.N.*, courtship.N.*, morph.N+1.*) is built from.
+	protoWithinSex := AssignPrototype(w, idx, ontCfg)
+	a.PrototypeID[idx] = w.Config.ProtoIDWithinSex(a.Sex[idx] == world.SexFemale, protoWithinSex)
 	a.StageID[idx] = -1
 	a.Situation[idx] = world.SituationRegular
 	a.TimeInStage[idx] = 0
@@ -549,9 +552,8 @@ func FixMorphology(w *world.World, idx int, reg *formulas.Registry, eval *formul
 
 		// Try per-prototype formula first.
 		if protoID >= 0 {
-			// Prototype IDs in DB are 1-based, but protoID in engine is 0-based index.
-			// The formula key uses the DB prototype ID. We need to compute it.
-			// For now, use the 0-based index + 1 as approximation for DB ID.
+			// PrototypeID is the DB id - 1 (see Config.ProtoIDWithinSex), so
+			// +1 recovers the exact DB id that the morph.<id> keys use.
 			dbProtoID := int(protoID) + 1
 			genKey := fmt.Sprintf("morph.%d.%d.gen", dbProtoID, char)
 			if prog := reg.Get(genKey); prog != nil {

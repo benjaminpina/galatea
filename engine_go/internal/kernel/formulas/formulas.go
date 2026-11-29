@@ -22,6 +22,7 @@ type Program struct {
 // Keys follow the pattern: "category.entity.field" (e.g., "prototype.1.longevity").
 type Registry struct {
 	programs    map[string]*Program
+	version     int // incremented by every Compile; lets callers invalidate caches
 	options     []expr.Option
 	customFuncs *CustomFuncRegistry
 }
@@ -60,11 +61,27 @@ func (r *Registry) Compile(key, formula string) error {
 		return fmt.Errorf("compile formula %q (expanded: %q, key=%s): %w", formula, expanded, key, err)
 	}
 
+	r.version++
 	r.programs[key] = &Program{
 		Source:   formula,
 		Compiled: program,
 	}
 	return nil
+}
+
+// Version changes every time a formula is (re)compiled into the registry.
+func (r *Registry) Version() int { return r.version }
+
+// AnyDynamic reports whether any of the given keys holds a formula that is not
+// constant (reads variables or is stochastic). Keys with no program are
+// ignored: they evaluate to their caller's default.
+func (r *Registry) AnyDynamic(keys []string) bool {
+	for _, k := range keys {
+		if p := r.programs[k]; p != nil && !r.IsConstantFormula(p.Source) {
+			return true
+		}
+	}
+	return false
 }
 
 // Get retrieves a compiled program by key. Returns nil if not found.

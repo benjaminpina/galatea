@@ -33,8 +33,16 @@ import (
 // one contribution per substrate cell in range). Substrates whose attractiveness,
 // radius, or interaction formulas are DYNAMIC are excluded from the field and
 // handled by the per-agent branch in perceiveSubstrate.
+//
+// Memory: the arrays are sized by SLOTS, not perceivers. Perceivers whose
+// constant rows are identical (the usual case when rows are "any perceiver")
+// share one slot, and perceivers with no rows get no slot at all. See
+// NewSharedSubstrateField and MemoryBytes.
 type SubstrateField struct {
-	numPerceivers int
+	// slotOf maps a perceiver index to its storage slot, or -1 when the
+	// perceiver has no constant substrate rows (it contributes nothing).
+	slotOf        []int32
+	numPerceivers int // number of storage slots
 	numBehaviors  int
 	width         int
 	height        int
@@ -66,14 +74,41 @@ func (f *SubstrateField) HasSubstrateField() bool {
 	return f != nil && len(f.tendAbs) > 0
 }
 
-// NewSubstrateField allocates a zeroed field.
+// MemoryBytes returns the heap held by the field's backing arrays.
+func (f *SubstrateField) MemoryBytes() int {
+	if f == nil {
+		return 0
+	}
+	return 4*len(f.tendAbs) + 4*len(f.interSum) + 4*len(f.interCount) + 8*len(f.perceivedMask)
+}
+
+// NewSubstrateField allocates a zeroed field with one slot per perceiver.
 func NewSubstrateField(numPerceivers, numBehaviors, width, height, numSubstrates int) *SubstrateField {
+	slotOf := make([]int, numPerceivers)
+	for i := range slotOf {
+		slotOf[i] = i
+	}
+	return NewSharedSubstrateField(slotOf, numPerceivers, numBehaviors, width, height, numSubstrates)
+}
+
+// NewSharedSubstrateField allocates a zeroed field with numSlots storage slots.
+// slotOf[perceiver] is the slot that perceiver reads, or -1 for none. Writers
+// (AddTendency, AddInteraction, MarkPerceivedSubstrate) take a perceiver index
+// and write into its slot, so callers must write once per slot (through one
+// representative perceiver), not once per perceiver.
+func NewSharedSubstrateField(slotOf []int, numSlots, numBehaviors, width, height, numSubstrates int) *SubstrateField {
+	numPerceivers := numSlots
+	m := make([]int32, len(slotOf))
+	for i, s := range slotOf {
+		m[i] = int32(s)
+	}
 	cells := width * height
 	maskWords := (numSubstrates + 63) / 64
 	if maskWords < 1 {
 		maskWords = 1
 	}
 	return &SubstrateField{
+		slotOf:        m,
 		numPerceivers: numPerceivers,
 		numBehaviors:  numBehaviors,
 		width:         width,
@@ -118,6 +153,10 @@ func (f *SubstrateField) MarkPerceivedSubstrate(perceiver, x, y, s int) {
 
 // cellBase returns the flat (perceiver, cell) base index, or -1 if out of range.
 func (f *SubstrateField) cellBase(perceiver, x, y int) int {
+	if perceiver < 0 || perceiver >= len(f.slotOf) {
+		return -1
+	}
+	perceiver = int(f.slotOf[perceiver]) // storage slot
 	if perceiver < 0 || perceiver >= f.numPerceivers {
 		return -1
 	}

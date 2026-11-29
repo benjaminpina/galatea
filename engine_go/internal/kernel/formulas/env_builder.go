@@ -11,11 +11,66 @@ import (
 type EnvBuilder struct {
 	eval *Evaluator
 	cfg  world.Config
+	nm   envNames
+}
+
+// envNames holds every variable name SetAgentVars/SetContenderVars writes.
+// The names depend only on the (immutable) config, so they are built once in
+// NewEnvBuilder instead of being concatenated for every agent on every call.
+type envNames struct {
+	reserve                           []string
+	cl, dl                            []string
+	character, characterDisc          []string
+	contenderChar, contenderCharDisc  []string
+	contenderCL                       []string
+	memSubstrate, memSource, memProto [][4]string // lastPer, numPer, lastInt, numInt
+	memBehaviorLast, memBehaviorNum   []string
+}
+
+func memNames(element string) [4]string {
+	return [4]string{"MemoryLastPer" + element, "MemoryNumPer" + element,
+		"MemoryLastInt" + element, "MemoryNumInt" + element}
+}
+
+func buildEnvNames(cfg world.Config) envNames {
+	names := cfg.Names
+	var n envNames
+	for i := 0; i < cfg.NumNutrients; i++ {
+		n.reserve = append(n.reserve, nutrientVarName("Reserve", i, names.NutrientNames))
+	}
+	for l := 0; l < cfg.NumLoci; l++ {
+		n.cl = append(n.cl, locusVarName("CL", l, names.LocusNames))
+		n.dl = append(n.dl, locusVarName("DL", l, names.LocusNames))
+		n.contenderCL = append(n.contenderCL, locusVarName("ContenderCL", l, names.LocusNames))
+	}
+	for c := 0; c < cfg.NumCharacters; c++ {
+		name := characterVarName(c, names.CharacterNames)
+		n.character = append(n.character, name)
+		n.characterDisc = append(n.characterDisc, name+"Disc")
+		n.contenderChar = append(n.contenderChar, "Contender_"+name)
+		n.contenderCharDisc = append(n.contenderCharDisc, "Contender_"+name+"Disc")
+	}
+	for s := 0; s < cfg.NumSubstrates; s++ {
+		n.memSubstrate = append(n.memSubstrate, memNames(elementVarName(s, names.SubstrateNames)))
+	}
+	for r := 0; r < cfg.NumResourceTypes; r++ {
+		n.memSource = append(n.memSource, memNames(nutrientVarName("Source", r, names.NutrientNames)))
+	}
+	allProtoNames := buildAllProtoNames(names)
+	for p := 0; p < cfg.NumPrototypes; p++ {
+		n.memProto = append(n.memProto, memNames(protoVarName(p, allProtoNames)))
+	}
+	for b := 0; b < cfg.NumBehaviors; b++ {
+		name := behaviorVarName(b, names.BehaviorNames)
+		n.memBehaviorLast = append(n.memBehaviorLast, "MemoryLast"+name)
+		n.memBehaviorNum = append(n.memBehaviorNum, "MemoryNum"+name)
+	}
+	return n
 }
 
 // NewEnvBuilder creates an EnvBuilder tied to an evaluator and world config.
 func NewEnvBuilder(eval *Evaluator, cfg world.Config) *EnvBuilder {
-	return &EnvBuilder{eval: eval, cfg: cfg}
+	return &EnvBuilder{eval: eval, cfg: cfg, nm: buildEnvNames(cfg)}
 }
 
 // SetWorldVars sets global simulation variables (tick, etc).
@@ -63,7 +118,7 @@ func (b *EnvBuilder) SetEggVars(w *world.World, eggIdx int) {
 func (b *EnvBuilder) SetAgentVars(w *world.World, idx int) {
 	a := w.Agents
 	cfg := b.cfg
-	names := cfg.Names
+	nm := &b.nm
 
 	// --- Time variables ---
 	b.eval.SetInt("Age", int(a.Age[idx]))
@@ -80,8 +135,7 @@ func (b *EnvBuilder) SetAgentVars(w *world.World, idx int) {
 	// --- Physiology: reserves (named by nutrient) ---
 	for n := 0; n < cfg.NumNutrients; n++ {
 		reserveIdx := idx*cfg.NumNutrients + n
-		name := nutrientVarName("Reserve", n, names.NutrientNames)
-		b.eval.SetInt(name, int(a.Reserves[reserveIdx]))
+		b.eval.SetInt(nm.reserve[n], int(a.Reserves[reserveIdx]))
 	}
 
 	// --- Genetics: loci (named by locus) ---
@@ -92,24 +146,21 @@ func (b *EnvBuilder) SetAgentVars(w *world.World, idx int) {
 			a.GenotypeCont[locusBase], a.GenotypeCont[locusBase+1],
 			a.DominanceCont[locusBase], a.DominanceCont[locusBase+1],
 		)
-		clName := locusVarName("CL", l, names.LocusNames)
-		b.eval.SetFloat(clName, expressed)
+		b.eval.SetFloat(nm.cl[l], expressed)
 
 		expressedDisc := expressLocusDisc(
 			a.GenotypeDisc[locusBase], a.GenotypeDisc[locusBase+1],
 			a.DominanceDisc[locusBase], a.DominanceDisc[locusBase+1],
 		)
-		dlName := locusVarName("DL", l, names.LocusNames)
-		b.eval.SetInt(dlName, expressedDisc)
+		b.eval.SetInt(nm.dl[l], expressedDisc)
 	}
 
 	// --- Morphology (fixed adult traits, named by character) ---
 	if a.MorphologyFixed[idx] {
 		for c := 0; c < cfg.NumCharacters; c++ {
 			morphBase := idx*cfg.NumCharacters + c
-			name := characterVarName(c, names.CharacterNames)
-			b.eval.SetFloat(name, a.MorphologyCont[morphBase])
-			b.eval.SetInt(name+"Disc", int(a.MorphologyDisc[morphBase]))
+			b.eval.SetFloat(nm.character[c], a.MorphologyCont[morphBase])
+			b.eval.SetInt(nm.characterDisc[c], int(a.MorphologyDisc[morphBase]))
 		}
 	}
 
@@ -127,51 +178,46 @@ func (b *EnvBuilder) SetAgentVars(w *world.World, idx int) {
 	// Substrates
 	for s := 0; s < cfg.NumSubstrates; s++ {
 		memIdx := idx*(cfg.NumSubstrates+cfg.NumResourceTypes+cfg.NumPrototypes) + slotIdx
-		name := elementVarName(s, names.SubstrateNames)
-		b.eval.SetInt("MemoryLastPer"+name, int(a.MemoryLastPerceived[memIdx]))
-		b.eval.SetInt("MemoryNumPer"+name, int(a.MemoryNumPerceived[memIdx]))
-		b.eval.SetInt("MemoryLastInt"+name, int(a.MemoryLastInteracted[memIdx]))
-		b.eval.SetInt("MemoryNumInt"+name, int(a.MemoryNumInteracted[memIdx]))
+		b.setMemory(a, nm.memSubstrate[s], memIdx)
 		slotIdx++
 	}
 
 	// Nutrient sources (resource types)
 	for n := 0; n < cfg.NumResourceTypes; n++ {
 		memIdx := idx*(cfg.NumSubstrates+cfg.NumResourceTypes+cfg.NumPrototypes) + slotIdx
-		name := nutrientVarName("Source", n, names.NutrientNames)
-		b.eval.SetInt("MemoryLastPer"+name, int(a.MemoryLastPerceived[memIdx]))
-		b.eval.SetInt("MemoryNumPer"+name, int(a.MemoryNumPerceived[memIdx]))
-		b.eval.SetInt("MemoryLastInt"+name, int(a.MemoryLastInteracted[memIdx]))
-		b.eval.SetInt("MemoryNumInt"+name, int(a.MemoryNumInteracted[memIdx]))
+		b.setMemory(a, nm.memSource[n], memIdx)
 		slotIdx++
 	}
 
 	// Prototypes (stages + males + females)
-	allProtoNames := buildAllProtoNames(names)
 	for p := 0; p < cfg.NumPrototypes; p++ {
 		memIdx := idx*(cfg.NumSubstrates+cfg.NumResourceTypes+cfg.NumPrototypes) + slotIdx
-		name := protoVarName(p, allProtoNames)
-		b.eval.SetInt("MemoryLastPer"+name, int(a.MemoryLastPerceived[memIdx]))
-		b.eval.SetInt("MemoryNumPer"+name, int(a.MemoryNumPerceived[memIdx]))
-		b.eval.SetInt("MemoryLastInt"+name, int(a.MemoryLastInteracted[memIdx]))
-		b.eval.SetInt("MemoryNumInt"+name, int(a.MemoryNumInteracted[memIdx]))
+		b.setMemory(a, nm.memProto[p], memIdx)
 		slotIdx++
 	}
 
 	// --- Memory: behaviors (named) ---
 	memBehaviorBase := idx * cfg.NumBehaviors
 	for bh := 0; bh < cfg.NumBehaviors; bh++ {
-		name := behaviorVarName(bh, names.BehaviorNames)
-		b.eval.SetInt("MemoryLast"+name, int(a.MemoryLastBehavior[memBehaviorBase+bh]))
-		b.eval.SetInt("MemoryNum"+name, int(a.MemoryNumBehavior[memBehaviorBase+bh]))
+		b.eval.SetInt(nm.memBehaviorLast[bh], int(a.MemoryLastBehavior[memBehaviorBase+bh]))
+		b.eval.SetInt(nm.memBehaviorNum[bh], int(a.MemoryNumBehavior[memBehaviorBase+bh]))
 	}
+}
+
+// setMemory writes the four perception/interaction memory variables of one
+// element from the world's memory arrays.
+func (b *EnvBuilder) setMemory(a *world.AgentArrays, names [4]string, memIdx int) {
+	b.eval.SetInt(names[0], int(a.MemoryLastPerceived[memIdx]))
+	b.eval.SetInt(names[1], int(a.MemoryNumPerceived[memIdx]))
+	b.eval.SetInt(names[2], int(a.MemoryLastInteracted[memIdx]))
+	b.eval.SetInt(names[3], int(a.MemoryNumInteracted[memIdx]))
 }
 
 // SetContenderVars sets variables for the interacting opponent agent.
 func (b *EnvBuilder) SetContenderVars(w *world.World, contenderIdx int) {
 	a := w.Agents
 	cfg := b.cfg
-	names := cfg.Names
+	nm := &b.nm
 
 	b.eval.SetInt("ContenderAge", int(a.Age[contenderIdx]))
 	b.eval.Set("ContenderIsMale", a.Sex[contenderIdx] == world.SexMale)
@@ -181,9 +227,8 @@ func (b *EnvBuilder) SetContenderVars(w *world.World, contenderIdx int) {
 	if a.MorphologyFixed[contenderIdx] {
 		for c := 0; c < cfg.NumCharacters; c++ {
 			morphBase := contenderIdx*cfg.NumCharacters + c
-			name := characterVarName(c, names.CharacterNames)
-			b.eval.SetFloat("Contender_"+name, a.MorphologyCont[morphBase])
-			b.eval.SetInt("Contender_"+name+"Disc", int(a.MorphologyDisc[morphBase]))
+			b.eval.SetFloat(nm.contenderChar[c], a.MorphologyCont[morphBase])
+			b.eval.SetInt(nm.contenderCharDisc[c], int(a.MorphologyDisc[morphBase]))
 		}
 	}
 
@@ -194,8 +239,7 @@ func (b *EnvBuilder) SetContenderVars(w *world.World, contenderIdx int) {
 			a.GenotypeCont[locusBase], a.GenotypeCont[locusBase+1],
 			a.DominanceCont[locusBase], a.DominanceCont[locusBase+1],
 		)
-		name := locusVarName("ContenderCL", l, names.LocusNames)
-		b.eval.SetFloat(name, expressed)
+		b.eval.SetFloat(nm.contenderCL[l], expressed)
 	}
 }
 

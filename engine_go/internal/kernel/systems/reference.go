@@ -25,6 +25,91 @@ type AgentRef struct {
 	// meaningful ratio; the legacy reads it from the mother's prototype).
 	SexRatioMales   int32
 	SexRatioFemales int32
+
+	// keys caches the registry keys EvalRefValues looks up, built on first use
+	// (they depend only on the project's dimensions). See refKeys.
+	keys *refKeys
+}
+
+// refKeys holds the formula-registry keys used by EvalRefValues. Building them
+// with string concatenation on every call (several times per agent per tick)
+// dominated the tick cost, so they are built once per AgentRef.
+type refKeys struct {
+	numNutrients, numBehaviors, numSubstrates int
+
+	proto        [][5]string // [protoID]{longevity, refr. combat, refr. courtship, ratio M, ratio F}
+	metabolism   [][4]string // [nutrient]{min, critical, optimal, max}
+	feedingGain  []string    // [nutrient]
+	gameteCost   [2][]string // [0]=M, [1]=F; each [nutrient]
+	behaviorCost []string    // [behavior*numNutrients+nutrient]
+	velocity     []string    // [substrateIdx]
+
+	// all lists every key above (plus the gamete maximum). needsVars caches
+	// whether any of them holds a non-constant formula; it is recomputed when
+	// the registry changes (varsReg/varsVersion). When false, EvalRefValues
+	// skips SetAgentVars: no reference formula reads a variable, so building
+	// the agent environment would be pure cost.
+	all         []string
+	needsVars   bool
+	varsReg     *formulas.Registry
+	varsVersion int
+}
+
+// needsAgentVars reports whether any reference formula in reg depends on
+// variables or randomness (cached per registry version).
+func (k *refKeys) needsAgentVars(reg *formulas.Registry) bool {
+	if k.varsReg != reg || k.varsVersion != reg.Version() {
+		k.needsVars = reg.AnyDynamic(k.all)
+		k.varsReg, k.varsVersion = reg, reg.Version()
+	}
+	return k.needsVars
+}
+
+func newRefKeys(cfg world.Config) *refKeys {
+	k := &refKeys{
+		numNutrients: cfg.NumNutrients, numBehaviors: cfg.NumBehaviors, numSubstrates: cfg.NumSubstrates,
+	}
+	for p := 0; p < cfg.NumPrototypes; p++ {
+		pk := "prototype." + itoa(p) + "."
+		k.proto = append(k.proto, [5]string{
+			pk + "longevity", pk + "refractory_combat", pk + "refractory_courtship",
+			pk + "sex_ratio_males", pk + "sex_ratio_females"})
+	}
+	for n := 0; n < cfg.NumNutrients; n++ {
+		mk := "metabolism." + itoa(n) + "."
+		k.metabolism = append(k.metabolism, [4]string{mk + "min", mk + "critical", mk + "optimal", mk + "max"})
+		k.feedingGain = append(k.feedingGain, "feeding_gain."+itoa(n))
+		k.gameteCost[0] = append(k.gameteCost[0], "gamete_cost.M."+itoa(n))
+		k.gameteCost[1] = append(k.gameteCost[1], "gamete_cost.F."+itoa(n))
+	}
+	for b := 0; b < cfg.NumBehaviors; b++ {
+		for n := 0; n < cfg.NumNutrients; n++ {
+			k.behaviorCost = append(k.behaviorCost, "behavior_cost."+itoa(b)+"."+itoa(n))
+		}
+	}
+	for s := 0; s < cfg.NumSubstrates; s++ {
+		k.velocity = append(k.velocity, "substrate_velocity."+itoa(s))
+	}
+	k.all = append(k.all, "reproduction.max_gametes")
+	for _, pk := range k.proto {
+		k.all = append(k.all, pk[:]...)
+	}
+	for _, mk := range k.metabolism {
+		k.all = append(k.all, mk[:]...)
+	}
+	k.all = append(k.all, k.feedingGain...)
+	k.all = append(k.all, k.gameteCost[0]...)
+	k.all = append(k.all, k.gameteCost[1]...)
+	k.all = append(k.all, k.behaviorCost...)
+	k.all = append(k.all, k.velocity...)
+	return k
+}
+
+// matches reports whether the cached keys were built for cfg's dimensions.
+func (k *refKeys) matches(cfg world.Config) bool {
+	return k != nil && k.numNutrients == cfg.NumNutrients &&
+		k.numBehaviors == cfg.NumBehaviors && k.numSubstrates == cfg.NumSubstrates &&
+		len(k.proto) == cfg.NumPrototypes
 }
 
 // NewAgentRef creates an AgentRef with pre-allocated slices.
@@ -70,56 +155,74 @@ func EvalRefValues(
 	a := w.Agents
 	cfg := w.Config
 
-	// Set agent variables in evaluator.
 	envBuilder.SetWorldVars(w)
-	envBuilder.SetAgentVars(w, idx)
+
+	if !ref.keys.matches(cfg) {
+		ref.keys = newRefKeys(cfg)
+	}
+	keys := ref.keys
+
+	// Set agent variables in the evaluator, but only when some reference
+	// formula can read them. Every other formula-evaluating system sets the
+	// variables it needs itself, so none relies on this call leaving them set.
+	// Mixed-substrate velocity composes the same velocity keys, already in all.
+	if keys.needsAgentVars(reg) {
+		envBuilder.SetAgentVars(w, idx)
+	}
 
 	// Prototype-level formulas.
-	protoID := a.PrototypeID[idx]
+	protoID := int(a.PrototypeID[idx])
 	if protoID >= 0 {
-		protoKey := "prototype." + itoa(int(protoID)) + "."
-		ref.Longevity = evalIntFormula(reg, eval, protoKey+"longevity", int(ref.Longevity))
-		ref.RefractoryCombat = evalIntFormula(reg, eval, protoKey+"refractory_combat", int(ref.RefractoryCombat))
-		ref.RefractoryCourtship = evalIntFormula(reg, eval, protoKey+"refractory_courtship", int(ref.RefractoryCourtship))
-		ref.SexRatioMales = evalIntFormula(reg, eval, protoKey+"sex_ratio_males", int(ref.SexRatioMales))
-		ref.SexRatioFemales = evalIntFormula(reg, eval, protoKey+"sex_ratio_females", int(ref.SexRatioFemales))
+		var pk [5]string
+		if protoID < len(keys.proto) {
+			pk = keys.proto[protoID]
+		} else {
+			base := "prototype." + itoa(protoID) + "."
+			pk = [5]string{base + "longevity", base + "refractory_combat", base + "refractory_courtship",
+				base + "sex_ratio_males", base + "sex_ratio_females"}
+		}
+		ref.Longevity = evalIntFormula(reg, eval, pk[0], int(ref.Longevity))
+		ref.RefractoryCombat = evalIntFormula(reg, eval, pk[1], int(ref.RefractoryCombat))
+		ref.RefractoryCourtship = evalIntFormula(reg, eval, pk[2], int(ref.RefractoryCourtship))
+		ref.SexRatioMales = evalIntFormula(reg, eval, pk[3], int(ref.SexRatioMales))
+		ref.SexRatioFemales = evalIntFormula(reg, eval, pk[4], int(ref.SexRatioFemales))
 	}
 
 	// Metabolism per nutrient.
 	for n := 0; n < cfg.NumNutrients; n++ {
-		metaKey := "metabolism." + itoa(n) + "."
-		ref.MinReserves[n] = evalIntFormula(reg, eval, metaKey+"min", 0)
-		ref.CriticalReserves[n] = evalIntFormula(reg, eval, metaKey+"critical", 10)
-		ref.OptimalReserves[n] = evalIntFormula(reg, eval, metaKey+"optimal", 50)
-		ref.MaxReserves[n] = evalIntFormula(reg, eval, metaKey+"max", 100)
+		mk := &keys.metabolism[n]
+		ref.MinReserves[n] = evalIntFormula(reg, eval, mk[0], 0)
+		ref.CriticalReserves[n] = evalIntFormula(reg, eval, mk[1], 10)
+		ref.OptimalReserves[n] = evalIntFormula(reg, eval, mk[2], 50)
+		ref.MaxReserves[n] = evalIntFormula(reg, eval, mk[3], 100)
 	}
 
 	// Feeding gains per nutrient: how many units are taken when feeding from
 	// that nutrient's source (legacy Ganancia<Nutriente>). Default 10.
 	for n := 0; n < cfg.NumNutrients; n++ {
-		ref.FeedingGains[n] = evalIntFormula(reg, eval, "feeding_gain."+itoa(n), 10)
+		ref.FeedingGains[n] = evalIntFormula(reg, eval, keys.feedingGain[n], 10)
 	}
 
 	// Gamete costs per nutrient, keyed by the agent's sex ("M"/"F"). This
 	// respects per-sex configuration from the gamete_costs table.
-	sexKey := "M"
+	sexKeys := keys.gameteCost[0]
 	if a.Sex[idx] == world.SexFemale {
-		sexKey = "F"
+		sexKeys = keys.gameteCost[1]
 	}
 	for n := 0; n < cfg.NumNutrients; n++ {
-		ref.GameteCosts[n] = evalIntFormula(reg, eval, "gamete_cost."+sexKey+"."+itoa(n), 5)
+		ref.GameteCosts[n] = evalIntFormula(reg, eval, sexKeys[n], 5)
 	}
 	ref.MaxGametes = evalIntFormula(reg, eval, "reproduction.max_gametes", 10)
 
 	// Behavior costs per behavior × nutrient.
 	for b := 0; b < cfg.NumBehaviors; b++ {
 		for n := 0; n < cfg.NumNutrients; n++ {
-			key := "behavior_cost." + itoa(b) + "." + itoa(n)
-			defaultCost := int32(1)
+			defaultCost := 1
 			if b == 1 { // Rest has no cost.
 				defaultCost = 0
 			}
-			ref.BehaviorCosts[b*cfg.NumNutrients+n] = evalIntFormula(reg, eval, key, int(defaultCost))
+			i := b*cfg.NumNutrients + n
+			ref.BehaviorCosts[i] = evalIntFormula(reg, eval, keys.behaviorCost[i], defaultCost)
 		}
 	}
 
@@ -130,19 +233,33 @@ func EvalRefValues(
 	subY := int(a.PosY[idx])
 	if subX >= 0 && subX < cfg.GridWidth && subY >= 0 && subY < cfg.GridHeight {
 		subIdx := int(w.Substrates.Get(subX, subY))
-		ref.Speed = substrateVelocity(reg, eval, cfg, subIdx)
+		ref.Speed = substrateVelocityKeyed(reg, eval, cfg, subIdx, keys)
 	}
 }
 
 // substrateVelocity returns the velocity for a substrate index, resolving mixed
 // substrates as the weighted sum of their components' velocities (rounded).
 func substrateVelocity(reg *formulas.Registry, eval *formulas.Evaluator, cfg world.Config, subIdx int) int32 {
+	return substrateVelocityKeyed(reg, eval, cfg, subIdx, nil)
+}
+
+// velocityKey returns the registry key of a simple substrate's velocity,
+// from the cache when available.
+func velocityKey(keys *refKeys, subIdx int) string {
+	if keys != nil && subIdx >= 0 && subIdx < len(keys.velocity) {
+		return keys.velocity[subIdx]
+	}
+	return "substrate_velocity." + itoa(subIdx)
+}
+
+// substrateVelocityKeyed is substrateVelocity using cached keys (nil = build).
+func substrateVelocityKeyed(reg *formulas.Registry, eval *formulas.Evaluator, cfg world.Config, subIdx int, keys *refKeys) int32 {
 	if !cfg.IsMixedSubstrate(subIdx) {
-		return evalIntFormula(reg, eval, "substrate_velocity."+itoa(subIdx), 1)
+		return evalIntFormula(reg, eval, velocityKey(keys, subIdx), 1)
 	}
 	total := 0.0
 	for _, comp := range cfg.SubstrateComposition[subIdx] {
-		v := evalIntFormula(reg, eval, "substrate_velocity."+itoa(comp.SimpleIdx), 1)
+		v := evalIntFormula(reg, eval, velocityKey(keys, comp.SimpleIdx), 1)
 		total += float64(v) * comp.Fraction
 	}
 	speed := int32(total + 0.5) // round

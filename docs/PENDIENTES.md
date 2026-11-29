@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 12 y 13 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
 El ítem 14 cierra con la documentación.
-Los ítems 1 y 2 ya están hechos.
+Los ítems 1, 2, 3 y 6 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -21,10 +21,10 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 |---|---|---|
 | 1 | ~~Consistencia de la carga de interacción de sustratos y tests con base de datos~~ **HECHO** | Alta |
 | 2 | ~~Índice de sustrato del mapa desfasado en uno~~ **HECHO** | Alta |
-| 3 | Medir el rendimiento real y revisar costos del campo de sustratos | Alta |
+| 3 | ~~Medir el rendimiento real y revisar costos del campo de sustratos~~ **HECHO** | Alta |
 | 4 | Clasificación constante/dinámica en atractividad de agentes y fuentes | Alta |
 | 5 | Filas "cualquiera" y específicas duplicadas en atractividad de sustratos | Media |
-| 6 | Clave de fórmulas morfológicas por prototipo con ID aproximado | Media |
+| 6 | ~~Clave de fórmulas morfológicas por prototipo con ID aproximado~~ **HECHO** | Media |
 | 7 | Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos | Media |
 | 8 | Reservas iniciales de los agentes | Media |
 | 9 | Auditoría del editor Flutter frente al engine | Media |
@@ -167,7 +167,25 @@ sustrato, y el último ID no cae fuera de rango.
 
 ---
 
-## Ítem 3. Medir el rendimiento real y revisar costos del campo de sustratos
+## Ítem 3. Medir el rendimiento real y revisar costos del campo de sustratos (HECHO)
+
+**Estado:** hecho. Benchmarks en `systems/substrate_bench_test.go` (`go test ./internal/kernel/systems
+-run xxx -bench 'SubstratePerception|PerceiveFull' -benchmem`). Medido en una máquina de 16 núcleos
+con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midió con un proyecto real.
+- Memoria de `SubstrateField` (500x500): 115 MB con 5 perceptores y 460 MB con 20, antes; 23 MB en
+  ambos casos, después. En 100x100: 4,6 y 18,4 MB antes, 0,9 MB después. Los perceptores con filas
+  idénticas comparten una ranura (`NewSharedSubstrateField`, `groupSubstrateRows`) y los que no
+  tienen filas no reservan nada. El ahorro es menor si cada perceptor tiene filas distintas.
+- Rama dinámica de `perceiveSubstrate`: 1093 ns y 6 asignaciones por agente antes; 495 ns y 0
+  después (test `TestPerceiveSubstrateDynamicZeroAllocs`). Causas: buffer de radios en
+  `PerceptionContext`, tabla de claves precalculada (`systems/keycache.go`) y una VM de expr
+  reutilizada por `Evaluator`, que por eso no es seguro entre hilos.
+- Causa del umbral de TPS: no eran las matrices. `EvalRefValues` (5-6 llamadas por agente y tick)
+  armaba nombres de variable y claves de texto en cada llamada. Se cachearon nombres (`EnvBuilder`)
+  y claves (`refKeys`), y `EvalRefValues` omite `SetAgentVars` cuando ninguna fórmula de referencia
+  lee variables. `TestEndToEndWorkspace`: ~90 TPS antes, ~500 después. El umbral volvió a 100.
+- Sin cambio funcional: la suite existente pasa, incluido el test de equivalencia del ítem 1.
+
 
 **Prioridad:** alta. **Depende de:** ítems 1 y 2 (para medir sobre código ya corregido).
 
@@ -260,7 +278,18 @@ que fije el legacy.
 
 ---
 
-## Ítem 6. Clave de fórmulas morfológicas por prototipo con ID aproximado
+## Ítem 6. Clave de fórmulas morfológicas por prototipo con ID aproximado (HECHO)
+
+**Estado:** hecho, resuelto durante el ítem 3. La causa era más amplia: `Agents.PrototypeID` tenía
+tres significados (ID de BD − 1 en el cargador, índice dentro del sexo en la ontogenia y en
+`getPerceiverIndex`). Ahora la convención única es ID de BD − 1, con el mapeo explícito
+`Config.ProtoIDsM/ProtoIDsF/PerceiverOfProto` (`ProtoIDWithinSex`, `PerceiverIndexOfProto`), de modo
+que el `+1` de `FixMorphology` es exacto. También se corrigió que un agente maduro desde huevo
+recibía el prototipo de otro sexo para las claves `prototype.N.*`, `combat.N.*` y `courtship.N.*`.
+Tests: `TestMaturedAgentGetsOwnPrototypeIdentity` (2M+2F con IDs no contiguos; falla con el código
+anterior) y `TestLoadedAgentsPerceiverIndexInRange`. No se probó con un proyecto real que tenga
+fórmulas morfológicas por prototipo.
+
 
 **Prioridad:** media. **Depende de:** nada (puede hacerse en paralelo a 1-5).
 

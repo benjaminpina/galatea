@@ -109,6 +109,19 @@ func loadConfig(db *storage.DB, environmentID int64) (Config, error) {
 	cfg.NumPrototypesM = len(males)
 	cfg.NumPrototypesF = len(females)
 	cfg.NumPrototypes = cfg.NumStages + cfg.NumPrototypesM + cfg.NumPrototypesF
+	// Explicit mapping between within-sex index, PrototypeID (DB id - 1) and
+	// perceiver index. See Config.ProtoIDWithinSex.
+	cfg.PerceiverOfProto = make(map[int32]int, len(males)+len(females))
+	for i, pr := range males {
+		id := int32(pr.ID - 1)
+		cfg.ProtoIDsM = append(cfg.ProtoIDsM, id)
+		cfg.PerceiverOfProto[id] = cfg.NumStages + i
+	}
+	for i, pr := range females {
+		id := int32(pr.ID - 1)
+		cfg.ProtoIDsF = append(cfg.ProtoIDsF, id)
+		cfg.PerceiverOfProto[id] = cfg.NumStages + cfg.NumPrototypesM + i
+	}
 
 	// Resource types: in unified model, NumResourceTypes = NumNutrients.
 	cfg.NumResourceTypes = cfg.NumNutrients

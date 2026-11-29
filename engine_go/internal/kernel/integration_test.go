@@ -75,11 +75,18 @@ func TestEndToEndWorkspace(t *testing.T) {
 		t.Fatal("no ticks executed")
 	}
 	// Loose throughput smoke-test (not a precise benchmark): guards against
-	// gross regressions while tolerating shared-machine noise. The per-element
-	// interaction-matrix evaluation and per-agent strategy-matrix lookups add
-	// real work, so the bar is set with headroom below the observed range.
-	if tps < 50 {
-		t.Errorf("TPS too low: %.0f (expected > 50)", tps)
+	// gross regressions while tolerating shared-machine noise.
+	//
+	// History: the bar was lowered 100 -> 50 when strategy matrices landed
+	// without investigating. Profiling showed the real cause was Hot Path
+	// string building (variable names in SetAgentVars, registry keys in
+	// EvalRefValues and the interaction lookups), not the matrices themselves:
+	// ~90 TPS then. After caching those names/keys, and skipping the agent
+	// environment in EvalRefValues when no reference formula reads variables,
+	// the same test runs at ~500 TPS (16-core dev machine), so the original
+	// 100 is legitimate again with 5x headroom.
+	if tps < 100 {
+		t.Errorf("TPS too low: %.0f (expected > 100)", tps)
 	}
 
 	// Flush and check DB results.

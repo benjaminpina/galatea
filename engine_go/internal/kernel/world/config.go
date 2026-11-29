@@ -72,6 +72,47 @@ type Config struct {
 	// a substrate ID read from any table (map, velocities, attractiveness,
 	// interaction, compositions) into an index; IDs need not be contiguous.
 	SubstrateIDToIdx map[int64]int
+
+	// PrototypeID convention (single, project-wide): Agents.PrototypeID holds
+	// the prototype's database ID minus 1. It is NOT an index within the sex
+	// and NOT the unified perceiver index. These tables are the only sanctioned
+	// conversions between the three spaces:
+	//
+	//   within-sex index (sort_order) <-> PrototypeID <-> perceiver index
+	//
+	// ProtoIDsM[i] / ProtoIDsF[i] is the PrototypeID of the i-th male/female
+	// prototype (by sort_order). PerceiverOfProto maps a PrototypeID to its
+	// unified perceiver index (stages, then males, then females). Empty when the
+	// config was not loaded from a database (unit tests); the accessors then fall
+	// back to treating PrototypeID as the within-sex index.
+	ProtoIDsM, ProtoIDsF []int32
+	PerceiverOfProto     map[int32]int
+}
+
+// ProtoIDWithinSex converts a 0-based prototype index within a sex (as used by
+// the assignment priorities) to the PrototypeID stored in Agents.PrototypeID.
+func (cfg Config) ProtoIDWithinSex(female bool, i int) int32 {
+	ids := cfg.ProtoIDsM
+	if female {
+		ids = cfg.ProtoIDsF
+	}
+	if i >= 0 && i < len(ids) {
+		return ids[i]
+	}
+	return int32(i) // no table (tests): the index itself.
+}
+
+// PerceiverIndexOfProto converts a PrototypeID of an adult of the given sex to
+// the unified perceiver index (stages, then males, then females).
+func (cfg Config) PerceiverIndexOfProto(female bool, protoID int32) int {
+	if idx, ok := cfg.PerceiverOfProto[protoID]; ok {
+		return idx
+	}
+	// No table (tests): protoID is the within-sex index.
+	if female {
+		return cfg.NumStages + cfg.NumPrototypesM + int(protoID)
+	}
+	return cfg.NumStages + int(protoID)
 }
 
 // SubstrateIndex returns the 0-based index of the substrate with the given
