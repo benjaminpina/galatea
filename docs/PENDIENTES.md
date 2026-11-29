@@ -9,27 +9,30 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 7, 10 y 11 son hallazgos concretos con archivo y línea aproximada. El ítem 8
-es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 9 es opcional.
-El ítem 12 cierra con la documentación.
+Los ítems 1 a 9, 12 y 13 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
+El ítem 14 cierra con la documentación.
+El ítem 1 ya está hecho.
 
-**Después del ítem 8** pueden aparecer hallazgos nuevos. Insértalos en este documento según
+**Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
 
 | Orden | Ítem | Prioridad |
 |---|---|---|
-| 1 | Consistencia de la carga de interacción de sustratos y tests con base de datos | Alta |
-| 2 | Medir el rendimiento real y revisar costos del campo de sustratos | Alta |
-| 3 | Clasificación constante/dinámica en atractividad de agentes y fuentes | Alta |
-| 4 | Clave de fórmulas morfológicas por prototipo con ID aproximado | Media |
-| 5 | Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos | Media |
-| 6 | Reservas iniciales de los agentes | Media |
-| 7 | Auditoría del editor Flutter frente al engine | Media |
-| 8 | Repaso sistemático legacy contra engine | Media |
-| 9 | Validación estadística legacy contra nuevo | Opcional |
-| 10 | Memoria de percepción de sustratos mixtos | Baja |
-| 11 | Semilla de azar opcional para depuración | Baja |
-| 12 | Actualizar la documentación y las métricas | Final |
+| 1 | ~~Consistencia de la carga de interacción de sustratos y tests con base de datos~~ **HECHO** | Alta |
+| 2 | Índice de sustrato del mapa desfasado en uno | Alta |
+| 3 | Medir el rendimiento real y revisar costos del campo de sustratos | Alta |
+| 4 | Clasificación constante/dinámica en atractividad de agentes y fuentes | Alta |
+| 5 | Filas "cualquiera" y específicas duplicadas en atractividad de sustratos | Media |
+| 6 | Clave de fórmulas morfológicas por prototipo con ID aproximado | Media |
+| 7 | Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos | Media |
+| 8 | Reservas iniciales de los agentes | Media |
+| 9 | Auditoría del editor Flutter frente al engine | Media |
+| 10 | Repaso sistemático legacy contra engine | Media |
+| 11 | Validación estadística legacy contra nuevo | Opcional |
+| 12 | Memoria de percepción de sustratos mixtos | Baja |
+| 13 | Semilla de azar opcional para depuración | Baja |
+| 14 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -88,12 +91,16 @@ aceptación y decir explícitamente cuál no se pudo verificar.
 
 ---
 
-## Ítem 1. Consistencia de la carga de interacción de sustratos y tests con base de datos
+## Ítem 1. Consistencia de la carga de interacción de sustratos y tests con base de datos (HECHO)
+
+**Estado:** hecho. Se alineó `buildConstantSubstrateInteraction` con `compileInteractionSubstrates`
+(consulta compartida `substrateInteractionQuery`, bandera constante/dinámica por conducta) y se
+agregó `kernel/substrate_interaction_test.go` con los casos a-f.
 
 **Prioridad:** alta. **Depende de:** nada.
 
 **Por qué va en este lugar.** Es código escrito en las últimas sesiones y sin tests contra
-una base de datos real. Los ítems 2 y 3 se apoyan en estos builders, así que conviene que
+una base de datos real. Los ítems 3 y 4 se apoyan en estos builders, así que conviene que
 estén correctos y cubiertos antes de medir o ampliar.
 
 **Por qué es necesario.** En `engine.go`, `compileInteractionSubstrates` ordena las filas
@@ -124,13 +131,39 @@ queda en falso sin necesidad. Los builders nuevos (`loadSubstrateAttr`,
 
 ---
 
-## Ítem 2. Medir el rendimiento real y revisar costos del campo de sustratos
+## Ítem 2. Índice de sustrato del mapa desfasado en uno
 
-**Prioridad:** alta. **Depende de:** ítem 1 (para medir sobre código ya corregido).
+**Prioridad:** alta. **Depende de:** ítem 1.
+**Por qué va en este lugar.** Cambia los resultados de velocidad, interacción y atractividad
+de todo proyecto. Hay que corregirlo antes de medir (ítem 3), para no medir sobre un
+comportamiento erróneo.
+**Por qué es necesario.** El editor guarda en `substrate_map_rows` los IDs de sustrato desde 1
+(0 es celda vacía, como exige `validateSubstrateMap` en `world/loader.go`). El engine usa ese
+valor directamente como índice desde 0 en `systems/perception.go` (~379 y ~460), `engine.go`
+(`buildSubstrateAttractiveness`, ~1200) y `systems/reference.go` (~132, velocidad). Una celda
+con el sustrato 1 se trata como el sustrato 2, y la del último sustrato cae fuera de rango.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: corregir el desfase de uno entre
+> los valores del mapa de sustratos y los índices del engine. Confirma primero con el editor
+> (`map_editor_screen.dart`, `environment_editor_screen.dart`) y con `jsonexchange` qué
+> guarda el mapa (ID de base de datos). Convierte a índice 0-based en un único punto,
+> idealmente al cargar el mapa, y revisa que ningún otro consumidor reste o sume por su
+> cuenta. Actualiza `cellValueFor` en `kernel/substrate_interaction_test.go` a `idx + 1` y
+> amplía el test de equivalencia para incluir el sustrato de índice 0. Agrega un test con
+> un mapa donde cada ID produce la velocidad e interacción de su propio sustrato.
+
+**Aceptación.** Un mapa con el sustrato de ID 1 aplica la velocidad e interacción de ese
+sustrato, y el último ID no cae fuera de rango.
+
+---
+
+## Ítem 3. Medir el rendimiento real y revisar costos del campo de sustratos
+
+**Prioridad:** alta. **Depende de:** ítems 1 y 2 (para medir sobre código ya corregido).
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 12 usa estas mediciones).
+documentando cifras (el ítem 14 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -160,12 +193,12 @@ asignaciones por agente en la rama dinámica; causa del umbral de TPS explicada.
 
 ---
 
-## Ítem 3. Clasificación constante/dinámica en atractividad de agentes y fuentes
+## Ítem 4. Clasificación constante/dinámica en atractividad de agentes y fuentes
 
-**Prioridad:** alta. **Depende de:** ítem 2 (para tener la línea base de rendimiento del
+**Prioridad:** alta. **Depende de:** ítem 3 (para tener la línea base de rendimiento del
 caso constante y no degradarlo).
 
-**Por qué va en este lugar.** Es el único pendiente que produce resultados incorrectos sin
+**Por qué va en este lugar.** Junto con el ítem 2, produce resultados incorrectos sin
 avisar, y reutiliza el patrón ya probado en sustratos. Va después de medir para poder
 comprobar que el caso constante no se degrada.
 
@@ -196,12 +229,33 @@ edad del contendiente. El caso constante no se degrada.
 
 ---
 
-## Ítem 4. Clave de fórmulas morfológicas por prototipo con ID aproximado
+## Ítem 5. Filas "cualquiera" y específicas duplicadas en atractividad de sustratos
 
-**Prioridad:** media. **Depende de:** nada (puede hacerse en paralelo a 1-3).
+**Prioridad:** media. **Depende de:** ítem 4.
+**Por qué va en este lugar.** Es una inconsistencia de la misma familia que el ítem 1, y
+conviene resolverla tras tocar la atractividad de agentes y fuentes (ítem 4).
+**Por qué es necesario.** `loadSubstrateAttr` (`engine.go`) no ordena las filas de
+`attractiveness_substrates` ni deja que una específica reemplace a una "cualquiera". Si ambas
+existen para el mismo sustrato y perceptor, se suman las dos al campo y al barrido. La
+interacción sí sigue la regla "la específica reemplaza". Puede ser intencional: verifícalo.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: revisa en el legacy
+> (`Mediadores.pas`, `Sustratos.pas`) si una fila específica de atractividad de sustrato
+> reemplaza a la "cualquiera" o se suman. Si reemplaza, alinea `loadSubstrateAttr` con la
+> regla de interacción (orden "cualquiera" primero, la específica sustituye atractividad y
+> radio). Agrega un test con ambas filas para el mismo par.
+
+**Aceptación.** Test con fila "cualquiera" y específica para el mismo par, con el resultado
+que fije el legacy.
+
+---
+
+## Ítem 6. Clave de fórmulas morfológicas por prototipo con ID aproximado
+
+**Prioridad:** media. **Depende de:** nada (puede hacerse en paralelo a 1-5).
 
 **Por qué va en este lugar.** Es un error de correctitud acotado y de bajo costo. Va tras
-los tres de prioridad alta porque afecta solo a proyectos con fórmulas morfológicas por
+los de prioridad alta porque afecta solo a proyectos con fórmulas morfológicas por
 prototipo.
 
 **Por qué es necesario.** `systems/ontogeny.go` (~línea 553, `FixMorphology`) construye la
@@ -224,7 +278,7 @@ real. Una fórmula morfológica por prototipo puede aplicarse al prototipo equiv
 
 ---
 
-## Ítem 5. Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos
+## Ítem 7. Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos
 
 **Prioridad:** media. **Depende de:** nada.
 
@@ -265,13 +319,13 @@ reserva de la hembra nunca supera su máximo por consumo de paquetes.
 
 ---
 
-## Ítem 6. Reservas iniciales de los agentes
+## Ítem 8. Reservas iniciales de los agentes
 
 **Prioridad:** media. **Depende de:** nada.
 
 **Por qué va en este lugar.** Es una auditoría: puede terminar sin cambios. Va después de
-los errores confirmados (4 y 5) y antes de la revisión del editor, porque si el legacy
-permite fórmulas o valores por prototipo, el editor (ítem 7) tendría que exponerlos.
+los errores confirmados (6 y 7) y antes de la revisión del editor, porque si el legacy
+permite fórmulas o valores por prototipo, el editor (ítem 9) tendría que exponerlos.
 
 **Por qué es necesario.** `world/loader.go` (~línea 36) inicializa las reservas de los
 agentes iniciales con un comentario "simplified: read as int" (`loadInitialReserves`). El
@@ -295,13 +349,13 @@ diferencia funcional.
 
 ---
 
-## Ítem 7. Auditoría del editor Flutter frente al engine
+## Ítem 9. Auditoría del editor Flutter frente al engine
 
-**Prioridad:** media. **Depende de:** ítems 3, 5 y 6 (para que el editor refleje las
+**Prioridad:** media. **Depende de:** ítems 4, 7 y 8 (para que el editor refleje las
 semánticas finales del engine).
 
 **Por qué va en este lugar.** Debe ir después de los cambios de engine que pueden agregar o
-cambiar campos (3, 5, 6) para auditar una sola vez contra el estado final.
+cambiar campos (4, 7, 8) para auditar una sola vez contra el estado final.
 
 **Por qué es necesario.**
 - `editor_flutter/lib/src/ui/environment/agents_panel.dart` conserva
@@ -336,9 +390,9 @@ corregidas, `flutter analyze` limpio.
 
 ---
 
-## Ítem 8. Repaso sistemático legacy contra engine
+## Ítem 10. Repaso sistemático legacy contra engine
 
-**Prioridad:** media. **Depende de:** ítems 1 a 7 (para no volver a reportar lo ya
+**Prioridad:** media. **Depende de:** ítems 1 a 9 (para no volver a reportar lo ya
 corregido).
 
 **Por qué va en este lugar.** Esta lista solo contiene lo que se detectó en las sesiones.
@@ -368,15 +422,15 @@ del inicio).
 
 ---
 
-## Ítem 9. Validación estadística legacy contra nuevo (opcional)
+## Ítem 11. Validación estadística legacy contra nuevo (opcional)
 
-**Prioridad:** opcional. **Depende de:** ítem 8 (necesita saber qué diferencias quedan
+**Prioridad:** opcional. **Depende de:** ítem 10 (necesita saber qué diferencias quedan
 abiertas para interpretar las discrepancias).
 
 **Por qué va en este lugar.** El criterio del usuario es que los resultados sean
 estadísticamente semejantes al legacy. Hasta ahora la fidelidad se ha verificado por lectura
 de código y tests unitarios, no por comparación de corridas. Comparar antes de cerrar los
-ítems 1 a 8 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
+ítems 1 a 10 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
 FreePascal) se puede compilar y ejecutar en esta máquina.
 
 **Prompt.**
@@ -396,12 +450,12 @@ qué no es posible y una alternativa propuesta.
 
 ---
 
-## Ítem 10. Memoria de percepción de sustratos mixtos
+## Ítem 12. Memoria de percepción de sustratos mixtos
 
 **Prioridad:** baja. **Depende de:** decisión del usuario.
 
 **Por qué va en este lugar.** Es una diferencia de fidelidad que solo se nota si las
-fórmulas usan variables de memoria de sustratos mixtos. Va tras el repaso (8) por si este
+fórmulas usan variables de memoria de sustratos mixtos. Va tras el repaso (10) por si este
 muestra que la memoria tiene otras diferencias que conviene resolver juntas.
 
 **Por qué es necesario.** En el legacy la memoria de sustratos tiene 7 posiciones (los
@@ -428,9 +482,9 @@ fija.
 
 ---
 
-## Ítem 11. Semilla de azar opcional para depuración
+## Ítem 13. Semilla de azar opcional para depuración
 
-**Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 8 para no tocar
+**Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 10 para no tocar
 código de azar que el repaso vaya a modificar.
 
 **Por qué va en este lugar.** El usuario aclaró que busca resultados consistentes, no
@@ -451,10 +505,10 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 12. Actualizar la documentación y las métricas
+## Ítem 14. Actualizar la documentación y las métricas
 
-**Prioridad:** final. **Depende de:** ítems 2 (mediciones reales) y 8 (estado final de
-fidelidad). Idealmente también del 9 si se hizo.
+**Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 (estado final de
+fidelidad). Idealmente también del 11 si se hizo.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -466,8 +520,8 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
-> y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 2 (benchmarks en el repo) y, si
-> existen, los resultados del ítem 9 en `docs/validacion/`. Cuenta los tests reales
+> y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
+> existen, los resultados del ítem 11 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta

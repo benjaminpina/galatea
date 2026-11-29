@@ -1143,7 +1143,20 @@ type substrateAttrRow struct {
 type substrateInterInfo struct {
 	vec      []int32
 	allConst bool
+	// dynBeh marks, per behavior, that the surviving (last-applied) formula is
+	// dynamic. Tracked per behavior so a specific row overriding an "Any" row
+	// replaces its constant/dynamic flag too; allConst is derived from it.
+	dynBeh []bool
 }
+
+// substrateInteractionQuery is the single query used by both the Cold Path
+// compiler (compileInteractionSubstrates) and the constant builder
+// (buildConstantSubstrateInteraction). "Any" perceiver rows come first so
+// specific rows override them; rowid makes the order total and deterministic.
+const substrateInteractionQuery = `SELECT substrate_id, perceiver_stage_id, perceiver_prototype_id,
+		        behavior_index, formula
+		 FROM interaction_substrates
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, rowid`
 
 // buildSubstrateAttractiveness precomputes the CONSTANT-case substrate
 // perception field (enfoque B). For every (substrate, perceiver) pair whose
@@ -1386,10 +1399,7 @@ func buildConstantSubstrateInteraction(
 	all := allPerceiverIndices(cfg)
 	out := make(map[substrateInterKey]*substrateInterInfo)
 
-	rows, err := db.Conn.Query(
-		`SELECT substrate_id, perceiver_stage_id, perceiver_prototype_id,
-		        behavior_index, formula
-		 FROM interaction_substrates`)
+	rows, err := db.Conn.Query(substrateInteractionQuery)
 	if err != nil {
 		return out
 	}
@@ -1416,13 +1426,23 @@ func buildConstantSubstrateInteraction(
 			key := substrateInterKey{substrateIdx, p}
 			info := out[key]
 			if info == nil {
-				info = &substrateInterInfo{vec: make([]int32, cfg.NumBehaviors), allConst: true}
+				info = &substrateInterInfo{
+					vec: make([]int32, cfg.NumBehaviors), allConst: true,
+					dynBeh: make([]bool, cfg.NumBehaviors),
+				}
 				out[key] = info
 			}
-			if isConst {
-				info.vec[behaviorIdx] = val
-			} else {
+			// A later (more specific) row fully replaces what an earlier "Any"
+			// row contributed for this behavior, including its dynamic flag.
+			info.vec[behaviorIdx] = val // 0 when dynamic
+			info.dynBeh[behaviorIdx] = !isConst
+		}
+	}
+	for _, info := range out {
+		for _, d := range info.dynBeh {
+			if d {
 				info.allConst = false
+				break
 			}
 		}
 	}
@@ -1734,11 +1754,7 @@ func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg 
 // compileInteractionSubstrates loads interaction_substrates and compiles each cell.
 func compileInteractionSubstrates(db *storage.DB, registry *formulas.Registry, cfg world.Config) {
 	protoMap := buildProtoPerceiverMap(db, cfg)
-	rows, err := db.Conn.Query(
-		`SELECT substrate_id, perceiver_stage_id, perceiver_prototype_id,
-		        behavior_index, formula
-		 FROM interaction_substrates
-		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC`)
+	rows, err := db.Conn.Query(substrateInteractionQuery)
 	if err != nil {
 		return
 	}
