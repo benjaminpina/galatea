@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS nutrients (
 -- OVIPOSITION SITES (separate concept — receives eggs, does NOT provide nutrients)
 -- =============================================================================
 
+-- NOT read by the engine (and not offered by the editor).
 CREATE TABLE IF NOT EXISTS oviposition_site_config (
     id    INTEGER PRIMARY KEY CHECK(id = 1),  -- singleton config
     color INTEGER NOT NULL DEFAULT 0x00FF00,  -- Render color for sites.
@@ -361,7 +362,8 @@ CREATE TABLE IF NOT EXISTS attractiveness_agents (
     radius_formula         TEXT NOT NULL DEFAULT '5'
 );
 
--- Memory influence matrices.
+-- Memory influence matrices. NOT read by the engine (and not offered by the editor);
+-- kept only so existing databases stay compatible.
 CREATE TABLE IF NOT EXISTS memory_influence (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
     environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.

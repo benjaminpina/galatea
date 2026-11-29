@@ -7,14 +7,13 @@ import '../../providers/database_provider.dart';
 import '../formula/formula_field.dart';
 
 /// Right panel for the "Interactions" config section.
-/// Editors for the 6 interaction matrices + memory influence:
+/// Editors for the 6 interaction matrices:
 ///   1. InteractionSubstrates (perceiver × substrate × behavior → formula)
 ///   2. AttractivenessSubstrates (perceiver × substrate → attractiveness + radius)
 ///   3. InteractionSources (perceiver × nutrient source × behavior → formula)
 ///   4. AttractivenessSources (perceiver × nutrient source → attractiveness + radius)
 ///   5. InteractionAgents (perceiver × observed agent × behavior → formula)
 ///   6. AttractivenessAgents (perceiver × observed agent → attractiveness + radius)
-///   7. MemoryInfluence (perceiver × memoryType × element → formula)
 class InteractionsPanel extends ConsumerWidget {
   const InteractionsPanel({super.key});
 
@@ -47,8 +46,6 @@ class InteractionsPanel extends ConsumerWidget {
         const _InteractionAgentsEditor(),
         const Divider(height: 32),
         const _AttractivenessAgentsEditor(),
-        const Divider(height: 32),
-        const _MemoryInfluenceEditor(),
         const SizedBox(height: 24),
       ],
     );
@@ -1594,234 +1591,6 @@ class _AttractivenessAgentGridState extends State<_AttractivenessAgentGrid> {
             onChanged: (v) => _save(radius: v),
           ),
         ),
-      ],
-    );
-  }
-}
-
-// =============================================================================
-// 7. MEMORY INFLUENCE
-// =============================================================================
-
-class _MemoryInfluenceEditor extends ConsumerStatefulWidget {
-  const _MemoryInfluenceEditor();
-
-  @override
-  ConsumerState<_MemoryInfluenceEditor> createState() =>
-      _MemoryInfluenceEditorState();
-}
-
-class _MemoryInfluenceEditorState
-    extends ConsumerState<_MemoryInfluenceEditor> {
-  int? _filterStageId;
-  int? _filterPrototypeId;
-
-  static const _memoryTypes = [
-    'last_perception',
-    'num_interactions',
-    'last_outcome',
-  ];
-
-  static const _maxElementIndex = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final stages = ref.watch(stagesProvider).valueOrNull ?? [];
-    final prototypes = ref.watch(prototypesProvider).valueOrNull ?? [];
-    final db = ref.read(databaseProvider);
-
-    if (db == null) {
-      return _sectionShell(
-        'Memory Influence',
-        Icons.memory,
-        child: const Text(
-          'Open a project first.',
-          style: TextStyle(fontSize: 11, color: Colors.grey),
-        ),
-      );
-    }
-
-    return _sectionShell(
-      'Memory Influence',
-      Icons.memory,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Perceiver:',
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
-          ),
-          _PerceiverSelector(
-            stages: stages,
-            prototypes: prototypes,
-            selectedStageId: _filterStageId,
-            selectedPrototypeId: _filterPrototypeId,
-            onChanged: (s, p) => setState(() {
-              _filterStageId = s;
-              _filterPrototypeId = p;
-            }),
-          ),
-          const SizedBox(height: 8),
-          _MemoryInfluenceGrid(
-            db: db,
-            memoryTypes: _memoryTypes,
-            maxElementIndex: _maxElementIndex,
-            perceiverStageId: _filterStageId,
-            perceiverPrototypeId: _filterPrototypeId,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MemoryInfluenceGrid extends StatefulWidget {
-  const _MemoryInfluenceGrid({
-    required this.db,
-    required this.memoryTypes,
-    required this.maxElementIndex,
-    required this.perceiverStageId,
-    required this.perceiverPrototypeId,
-  });
-
-  final AppDatabase db;
-  final List<String> memoryTypes;
-  final int maxElementIndex;
-  final int? perceiverStageId;
-  final int? perceiverPrototypeId;
-
-  @override
-  State<_MemoryInfluenceGrid> createState() => _MemoryInfluenceGridState();
-}
-
-class _MemoryInfluenceGridState extends State<_MemoryInfluenceGrid> {
-  Map<String, String> _values = {}; // 'memType.elemIdx' → formula
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant _MemoryInfluenceGrid oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.perceiverStageId != widget.perceiverStageId ||
-        oldWidget.perceiverPrototypeId != widget.perceiverPrototypeId) {
-      _load();
-    }
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    var query = widget.db.select(widget.db.memoryInfluence)
-      ..where((t) {
-        Expression<bool> cond = const Constant(true);
-        if (widget.perceiverStageId != null) {
-          cond = cond & t.perceiverStageId.equals(widget.perceiverStageId!);
-        } else {
-          cond = cond & t.perceiverStageId.isNull();
-        }
-        if (widget.perceiverPrototypeId != null) {
-          cond =
-              cond &
-              t.perceiverPrototypeId.equals(widget.perceiverPrototypeId!);
-        } else {
-          cond = cond & t.perceiverPrototypeId.isNull();
-        }
-        return cond;
-      });
-    final rows = await query.get();
-    final map = <String, String>{};
-    for (final row in rows) {
-      map['${row.memoryType}.${row.elementIndex}'] = row.formula;
-    }
-    if (mounted) {
-      setState(() {
-        _values = map;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _save(
-    String memoryType,
-    int elementIndex,
-    String formula,
-  ) async {
-    var query = widget.db.select(widget.db.memoryInfluence)
-      ..where((t) {
-        Expression<bool> cond =
-            t.memoryType.equals(memoryType) &
-            t.elementIndex.equals(elementIndex);
-        if (widget.perceiverStageId != null) {
-          cond = cond & t.perceiverStageId.equals(widget.perceiverStageId!);
-        } else {
-          cond = cond & t.perceiverStageId.isNull();
-        }
-        if (widget.perceiverPrototypeId != null) {
-          cond =
-              cond &
-              t.perceiverPrototypeId.equals(widget.perceiverPrototypeId!);
-        } else {
-          cond = cond & t.perceiverPrototypeId.isNull();
-        }
-        return cond;
-      });
-    final existing = await query.getSingleOrNull();
-    if (existing == null) {
-      await widget.db
-          .into(widget.db.memoryInfluence)
-          .insert(
-            MemoryInfluenceCompanion.insert(
-              memoryType: memoryType,
-              elementIndex: elementIndex,
-              perceiverStageId: Value(widget.perceiverStageId),
-              perceiverPrototypeId: Value(widget.perceiverPrototypeId),
-              formula: Value(formula),
-            ),
-          );
-    } else {
-      await (widget.db.update(widget.db.memoryInfluence)
-            ..where((t) => t.id.equals(existing.id)))
-          .write(MemoryInfluenceCompanion(formula: Value(formula)));
-    }
-    setState(() => _values['$memoryType.$elementIndex'] = formula);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) return const LinearProgressIndicator();
-
-    return Table(
-      columnWidths: const {0: FixedColumnWidth(90)},
-      defaultColumnWidth: const FlexColumnWidth(),
-      border: TableBorder.all(
-        color: Theme.of(context).colorScheme.outlineVariant,
-        width: 0.5,
-      ),
-      children: [
-        TableRow(
-          children: [
-            _headerCell('Memory Type'),
-            for (var i = 0; i < widget.maxElementIndex; i++)
-              _headerCell('Elem $i'),
-          ],
-        ),
-        ...widget.memoryTypes.map((mt) {
-          return TableRow(
-            children: [
-              _labelCell(mt.replaceAll('_', ' ')),
-              for (var i = 0; i < widget.maxElementIndex; i++)
-                _formulaCell(
-                  _values['$mt.$i'] ?? '0',
-                  (v) => _save(mt, i, v),
-                  '${mt.replaceAll('_', ' ')} [$i]',
-                ),
-            ],
-          );
-        }),
       ],
     );
   }

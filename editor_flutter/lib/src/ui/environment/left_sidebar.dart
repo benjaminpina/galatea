@@ -33,6 +33,8 @@ class LeftSidebar extends StatelessWidget {
     required this.defaultSubstrateId,
     required this.onDefaultSubstrateChanged,
     this.stages = const [],
+    this.selectedStageId,
+    this.onStageChanged,
     this.onElementUpdated,
   });
 
@@ -59,6 +61,10 @@ class LeftSidebar extends StatelessWidget {
   final int defaultSubstrateId;
   final ValueChanged<int> onDefaultSubstrateChanged;
   final List<Stage> stages;
+
+  /// Stage selected to place immature agents (exclusive with a prototype).
+  final int? selectedStageId;
+  final ValueChanged<int?>? onStageChanged;
   final VoidCallback? onElementUpdated;
 
   @override
@@ -449,7 +455,8 @@ class LeftSidebar extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Text(
-            'Pick a prototype. The agent\'s sex is set by its prototype.',
+            'Pick a prototype for an adult (its sex comes from the prototype) '
+            'or a stage for an immature agent.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.outline,
             ),
@@ -479,6 +486,23 @@ class LeftSidebar extends StatelessWidget {
                     onTap: () => onPrototypeChanged(proto.id),
                   ),
                 ),
+              if (stages.isNotEmpty && onStageChanged != null) ...[
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(4, 12, 4, 4),
+                  child: Text(
+                    'Immature (stage)',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                ...stages.map(
+                  (stage) => _PaletteItem(
+                    name: stage.name,
+                    color: Color(stage.color),
+                    selected: selectedStageId == stage.id,
+                    onTap: () => onStageChanged!(stage.id),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

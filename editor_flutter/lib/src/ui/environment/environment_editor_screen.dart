@@ -52,6 +52,8 @@ class _EnvironmentEditorScreenState
   int _selectedSubstrateId = 1;
   int _selectedNutrientId = 0;
   int? _selectedPrototypeId;
+  // Exclusive with _selectedPrototypeId: places an immature agent.
+  int? _selectedStageId;
 
   // --- Brush state ---
   BrushShape _brushShape = BrushShape.square;
@@ -496,11 +498,13 @@ class _EnvironmentEditorScreenState
   }
 
   Future<void> _placeAgent(int x, int y) async {
-    if (_selectedPrototypeId == null) {
+    if (_selectedPrototypeId == null && _selectedStageId == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Select a prototype first before placing an agent.'),
+            content: Text(
+              'Select a prototype or a stage first before placing an agent.',
+            ),
             duration: Duration(seconds: 2),
           ),
         );
@@ -515,8 +519,9 @@ class _EnvironmentEditorScreenState
     final proto = prototypes
         .where((p) => p.id == _selectedPrototypeId)
         .firstOrNull;
-    if (proto == null) return;
-    final sex = proto.sex;
+    // Immature agent: a stage and no prototype, sexless until it matures.
+    if (proto == null && _selectedStageId == null) return;
+    final sex = proto?.sex ?? 'U';
     final name = 'Agent${_agents.length + 1}';
     final randomOrientation = Random().nextInt(8) + 1; // 1..8
     final id = await envDao.placeAgent(
@@ -526,7 +531,8 @@ class _EnvironmentEditorScreenState
         posX: x,
         posY: y,
         sex: sex,
-        prototypeId: Value(_selectedPrototypeId!),
+        prototypeId: Value(proto?.id),
+        stageId: Value(proto == null ? _selectedStageId : null),
         orientation: Value(randomOrientation),
       ),
     );
@@ -538,8 +544,8 @@ class _EnvironmentEditorScreenState
           posY: y,
           name: name,
           sex: sex,
-          prototypeId: _selectedPrototypeId!,
-          stageId: null,
+          prototypeId: proto?.id,
+          stageId: proto == null ? _selectedStageId : null,
           age: 0,
           orientation: randomOrientation,
         ),
@@ -1045,8 +1051,15 @@ class _EnvironmentEditorScreenState
                         setState(() => _selectedSubstrateId = id),
                     onNutrientChanged: (id) =>
                         setState(() => _selectedNutrientId = id),
-                    onPrototypeChanged: (id) =>
-                        setState(() => _selectedPrototypeId = id),
+                    selectedStageId: _selectedStageId,
+                    onPrototypeChanged: (id) => setState(() {
+                      _selectedPrototypeId = id;
+                      _selectedStageId = null;
+                    }),
+                    onStageChanged: (id) => setState(() {
+                      _selectedStageId = id;
+                      _selectedPrototypeId = null;
+                    }),
                     onDeleteElement: _deleteSelectedElement,
                     cellSize: _cellSize,
                     onZoomIn: () => setState(

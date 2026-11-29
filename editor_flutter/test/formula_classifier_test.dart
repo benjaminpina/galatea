@@ -40,6 +40,8 @@ void main() {
       (name: 'Noisy', params: 'x', body: 'x + Random()'),
       (name: 'UsesAge', params: '', body: 'Age * 2'),
       (name: 'Nested', params: 'x', body: 'Sig(x, 2)'),
+      (name: 'Ignores', params: 'x', body: '5'),
+      (name: 'Loop', params: 'x', body: 'Loop(x)'),
     ]);
     test('parameters are not variables', () {
       expect(isConstantFormula('Sig(3, 0.5)', custom), isTrue);
@@ -47,6 +49,13 @@ void main() {
     });
     test('arguments are analyzed in the caller', () {
       expect(isConstantFormula('Sig(Age, 0.5)', custom), isFalse);
+    });
+    test('an argument the body does not use is dropped, as in the engine', () {
+      expect(isConstantFormula('Ignores(Age)', custom), isTrue);
+    });
+    test('wrong argument count or self-reference is dynamic', () {
+      expect(isConstantFormula('Sig(3)', custom), isFalse);
+      expect(isConstantFormula('Loop(1)', custom), isFalse);
     });
     test('body stochastic or variable makes it dynamic', () {
       expect(isConstantFormula('Noisy(1)', custom), isFalse);
