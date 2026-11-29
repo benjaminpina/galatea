@@ -3,12 +3,12 @@ package world
 // World is the top-level container for all simulation state.
 // It is constructed once during the Cold Path and mutated in-place during ticks.
 type World struct {
-	Config    Config
-	Agents    *AgentArrays
-	Eggs      *EggArrays
-	Resources *ResourceArrays
+	Config     Config
+	Agents     *AgentArrays
+	Eggs       *EggArrays
+	Resources  *ResourceArrays
 	Substrates *SubstrateMap
-	Tick      int64
+	Tick       int64
 }
 
 // New creates a fully allocated World based on the given configuration.

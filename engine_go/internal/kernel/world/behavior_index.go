@@ -18,6 +18,15 @@ package world
 // reachable from the combat/courtship strategy matrices, never from the regular
 // decision roulette. Egg_Survive / Egg_Die are read by eggs from their
 // carrier's interaction matrix and are not agent actions.
+//
+// Migration decision (item 12): inserting Court_Escalate at fb+4 shifted every
+// stored behavior_index >= fb+4 by one (Oviposit moved from fb+6 to fb+7, and so
+// on) in interaction_agents, interaction_sources and interaction_substrates.
+// The user declared all existing databases disposable during development, so no
+// data migration exists. Databases created before item 11 (e.g. workspaces/
+// test100.db, prueba.db) must be recreated; they would silently map weights to
+// the wrong behaviors. If a database worth keeping appears, add a migration that
+// adds 1 to behavior_index where behavior_index >= 2+N+4.
 const (
 	BehMove = 0
 	BehRest = 1
