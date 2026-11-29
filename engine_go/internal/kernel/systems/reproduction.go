@@ -114,30 +114,37 @@ func Copulate(w *world.World, maleIdx, femaleIdx int, cfg ReproductionConfig, ge
 		transfer = freeSlots
 	}
 
-	if transfer <= 0 {
-		return
+	// Legacy TProyecto.Copula has no early exit: with zero packs transferred
+	// (male without gametes, PacksTransferred 0, or a full spermatheca) the
+	// courtship still ends, the refractory still starts and the female still
+	// fertilizes with the packs she already stores. Decision (item 16, option A):
+	// such a copulation counts for the refractory, as in the legacy.
+	if transfer < 0 {
+		transfer = 0
 	}
 
-	// Package reserves per pack from the male's per-gamete endowment, scaled by
-	// PackFraction (legacy Copula: Paquete.Reservas := male_ovum × FraccPaquete,
-	// where male_ovum is Gonada.Elementos[1], the endowment set at gametogenesis).
-	// This carries the donor gamete's own reserve — the payload the female later
-	// reabsorbs via SpermConsumption — rather than an ad-hoc slice of the male's
-	// whole reserves.
-	packReserves := make([]int32, numNut)
-	maleGameteBase := maleIdx * numNut
-	for n := 0; n < numNut; n++ {
-		packReserves[n] = int32(float64(a.GameteReserve[maleGameteBase+n]) * cfg.PackFraction)
-	}
+	if transfer > 0 {
+		// Package reserves per pack from the male's per-gamete endowment, scaled by
+		// PackFraction (legacy Copula: Paquete.Reservas := male_ovum × FraccPaquete,
+		// where male_ovum is Gonada.Elementos[1], the endowment set at gametogenesis).
+		// This carries the donor gamete's own reserve — the payload the female later
+		// reabsorbs via SpermConsumption — rather than an ad-hoc slice of the male's
+		// whole reserves.
+		packReserves := make([]int32, numNut)
+		maleGameteBase := maleIdx * numNut
+		for n := 0; n < numNut; n++ {
+			packReserves[n] = int32(float64(a.GameteReserve[maleGameteBase+n]) * cfg.PackFraction)
+		}
 
-	donor := donorID(maleIdx)
+		donor := donorID(maleIdx)
 
-	// Transfer packs: deduct from male gametes, add genotype-carrying packs to
-	// the female's spermatheca.
-	a.GametesCount[maleIdx] -= transfer
-	for t := int32(0); t < transfer; t++ {
-		pack := world.NewSpermPackFromAgent(a, maleIdx, numLoci, numNut, packReserves, cfg.Paternity, donor)
-		a.AddSpermPack(femaleIdx, pack)
+		// Transfer packs: deduct from male gametes, add genotype-carrying packs to
+		// the female's spermatheca.
+		a.GametesCount[maleIdx] -= transfer
+		for t := int32(0); t < transfer; t++ {
+			pack := world.NewSpermPackFromAgent(a, maleIdx, numLoci, numNut, packReserves, cfg.Paternity, donor)
+			a.AddSpermPack(femaleIdx, pack)
+		}
 	}
 
 	// Fertilize a fraction of the female's unfertilized gametes, crossing each

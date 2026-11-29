@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 23, 25 a 27, 29 y 30 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 23 (los ítems 12 y 21 se
 hallaron al hacer el 11). El ítem 24 es opcional. El ítem 28 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 y 15 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 y 16 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -33,7 +33,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 13 | ~~La edad del huevo no avanza~~ **HECHO** | Alta |
 | 14 | ~~Promedios de tendencias e interacción como en el legacy~~ **HECHO** | Alta |
 | 15 | ~~Estado de combate y cortejo, y objetivos que ya decidieron~~ **HECHO** | Alta |
-| 16 | Cortejo que no termina cuando la cópula no transfiere paquetes | Alta |
+| 16 | ~~Cortejo que no termina cuando la cópula no transfiere paquetes~~ **HECHO** | Alta |
 | 17 | Muerte por inanición y conducta "Morir" | Alta |
 | 18 | Distancia redondeada y filtros de contigüidad | Media |
 | 19 | Fertilización, estadios, memoria y huevos | Media |
@@ -697,7 +697,13 @@ engine. Los comentarios del código y el caso (e) del ítem 1 afirman lo contrar
 
 ---
 
-## Ítem 16. Cortejo que no termina cuando la cópula no transfiere paquetes
+## Ítem 16. Cortejo que no termina cuando la cópula no transfiere paquetes (HECHO)
+
+**Estado:** hecho. `Copulate` ya no sale antes con `transfer <= 0`: cierra el cortejo, fija
+`LastCopulation = 0` en ambos (cuenta para el refractario, como el legacy `TProyecto.Copula`) y la
+hembra fertiliza con los paquetes que ya tenía. Decisión del usuario: opción A. Test:
+`TestCopulationWithoutPacksEndsCourtship` en `systems/interaction_state_test.go`.
+
 **Prioridad:** alta. **Depende de:** ítem 15.
 **Por qué es necesario.** `Copulate` (`reproduction.go`) retorna sin cerrar el cortejo si
 `transfer <= 0` (macho sin gametos, `PacksTransferred` 0 o almacén de la hembra lleno).

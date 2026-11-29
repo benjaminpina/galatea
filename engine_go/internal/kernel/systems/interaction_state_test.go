@@ -159,3 +159,61 @@ func TestUndecidedTargetIsCaptured(t *testing.T) {
 		t.Fatalf("captured target should decide a combat behavior, got %d", a.Decision[target])
 	}
 }
+
+// A copulation that transfers no packs (male without gametes, PacksTransferred
+// 0, or a full spermatheca) must still end the courtship, otherwise both
+// partners stay in courtship with mutual acceptance every tick and the timeout
+// never runs.
+func TestCopulationWithoutPacksEndsCourtship(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(a *world.AgentArrays, male, female int)
+		cfg   ReproductionConfig
+	}{
+		{"male without gametes", func(a *world.AgentArrays, m, f int) { a.GametesCount[m] = 0 },
+			ReproductionConfig{PacksTransferred: 2, MaxStoredPacks: 10}},
+		{"zero packs transferred", func(a *world.AgentArrays, m, f int) { a.GametesCount[m] = 5 },
+			ReproductionConfig{PacksTransferred: 0, MaxStoredPacks: 10}},
+		{"full spermatheca", func(a *world.AgentArrays, m, f int) {
+			a.GametesCount[m] = 5
+			a.AddSpermPack(f, world.SpermPack{})
+		}, ReproductionConfig{PacksTransferred: 2, MaxStoredPacks: 1}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cfg := testCfg()
+			w := world.New(cfg)
+			male := addAdult(w, 10, world.SexMale)
+			female := addAdult(w, 10.5, world.SexFemale)
+			a := w.Agents
+			a.Situation[male] = world.SituationCourtship
+			a.Situation[female] = world.SituationCourtship
+			a.InteractantIdx[male] = int32(female)
+			a.InteractantIdx[female] = int32(male)
+			a.LastOpponentAction[male] = 3
+			a.LastOpponentAction[female] = 3
+			a.TimeInInteraction[male] = 4
+			a.TimeInInteraction[female] = 4
+			c.setup(a, male, female)
+
+			n := ResolveCourtshipDynamics(w, 30, c.cfg, GeneticsConfig{NumLoci: cfg.NumLoci}, nil, nil, nil, nil)
+			if n != 1 {
+				t.Fatalf("expected 1 copulation, got %d", n)
+			}
+			for _, i := range []int{male, female} {
+				if a.Situation[i] != world.SituationRegular || a.InteractantIdx[i] != -1 ||
+					a.LastOpponentAction[i] != 0 || a.TimeInInteraction[i] != 0 {
+					t.Fatalf("agent %d courtship not closed: sit=%d int=%d last=%d t=%d", i,
+						a.Situation[i], a.InteractantIdx[i], a.LastOpponentAction[i], a.TimeInInteraction[i])
+				}
+				// Decision A (legacy Proyectos.Copula): counts for the refractory.
+				if a.LastCopulation[i] != 0 {
+					t.Fatalf("agent %d should have refractory started, got %d", i, a.LastCopulation[i])
+				}
+			}
+			if n2 := ResolveCourtshipDynamics(w, 30, c.cfg, GeneticsConfig{NumLoci: cfg.NumLoci}, nil, nil, nil, nil); n2 != 0 {
+				t.Fatalf("courtship should not repeat the copulation, got %d", n2)
+			}
+		})
+	}
+}
