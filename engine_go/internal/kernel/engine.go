@@ -52,6 +52,10 @@ type Engine struct {
 	resourceAttrArr  []int32
 	agentRadiiArr    []float64
 	resourceRadiiArr []float64
+	// agentDyn/resourceDyn hold the registry keys of the dynamic (per-pair)
+	// attractiveness and radius formulas. Nil when every pair is constant.
+	agentDyn    *systems.DynamicPairs
+	resourceDyn *systems.DynamicPairs
 
 	// substrateField holds the precomputed constant-case substrate perception
 	// (enfoque B). Nil when no constant substrate attractiveness is configured.
@@ -409,8 +413,8 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 	// defaults to 0 (no attraction); radii default to cellSize. This ensures
 	// agents/resources only attract when the user configures it, instead of a
 	// hardcoded constant, while still perceiving at cellSize by default.
-	agentAttrArr, agentRadiiArr := buildAgentAttractiveness(db, w.Config, eval, cellSize)
-	resourceAttrArr, resourceRadiiArr := buildResourceAttractiveness(db, w.Config, eval, cellSize)
+	agentAttrArr, agentRadiiArr, agentDyn := buildAgentAttractiveness(db, w.Config, registry, eval, cellSize)
+	resourceAttrArr, resourceRadiiArr, resourceDyn := buildResourceAttractiveness(db, w.Config, registry, eval, cellSize)
 
 	// Precompute the CONSTANT-case substrate perception field (enfoque B): for
 	// substrates whose attractiveness/radius formulas do not depend on state,
@@ -517,6 +521,8 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		resourceAttrArr:   resourceAttrArr,
 		agentRadiiArr:     agentRadiiArr,
 		resourceRadiiArr:  resourceRadiiArr,
+		agentDyn:          agentDyn,
+		resourceDyn:       resourceDyn,
 		substrateField:    substrateField,
 		dynamicSubstrates: dynamicSubstrates,
 	}
@@ -542,6 +548,8 @@ func (e *Engine) Tick() {
 		ResourceAttr:      e.resourceAttr(),
 		AgentRadii:        e.agentRadii(),
 		AgentAttr:         e.agentAttrArr,
+		AgentDynamic:      e.agentDyn,
+		ResourceDynamic:   e.resourceDyn,
 		SubstrateField:    e.substrateField,
 		DynamicSubstrates: e.dynamicSubstrates,
 	}
@@ -1048,15 +1056,16 @@ func evalConstFloatFormula(eval *formulas.Evaluator, formula string, defaultVal 
 // Layout: [observedIdx * NumPrototypes + perceiverIdx].
 // Attraction defaults to 0 (no attraction); radius defaults to defaultRadius.
 func buildAgentAttractiveness(
-	db *storage.DB, cfg world.Config,
+	db *storage.DB, cfg world.Config, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
-) (attr []int32, radii []float64) {
+) (attr []int32, radii []float64, dyn *systems.DynamicPairs) {
 	n := cfg.NumPrototypes * cfg.NumPrototypes
 	attr = make([]int32, n) // all zeros (no attraction) by default
 	radii = make([]float64, n)
 	for i := range radii {
 		radii[i] = defaultRadius
 	}
+	pb := newPairBuilder(registry, eval, cfg, n, defaultRadius, attr, radii, systems.AgentAttractKey, systems.AgentRadiusKey)
 	protoMap := buildProtoPerceiverMap(db, cfg)
 
 	rows, err := db.Conn.Query(
@@ -1065,7 +1074,7 @@ func buildAgentAttractiveness(
 		        attractiveness_formula, radius_formula
 		 FROM attractiveness_agents`)
 	if err != nil {
-		return attr, radii
+		return attr, radii, nil
 	}
 	defer rows.Close()
 
@@ -1084,10 +1093,9 @@ func buildAgentAttractiveness(
 		if key < 0 || key >= n {
 			continue
 		}
-		attr[key] = evalConstFormula(eval, formula, 0)
-		radii[key] = float64(evalConstFormula(eval, radiusFormula, int32(defaultRadius)))
+		pb.set(key, observedIdx, perceiverIdx, formula, radiusFormula)
 	}
-	return attr, radii
+	return attr, radii, pb.finish()
 }
 
 // buildResourceAttractiveness precomputes the resource attractiveness and
@@ -1095,15 +1103,16 @@ func buildAgentAttractiveness(
 // Layout: [resourceType * NumPrototypes + perceiverIdx].
 // Attraction defaults to 0 (no attraction); radius defaults to defaultRadius.
 func buildResourceAttractiveness(
-	db *storage.DB, cfg world.Config,
+	db *storage.DB, cfg world.Config, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
-) (attr []int32, radii []float64) {
+) (attr []int32, radii []float64, dyn *systems.DynamicPairs) {
 	n := cfg.NumResourceTypes * cfg.NumPrototypes
 	attr = make([]int32, n) // all zeros (no attraction) by default
 	radii = make([]float64, n)
 	for i := range radii {
 		radii[i] = defaultRadius
 	}
+	pb := newPairBuilder(registry, eval, cfg, n, defaultRadius, attr, radii, systems.ResourceAttractKey, systems.ResourceRadiusKey)
 	protoMap := buildProtoPerceiverMap(db, cfg)
 
 	rows, err := db.Conn.Query(
@@ -1111,7 +1120,7 @@ func buildResourceAttractiveness(
 		        attractiveness_formula, radius_formula
 		 FROM attractiveness_sources`)
 	if err != nil {
-		return attr, radii
+		return attr, radii, nil
 	}
 	defer rows.Close()
 
@@ -1131,10 +1140,90 @@ func buildResourceAttractiveness(
 		if key < 0 || key >= n {
 			continue
 		}
-		attr[key] = evalConstFormula(eval, formula, 0)
-		radii[key] = float64(evalConstFormula(eval, radiusFormula, int32(defaultRadius)))
+		pb.set(key, resourceType, perceiverIdx, formula, radiusFormula)
 	}
-	return attr, radii
+	return attr, radii, pb.finish()
+}
+
+// pairBuilder fills the attractiveness/radius arrays of agents or resources
+// (enfoque B). A pair whose formulas are constant is evaluated once into the
+// arrays. A pair with a dynamic formula (variables or Random*) is compiled into
+// the registry under its own key and evaluated per perceiver/observed pair in
+// the hot path; the array keeps the default radius as its fallback.
+type pairBuilder struct {
+	registry   *formulas.Registry
+	eval       *formulas.Evaluator
+	cfg        world.Config
+	defRadius  float64
+	attr       []int32
+	radii      []float64
+	attrKeyFn  func(observed, perceiver int) string
+	radKeyFn   func(observed, perceiver int) string
+	attrKeys   []string
+	radiusKeys []string
+	anyDynamic bool
+}
+
+func newPairBuilder(
+	registry *formulas.Registry, eval *formulas.Evaluator, cfg world.Config, n int,
+	defRadius float64, attr []int32, radii []float64,
+	attrKeyFn, radKeyFn func(observed, perceiver int) string,
+) *pairBuilder {
+	return &pairBuilder{
+		registry: registry, eval: eval, cfg: cfg, defRadius: defRadius,
+		attr: attr, radii: radii, attrKeyFn: attrKeyFn, radKeyFn: radKeyFn,
+		attrKeys: make([]string, n), radiusKeys: make([]string, n),
+	}
+}
+
+// set classifies and stores one (observed, perceiver) row at array position key.
+// A later row for the same pair replaces the earlier one entirely, including
+// its constant/dynamic flag.
+func (pb *pairBuilder) set(key, observed, perceiver int, formula, radiusFormula string) {
+	pb.attrKeys[key], pb.radiusKeys[key] = "", ""
+	if pb.registry.IsConstantFormula(formula) {
+		pb.attr[key] = evalConstFormula(pb.eval, formula, 0)
+	} else if err := pb.registry.Compile(pb.attrKeyFn(observed, perceiver), formula); err == nil {
+		pb.attr[key] = 0
+		pb.attrKeys[key] = pb.attrKeyFn(observed, perceiver)
+		pb.anyDynamic = true
+	} else {
+		pb.attr[key] = 0 // Uncompilable: same fallback as evalConstFormula.
+	}
+	if pb.registry.IsConstantFormula(radiusFormula) {
+		pb.radii[key] = float64(evalConstFormula(pb.eval, radiusFormula, int32(pb.defRadius)))
+	} else if err := pb.registry.Compile(pb.radKeyFn(observed, perceiver), radiusFormula); err == nil {
+		pb.radii[key] = pb.defRadius // Fallback if the formula errors at run time.
+		pb.radiusKeys[key] = pb.radKeyFn(observed, perceiver)
+		pb.anyDynamic = true
+	} else {
+		pb.radii[key] = pb.defRadius
+	}
+}
+
+// finish returns nil when every pair is constant (the common case, which then
+// keeps the original single global query radius). Otherwise it also computes,
+// per perceiver, a safe upper bound of the spatial query radius: the largest
+// constant radius, or the grid diagonal when any of its pairs has a dynamic
+// radius (a formula cannot be bounded at load time). The exact per-pair radius
+// is still applied in the hot path.
+func (pb *pairBuilder) finish() *systems.DynamicPairs {
+	if !pb.anyDynamic {
+		return nil
+	}
+	np := pb.cfg.NumPrototypes
+	diag := math.Hypot(float64(pb.cfg.GridWidth), float64(pb.cfg.GridHeight))
+	bound := make([]float64, np)
+	for key, r := range pb.radii {
+		p := key % np
+		if pb.radiusKeys[key] != "" {
+			r = diag
+		}
+		if r > bound[p] {
+			bound[p] = r
+		}
+	}
+	return &systems.DynamicPairs{AttrKeys: pb.attrKeys, RadiusKeys: pb.radiusKeys, PerceiverBound: bound}
 }
 
 // substrateAttrRow is one classified attractiveness_substrates row: the

@@ -367,6 +367,7 @@ func (e *Engine) testPerceptionContext(f *systems.SubstrateField, d systems.Dyna
 		Formulas: e.Registry, Eval: e.Eval, EnvBuilder: e.EnvBuilder,
 		ResourceRadii: e.resourceRadii(), ResourceAttr: e.resourceAttr(),
 		AgentRadii: e.agentRadii(), AgentAttr: e.agentAttrArr,
+		AgentDynamic: e.agentDyn, ResourceDynamic: e.resourceDyn,
 		SubstrateField: f, DynamicSubstrates: d, Ref: e.agentRef,
 	}
 }

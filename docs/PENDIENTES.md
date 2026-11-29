@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 12 y 13 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
 El ítem 14 cierra con la documentación.
-Los ítems 1, 2, 3 y 6 ya están hechos.
+Los ítems 1, 2, 3, 4 y 6 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -22,8 +22,8 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 1 | ~~Consistencia de la carga de interacción de sustratos y tests con base de datos~~ **HECHO** | Alta |
 | 2 | ~~Índice de sustrato del mapa desfasado en uno~~ **HECHO** | Alta |
 | 3 | ~~Medir el rendimiento real y revisar costos del campo de sustratos~~ **HECHO** | Alta |
-| 4 | Clasificación constante/dinámica en atractividad de agentes y fuentes | Alta |
-| 5 | Filas "cualquiera" y específicas duplicadas en atractividad de sustratos | Media |
+| 4 | ~~Clasificación constante/dinámica en atractividad de agentes y fuentes~~ **HECHO** | Alta |
+| 5 | Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes | Media |
 | 6 | ~~Clave de fórmulas morfológicas por prototipo con ID aproximado~~ **HECHO** | Media |
 | 7 | Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos | Media |
 | 8 | Reservas iniciales de los agentes | Media |
@@ -221,7 +221,18 @@ asignaciones por agente en la rama dinámica; causa del umbral de TPS explicada.
 
 ---
 
-## Ítem 4. Clasificación constante/dinámica en atractividad de agentes y fuentes
+## Ítem 4. Clasificación constante/dinámica en atractividad de agentes y fuentes (HECHO)
+
+**Estado:** hecho. `pairBuilder` (`engine.go`) clasifica con `IsConstantFormula` las fórmulas de
+`attractiveness_agents` y `attractiveness_sources`. Las constantes siguen en los arreglos
+precomputados. Las dinámicas se compilan en el registro (`agent_attract.o.p`, `agent_radius.o.p`,
+`source_attract.t.p`, `source_radius.t.p`) y `perceiveAgents`/`perceiveResources` las evalúan por
+par tras `SetContenderVars`/`SetResourceVars`, filtrando por el radio real. La cota de la consulta
+espacial es, por perceptor, el mayor radio constante o la diagonal de la grilla si algún par tiene
+radio dinámico (`DynamicPairs.PerceiverBound`). Si todo es constante, `DynamicPairs` es nil y el
+camino no cambia. Tests en `kernel/agent_attractiveness_test.go`. `BenchmarkPerceiveFull` no cambió
+(~4,7 µs, 56 asignaciones antes y después), pero no ejercita agentes ni fuentes con atractividad
+configurada. No se probó con un proyecto real ni se midió el TPS con fórmulas dinámicas.
 
 **Prioridad:** alta. **Depende de:** ítem 3 (para tener la línea base de rendimiento del
 caso constante y no degradarlo).
@@ -257,24 +268,39 @@ edad del contendiente. El caso constante no se degrada.
 
 ---
 
-## Ítem 5. Filas "cualquiera" y específicas duplicadas en atractividad de sustratos
+## Ítem 5. Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes
 
 **Prioridad:** media. **Depende de:** ítem 4.
 **Por qué va en este lugar.** Es una inconsistencia de la misma familia que el ítem 1, y
-conviene resolverla tras tocar la atractividad de agentes y fuentes (ítem 4).
-**Por qué es necesario.** `loadSubstrateAttr` (`engine.go`) no ordena las filas de
-`attractiveness_substrates` ni deja que una específica reemplace a una "cualquiera". Si ambas
-existen para el mismo sustrato y perceptor, se suman las dos al campo y al barrido. La
-interacción sí sigue la regla "la específica reemplaza". Puede ser intencional: verifícalo.
+conviene resolverla tras tocar la atractividad de agentes y fuentes (ítem 4), porque ahora
+las tres tablas comparten el mismo patrón de clasificación constante/dinámica.
+**Por qué es necesario.** Tres tablas de atractividad tratan distinto las filas "cualquiera"
+(perceptor u observado NULL), y la interacción ya tiene una regla clara.
+- Sustratos: `loadSubstrateAttr` (`engine.go`) no ordena las filas de
+  `attractiveness_substrates` ni deja que una específica reemplace a una "cualquiera". Si ambas
+  existen para el mismo sustrato y perceptor, se suman las dos al campo y al barrido.
+- Agentes y fuentes (hallado en el ítem 4): `buildAgentAttractiveness` y
+  `buildResourceAttractiveness` descartan por completo las filas con perceptor u observado NULL,
+  porque `resolvePerceiverIdx` devuelve -1. Una fila "cualquiera" configurada en el editor no
+  tiene ningún efecto. Además, si hay varias filas para el mismo par, gana la última que
+  devuelva la base, sin un orden definido.
+- Interacción (`compileInteraction*`, `buildConstantSubstrateInteraction`): ya expande "cualquiera"
+  a todos los índices y la fila específica reemplaza. Es la regla de referencia.
+Puede que el legacy sume en vez de reemplazar: verifícalo antes de alinear.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: revisa en el legacy
-> (`Mediadores.pas`, `Sustratos.pas`) si una fila específica de atractividad de sustrato
-> reemplaza a la "cualquiera" o se suman. Si reemplaza, alinea `loadSubstrateAttr` con la
-> regla de interacción (orden "cualquiera" primero, la específica sustituye atractividad y
-> radio). Agrega un test con ambas filas para el mismo par.
+> (`Mediadores.pas`, `Sustratos.pas`) si, en atractividad de sustratos, agentes y fuentes, una
+> fila específica reemplaza a la "cualquiera" o se suman. Si reemplaza, alinea
+> `loadSubstrateAttr`, `buildAgentAttractiveness` y `buildResourceAttractiveness` con la regla
+> de interacción: ordena "cualquiera" primero, expande NULL a todos los perceptores/observados
+> (`allPerceiverIndices`, `resolveIdxOrAll`) y haz que la específica sustituya atractividad,
+> radio y bandera constante/dinámica. En agentes y fuentes usa `pairBuilder.set`, que ya
+> reemplaza el par completo. Si suman, documenta la decisión en el código y haz que el
+> comportamiento sea determinista. Agrega, para cada una de las tres tablas, un test con
+> fila "cualquiera" y específica para el mismo par, y otro con solo una fila "cualquiera".
 
-**Aceptación.** Test con fila "cualquiera" y específica para el mismo par, con el resultado
-que fije el legacy.
+**Aceptación.** Para sustratos, agentes y fuentes: test con fila "cualquiera" y específica
+para el mismo par, y test con solo la fila "cualquiera", con el resultado que fije el legacy.
 
 ---
 
@@ -404,6 +430,10 @@ cambiar campos (4, 7, 8) para auditar una sola vez contra el estado final.
 - Se invirtió la semántica de `egg_fraction_formula` para igualar al legacy: ahora es la
   parte que **conserva la madre**, y el huevo recibe `óvulo × (1 − fracción)`. Las etiquetas,
   ayudas y valores por defecto del editor pueden seguir diciendo lo contrario.
+- Desde el ítem 4, las fórmulas de atractividad y radio de agentes y fuentes pueden usar
+  variables del observado (`Contender*`, `DynamicElementLevel`, `DynamicElementQuality`) y se
+  evalúan por par. Comprueba que el editor ofrezca esas variables en la ayuda de esos campos y
+  que no las rechace al validar.
 - No se ha verificado que el editor tenga pantalla para cada tabla que el engine consume:
   `attractiveness_substrates`, `attractiveness_sources`, `attractiveness_agents`,
   `interaction_*`, `gamete_costs`, `reproduction`, `feeding_gains`, composición de mixtos.
@@ -452,7 +482,11 @@ del inicio).
 > clasifica: equivalente, diferencia deliberada y documentada, diferencia sin documentar, o
 > ausente. Revisa también el orden de las fases dentro del tick, porque el orden cambia los
 > resultados. Revisa si el visualizador (`engine_go/cmd/gui`), el CLI (`cmd/cli`) y el
-> intercambio JSON (`adapters/jsonexchange`) siguen alineados con el modelo actual. No
+> intercambio JSON (`adapters/jsonexchange`) siguen alineados con el modelo actual. Incluye (a) el origen de las 56 asignaciones y ~355 B por llamada a
+> `Perceive` (`BenchmarkPerceiveFull`, medidas en el ítem 4), que contradicen la regla de cero
+> asignaciones en el Hot Path, y (b) el costo de un radio dinámico de agentes o fuentes, cuya
+> consulta espacial usa la diagonal de la grilla como cota (`pairBuilder.finish`), por si
+> conviene un tope configurable. No
 > corrijas nada en esta sesión: entrega una tabla con hallazgos, severidad (afecta resultados
 > estadísticos o es cosmético) y un prompt sugerido por hallazgo, para agregarlos a
 > `docs/PENDIENTES.md`.
@@ -565,7 +599,9 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
 > más), el campo precomputado de sustratos, la unificación de interacción de sustratos
-> mixtos, el modelo de reservas por gameto y la corrección de la fuga energética, y las
+> mixtos, el modelo de reservas por gameto y la corrección de la fuga energética, la
+> clasificación dinámica de atractividad y radio de agentes y fuentes (claves en el registro,
+> cota de radio por perceptor y su costo), y las
 > decisiones de fidelidad del legacy que se corrigieron a propósito. No inventes mediciones:
 > si no se pudo medir algo, dilo.
 

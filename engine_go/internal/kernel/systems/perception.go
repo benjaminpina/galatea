@@ -121,6 +121,59 @@ func SubstrateRadiusKey(substrateIdx, perceiverIdx int) string {
 	return fmt.Sprintf("substrate_radius.%d.%d", substrateIdx, perceiverIdx)
 }
 
+// AgentAttractKey / AgentRadiusKey / ResourceAttractKey / ResourceRadiusKey build
+// the registry keys of the dynamic attractiveness and radius formulas of an
+// (observed agent prototype | resource type, perceiver) pair. They are used in
+// the Cold Path; the Hot Path reads the stored strings from DynamicPairs.
+func AgentAttractKey(observedIdx, perceiverIdx int) string {
+	return fmt.Sprintf("agent_attract.%d.%d", observedIdx, perceiverIdx)
+}
+func AgentRadiusKey(observedIdx, perceiverIdx int) string {
+	return fmt.Sprintf("agent_radius.%d.%d", observedIdx, perceiverIdx)
+}
+func ResourceAttractKey(resourceType, perceiverIdx int) string {
+	return fmt.Sprintf("source_attract.%d.%d", resourceType, perceiverIdx)
+}
+func ResourceRadiusKey(resourceType, perceiverIdx int) string {
+	return fmt.Sprintf("source_radius.%d.%d", resourceType, perceiverIdx)
+}
+
+// DynamicPairs lists the pairs of agent (or resource) attractiveness whose
+// attractiveness or radius formula is dynamic (enfoque B). AttrKeys and
+// RadiusKeys use the same layout as the constant arrays
+// ([observed*numPerceivers + perceiver]); "" means that part is constant and
+// read from the array. PerceiverBound is a safe upper bound of the spatial
+// query radius per perceiver (exact radii are still checked per pair).
+// A nil *DynamicPairs means everything is constant.
+type DynamicPairs struct {
+	AttrKeys       []string
+	RadiusKeys     []string
+	PerceiverBound []float64
+}
+
+func (d *DynamicPairs) attrKey(i int) string {
+	if d == nil || i < 0 || i >= len(d.AttrKeys) {
+		return ""
+	}
+	return d.AttrKeys[i]
+}
+
+func (d *DynamicPairs) radiusKey(i int) string {
+	if d == nil || i < 0 || i >= len(d.RadiusKeys) {
+		return ""
+	}
+	return d.RadiusKeys[i]
+}
+
+// queryRadius returns the spatial query radius for a perceiver: the safe
+// per-perceiver bound when dynamic pairs exist, else the global constant max.
+func (d *DynamicPairs) queryRadius(perceiverIdx int, radii []float64) float64 {
+	if d != nil && perceiverIdx >= 0 && perceiverIdx < len(d.PerceiverBound) {
+		return d.PerceiverBound[perceiverIdx]
+	}
+	return maxFloat64(radii)
+}
+
 // DynamicSubstrate flags, per (substrate, perceiver), which parts of that
 // substrate's perception must be evaluated per-agent (enfoque B dynamic case)
 // because their formulas depend on state or are stochastic. The constant parts
@@ -181,6 +234,10 @@ type PerceptionContext struct {
 	// Agent attractiveness values: [observed * numPerceivers + perceiverIdx].
 	// Defaults to 0 (no attraction) when not configured in the DB.
 	AgentAttr []int32
+	// AgentDynamic / ResourceDynamic hold the dynamic attractiveness and radius
+	// formulas of agent / resource pairs. Nil when all are constant.
+	AgentDynamic    *DynamicPairs
+	ResourceDynamic *DynamicPairs
 
 	// SubstrateField holds the precomputed constant-case substrate perception
 	// (tendencies + interaction) per (perceiver, cell). Nil when no constant
@@ -573,7 +630,7 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 	aDir := a.Direction[idx]
 	perceiverIdx := getPerceiverIndex(a, idx, cfg)
 
-	maxRadius := maxFloat64(ctx.ResourceRadii)
+	maxRadius := ctx.ResourceDynamic.queryRadius(perceiverIdx, ctx.ResourceRadii)
 	if maxRadius <= 0 {
 		return
 	}
@@ -589,11 +646,33 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 		resourceType := int(r.TypeID[rIdx])
 
 		radiusKey := resourceType*cfg.NumPrototypes + perceiverIdx
-		if radiusKey >= len(ctx.ResourceRadii) || dist > ctx.ResourceRadii[radiusKey] {
+		if radiusKey >= len(ctx.ResourceRadii) {
 			continue
 		}
 
-		attractiveness := getResourceAttractiveness(ctx, radiusKey, dist)
+		// Dynamic formulas read the resource's variables (DynamicElementLevel,
+		// Quality); the perceiver's variables are already set by Perceive.
+		varsSet := false
+		radius := ctx.ResourceRadii[radiusKey]
+		if k := ctx.ResourceDynamic.radiusKey(radiusKey); k != "" {
+			ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
+			varsSet = true
+			radius = float64(evalIntFormula(ctx.Formulas, ctx.Eval, k, int(radius)))
+		}
+		if dist > radius {
+			continue
+		}
+
+		var attractiveness int32
+		if k := ctx.ResourceDynamic.attrKey(radiusKey); k != "" {
+			if !varsSet {
+				ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
+				varsSet = true
+			}
+			attractiveness = distanceFalloff(evalIntFormula(ctx.Formulas, ctx.Eval, k, 0), dist)
+		} else {
+			attractiveness = getResourceAttractiveness(ctx, radiusKey, dist)
+		}
 		accumulateTendency(a, tendBase, aDir, ax, ay, rx, ry, attractiveness)
 
 		// Accumulate this source's interaction-matrix contribution to every
@@ -605,7 +684,9 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 			if resourceType < cfg.NumResourceTypes {
 				markPerceived(ctx, cfg.MemSlotSource(resourceType))
 			}
-			ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
+			if !varsSet {
+				ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
+			}
 			accumulateInteraction(ctx, func(b int) string {
 				return InteractionKeySource(resourceType, perceiverIdx, b)
 			}, cfg.NumBehaviors)
@@ -628,7 +709,7 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 	aDir := a.Direction[idx]
 	perceiverIdx := getPerceiverIndex(a, idx, cfg)
 
-	maxRadius := maxFloat64(ctx.AgentRadii)
+	maxRadius := ctx.AgentDynamic.queryRadius(perceiverIdx, ctx.AgentRadii)
 	if maxRadius <= 0 {
 		return false, false
 	}
@@ -647,11 +728,33 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 
 		observedIdx := getPerceiverIndex(a, int(cIdx), cfg)
 		radiusKey := observedIdx*cfg.NumPrototypes + perceiverIdx
-		if radiusKey >= len(ctx.AgentRadii) || dist > ctx.AgentRadii[radiusKey] {
+		if radiusKey >= len(ctx.AgentRadii) {
 			continue
 		}
 
-		attractiveness := getAgentAttractiveness(ctx, radiusKey, dist)
+		// Dynamic formulas read the observed agent's variables (Contender*);
+		// the perceiver's variables are already set by Perceive.
+		varsSet := false
+		radius := ctx.AgentRadii[radiusKey]
+		if k := ctx.AgentDynamic.radiusKey(radiusKey); k != "" {
+			ctx.EnvBuilder.SetContenderVars(w, int(cIdx))
+			varsSet = true
+			radius = float64(evalIntFormula(ctx.Formulas, ctx.Eval, k, int(radius)))
+		}
+		if dist > radius {
+			continue
+		}
+
+		var attractiveness int32
+		if k := ctx.AgentDynamic.attrKey(radiusKey); k != "" {
+			if !varsSet {
+				ctx.EnvBuilder.SetContenderVars(w, int(cIdx))
+				varsSet = true
+			}
+			attractiveness = distanceFalloff(evalIntFormula(ctx.Formulas, ctx.Eval, k, 0), dist)
+		} else {
+			attractiveness = getAgentAttractiveness(ctx, radiusKey, dist)
+		}
 		accumulateTendency(a, tendBase, aDir, ax, ay, cx, cy, attractiveness)
 
 		// Perceived this observed prototype this tick.
@@ -660,7 +763,9 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 		// Accumulate this observed agent's interaction-matrix contribution to
 		// every behavior (legacy PromediaProbaDecision). Expose the observed
 		// agent as the "contender" so formulas can reference Contender* vars.
-		ctx.EnvBuilder.SetContenderVars(w, int(cIdx))
+		if !varsSet {
+			ctx.EnvBuilder.SetContenderVars(w, int(cIdx))
+		}
 		accumulateInteraction(ctx, func(b int) string {
 			return InteractionKeyAgent(observedIdx, perceiverIdx, b)
 		}, cfg.NumBehaviors)
@@ -1017,6 +1122,15 @@ func maxFloat64(s []float64) float64 {
 		}
 	}
 	return m
+}
+
+// distanceFalloff divides an attractiveness by the distance (min 1), the legacy
+// attenuation shared by the constant and dynamic paths.
+func distanceFalloff(attr int32, dist float64) int32 {
+	if dist > 0 && attr != 0 {
+		attr /= int32(math.Max(1, dist))
+	}
+	return attr
 }
 
 func getResourceAttractiveness(ctx *PerceptionContext, radiusKey int, dist float64) int32 {
