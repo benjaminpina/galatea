@@ -778,6 +778,7 @@ func (e *Engine) Tick() {
 	// stage transitions. Viability runs first so non-viable eggs die before
 	// they can eclose (mirrors the legacy egg decision preceding EvaluaHuevo).
 	systems.EvaluateEggViability(w, e.Registry, e.Eval, e.EnvBuilder)
+	systems.AgeEggs(w)
 	systems.EvaluateEggs(w, e.OntogenyCfg, e.GeneticsCfg)
 	for i := 0; i < a.Count; i++ {
 		if a.StageID[i] >= 0 {

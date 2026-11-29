@@ -2,6 +2,8 @@ package systems
 
 import (
 	"fmt"
+	"math/rand/v2"
+
 	"galatea/engine/internal/kernel/formulas"
 	"galatea/engine/internal/kernel/world"
 )
@@ -157,6 +159,18 @@ func evalInteractionInt(reg *formulas.Registry, eval *formulas.Evaluator, key st
 	return int32(v)
 }
 
+// AgeEggs advances every egg's age by one tick (legacy THuevo.Actualiza,
+// Inc(FEdad)). It runs after egg viability and before EvaluateEggs, so eggs
+// laid in the current tick are also aged and evaluated in that same tick, as
+// in the legacy loop (Decide, Actualiza, EvaluaHuevo).
+func AgeEggs(w *world.World) {
+	eggs := w.Eggs
+	for i := 0; i < eggs.Count; i++ {
+		eggs.Age[i]++
+	}
+}
+
+// EvaluateEggs checks each egg for eclosion conditions and converts them to agents.
 // Returns the number of eggs that eclosed.
 func EvaluateEggs(w *world.World, ontCfg OntogenyConfig, genCfg GeneticsConfig) int {
 	eggs := w.Eggs
@@ -240,7 +254,7 @@ func ecloseEgg(w *world.World, eggIdx int, ontCfg OntogenyConfig, genCfg Genetic
 	a.Sex[agentIdx] = eggs.Sex[eggIdx]
 	a.Age[agentIdx] = 0
 	a.Situation[agentIdx] = world.SituationImmature
-	a.Direction[agentIdx] = uint8(1 + eggs.Age[eggIdx]%8) // Pseudo-random direction.
+	a.Direction[agentIdx] = uint8(1 + rand.IntN(8)) // Random direction (egg age is deterministic, so it cannot seed it).
 	a.Speed[agentIdx] = 1
 
 	// Transfer reserves (minus eclosion costs).

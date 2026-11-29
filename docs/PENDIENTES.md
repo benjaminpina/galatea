@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 22, 24 a 26, 28 y 29 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 22 (los ítems 12 y 20 se
 hallaron al hacer el 11). El ítem 23 es opcional. El ítem 27 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 y 12 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 y 13 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -30,7 +30,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 10 | ~~Repaso sistemático legacy contra engine~~ **HECHO** | Media |
 | 11 | ~~Índices de conducta unificados entre editor, loader y systems~~ **HECHO** | Alta |
 | 12 | ~~Migrar los `behavior_index` guardados tras insertar Court_Escalate~~ **HECHO** | Alta |
-| 13 | La edad del huevo no avanza | Alta |
+| 13 | ~~La edad del huevo no avanza~~ **HECHO** | Alta |
 | 14 | Promedios de tendencias e interacción como en el legacy | Alta |
 | 15 | Estado de combate y cortejo, y objetivos que ya decidieron | Alta |
 | 16 | Muerte por inanición y conducta "Morir" | Alta |
@@ -620,7 +620,14 @@ layout anterior.
 
 ---
 
-## Ítem 13. La edad del huevo no avanza
+## Ítem 13. La edad del huevo no avanza (HECHO)
+
+**Estado:** hecho. `systems.AgeEggs` (en `ontogeny.go`) suma 1 a la edad de cada huevo en el paso 12
+de `Tick`, después de la viabilidad y antes de `EvaluateEggs` (orden del legacy; los huevos puestos
+en el ciclo también envejecen y se evalúan). `SetEggVars` ya exponía `Age`. La dirección inicial en
+`ecloseEgg` pasó de `1 + Age%8` (determinista, igual para todos los huevos de un mismo estadio) a
+`rand.IntN(8)+1`. Test en `kernel/egg_age_test.go` (corrida con `Tick`, sin fijar `Age`). No se
+ejecutaron la GUI ni el CLI.
 
 **Prioridad:** alta. **Depende de:** ítem 10 (H3). Conviene hacerlo antes del 18.
 
@@ -776,6 +783,7 @@ registrada.
 > los costos de las conductas faltantes. (2) Alinea la regeneración con el legacy o corrige el
 > comentario. (3) Corrige el conteo del CLI usando `Config.ProtoIDsM/F`. (4) Decide con el
 > usuario el alcance del JSON. (5) Documenta en el código los dos bugs del legacy corregidos.
+> (6) Ejecuta `gofmt` sobre los tres archivos y reubica el comentario suelto de `ontogeny.go`.
 
 **Aceptación.** Cada punto resuelto o con decisión registrada.
 
