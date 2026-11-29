@@ -126,7 +126,10 @@ func TestSubstrateInteractionSpecificOverridesAny(t *testing.T) {
 	insertInter(t, db, idGrass, nil, nil, 3, "9")
 	_, cfg, reg, eval := builderEnv(t, db)
 
-	m := buildConstantSubstrateInteraction(db, cfg, reg, eval)
+	m, err := buildConstantSubstrateInteraction(db, cfg, reg, eval)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	male := interInfo(m, 0, perMale)
 	if male.vec[0] != 7 {
@@ -158,7 +161,9 @@ func TestSubstrateInteractionSpecificOverridesAny(t *testing.T) {
 
 	// The constant vector must equal what the compiled registry evaluates.
 	compileReg := formulas.NewRegistry()
-	compileInteractionSubstrates(db, compileReg, cfg)
+	if err := compileInteractionSubstrates(db, compileReg, cfg); err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range []int{perStage, perMale, perFemale} {
 		info := interInfo(m, 0, p)
 		for b := 0; b < cfg.NumBehaviors; b++ {
@@ -190,7 +195,10 @@ func TestMixedSubstrateInteractionConstantComposition(t *testing.T) {
 	insertInter(t, db, idMud, nil, nil, 0, "99") // mixed own rows must be ignored
 	_, cfg, reg, eval := builderEnv(t, db)
 
-	m := buildConstantSubstrateInteraction(db, cfg, reg, eval)
+	m, err := buildConstantSubstrateInteraction(db, cfg, reg, eval)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range []int{perStage, perMale, perFemale} {
 		mud := interInfo(m, 3, p)
 		if mud == nil || !mud.allConst {
@@ -214,12 +222,18 @@ func TestMixedSubstrateDynamicComponentFallsToPerAgent(t *testing.T) {
 	insertAttr(t, db, idMud, nil, nil, "4", "3")
 	_, cfg, reg, eval := builderEnv(t, db)
 
-	m := buildConstantSubstrateInteraction(db, cfg, reg, eval)
+	m, err := buildConstantSubstrateInteraction(db, cfg, reg, eval)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if interInfo(m, 3, perMale).allConst {
 		t.Fatal("Mud with a dynamic component must not be allConst")
 	}
 
-	rows, spec := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	rows, spec, err := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ds := spec[perMale][3]
 	if ds == nil || !ds.InterDynamic || ds.AttrDynamic || ds.RadiusDynamic {
 		t.Fatalf("Mud spec = %+v, want only InterDynamic", ds)
@@ -252,7 +266,10 @@ func TestDynamicRadiusSendsPairToPerAgent(t *testing.T) {
 	insertAttr(t, db, idSand, nil, i64(protoFemaleID), "2", "4") // constant control
 	_, cfg, reg, eval := builderEnv(t, db)
 
-	rows, spec := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	rows, spec, err := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, r := range rows {
 		if r.substrateIdx == 0 && r.perceiverIdx == perMale {
 			t.Errorf("pair with dynamic radius leaked into the field: %+v", r)
@@ -288,7 +305,10 @@ func TestPairWithoutInteractionRowsCountsInDenominator(t *testing.T) {
 	insertAttr(t, db, idRock, nil, nil, "2", "1") // no interaction rows for Rock
 	_, cfg, reg, eval := builderEnv(t, db)
 
-	rows, spec := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	rows, spec, err := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, r := range rows {
 		if r.substrateIdx == 2 {
 			if r.interVec == nil {
@@ -411,7 +431,10 @@ func TestSubstrateFieldEquivalentToPerAgentSweep(t *testing.T) {
 	// per agent with the SAME constant formulas, and no field is used.
 	cfg := e.World.Config
 	sweep := make(systems.DynamicSubstrateSpec, cfg.NumPrototypes)
-	rows, _ := loadSubstrateAttr(db, cfg, e.Registry, e.Eval, 15)
+	rows, _, err := loadSubstrateAttr(db, cfg, e.Registry, e.Eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for p := range sweep {
 		sweep[p] = make([]*systems.DynamicSubstrate, cfg.NumSubstrates)
 	}
@@ -486,7 +509,10 @@ func TestSubstrateFieldEquivalentToPerAgentSweep(t *testing.T) {
 func compileAttrForSweep(t *testing.T, db *storage.DB, e *Engine, substrateIdx, perceiverIdx int) {
 	t.Helper()
 	cfg := e.World.Config
-	protoMap := buildProtoPerceiverMap(db, cfg)
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
 	all := allPerceiverIndices(cfg)
 	rs, err := db.Conn.Query(
 		`SELECT perceiver_stage_id, perceiver_prototype_id, attractiveness_formula
@@ -510,6 +536,9 @@ func compileAttrForSweep(t *testing.T, db *storage.DB, e *Engine, substrateIdx, 
 				}
 			}
 		}
+	}
+	if err := rs.Err(); err != nil {
+		t.Fatal(err)
 	}
 }
 

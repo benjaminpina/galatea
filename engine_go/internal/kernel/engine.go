@@ -3,6 +3,8 @@ package kernel
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"math/rand/v2"
@@ -109,13 +111,6 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		return nil, fmt.Errorf("engine build: load world: %w", err)
 	}
 
-	// Create simulation run record.
-	runRepo := storage.NewSimRunRepo(db)
-	runID, err := runRepo.Create(cfg.EnvironmentID)
-	if err != nil {
-		return nil, fmt.Errorf("engine build: create run: %w", err)
-	}
-
 	// Build spatial grids.
 	cellSize := cfg.CellSize
 	if cellSize <= 0 {
@@ -151,6 +146,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 				_ = regErr
 			}
 		}
+		err = customFuncRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load custom_functions: %w", err)
 	}
 
 	eval := formulas.NewEvaluator(128)
@@ -187,6 +186,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 				_ = compErr
 			}
 		}
+		err = morphRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load prototype_morphology: %w", err)
 	}
 
 	// Also compile default expressions for characters without prototype overrides.
@@ -206,6 +209,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 				_ = compErr
 			}
 		}
+		err = defaultCharRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load morphological_characters: %w", err)
 	}
 
 	// Compile metabolism formulas.
@@ -225,6 +232,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			registry.Compile(fmt.Sprintf("metabolism.%d.optimal", nIdx), optF)
 			registry.Compile(fmt.Sprintf("metabolism.%d.max", nIdx), maxF)
 		}
+		err = metabRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load metabolism: %w", err)
 	}
 
 	// Compile prototype formulas (longevity, refractories, offspring sex ratio).
@@ -251,6 +262,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			registry.Compile(fmt.Sprintf("prototype.%d.sex_ratio_males", pIdx), ratioMF)
 			registry.Compile(fmt.Sprintf("prototype.%d.sex_ratio_females", pIdx), ratioFF)
 		}
+		err = protoFormulaRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load prototypes: %w", err)
 	}
 
 	// Compile behavior cost formulas.
@@ -278,6 +293,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			registry.Compile(
 				fmt.Sprintf("behavior_cost.%d.%d", bIdx, nIdx), costF)
 		}
+		err = costRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load behavior_costs: %w", err)
 	}
 
 	// Compile feeding-gain formulas (how much nutrient is taken per feeding).
@@ -298,6 +317,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			}
 			registry.Compile(fmt.Sprintf("feeding_gain.%d", nIdx), gainF)
 		}
+		err = feedRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load feeding_gains: %w", err)
 	}
 
 	// Compile substrate velocity formulas.
@@ -319,6 +342,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			}
 			registry.Compile(fmt.Sprintf("substrate_velocity.%d", subIdx), velF)
 		}
+		err = velRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load substrate_velocities: %w", err)
 	}
 
 	// Load and evaluate reproduction formulas from the singleton table.
@@ -364,10 +391,12 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		reproVals.eggFrac = evalConstFloatFormula(eval, reproRow.eggFrac, reproVals.eggFrac)
 		reproVals.packFrac = evalConstFloatFormula(eval, reproRow.packFrac, reproVals.packFrac)
 		reproVals.spermDeg = evalConstFloatFormula(eval, reproRow.spermDeg, reproVals.spermDeg)
-	} else {
+	} else if errors.Is(err, sql.ErrNoRows) {
 		// No reproduction row: still register a default max_gametes so the
 		// per-agent lookup has something.
 		registry.Compile("reproduction.max_gametes", "10")
+	} else {
+		return nil, fmt.Errorf("engine build: load reproduction: %w", err)
 	}
 
 	// Compile gamete cost formulas, keyed by sex so male and female costs are
@@ -387,44 +416,66 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			nIdx := int(nutID - 1)
 			registry.Compile(fmt.Sprintf("gamete_cost.%s.%d", sex, nIdx), costF)
 		}
+		err = gameteCostRows.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load gamete_costs: %w", err)
 	}
 
 	// Compile movement tendency formulas (relative-turn weights).
 	// The editor stores a turnIndex (0..7) ordered by turn angle; the engine's
 	// tendency array uses relative-direction slots (DirNW=0..DirSE=7).
 	// turnSlotToEngine maps the DB turnIndex to the engine tendency slot.
-	compileTendencies(db, registry, w.Config)
+	if err := compileTendencies(db, registry, w.Config); err != nil {
+		return nil, fmt.Errorf("engine build: load tendencies: %w", err)
+	}
 
 	// Compile the behavior-probability interaction matrices (agents, sources,
 	// substrates). These modulate VDecision per perceived element in the hot
 	// perception loop (see systems.Perceive), mirroring the legacy
 	// PromediaProbaDecision accumulation.
-	compileInteractionAgents(db, registry, w.Config)
-	compileInteractionSources(db, registry, w.Config)
-	compileInteractionSubstrates(db, registry, w.Config)
+	if err := compileInteractionAgents(db, registry, w.Config); err != nil {
+		return nil, fmt.Errorf("engine build: load interactions: %w", err)
+	}
+	if err := compileInteractionSources(db, registry, w.Config); err != nil {
+		return nil, fmt.Errorf("engine build: load interactions: %w", err)
+	}
+	if err := compileInteractionSubstrates(db, registry, w.Config); err != nil {
+		return nil, fmt.Errorf("engine build: load interactions: %w", err)
+	}
 
 	// Compile the per-prototype combat/courtship strategy matrices. These make
 	// combat/courtship decisions respond to the opponent's last action
 	// (legacy Combate[i,j] / Cortejo[i,j]).
-	compileCombatMatrices(db, registry)
-	compileCourtshipMatrices(db, registry)
+	if err := compileCombatMatrices(db, registry); err != nil {
+		return nil, fmt.Errorf("engine build: load strategy matrices: %w", err)
+	}
+	if err := compileCourtshipMatrices(db, registry); err != nil {
+		return nil, fmt.Errorf("engine build: load strategy matrices: %w", err)
+	}
 
 	// Precompute attractiveness + radius arrays from the DB. Attraction
 	// defaults to 0 (no attraction); radii default to cellSize. This ensures
 	// agents/resources only attract when the user configures it, instead of a
 	// hardcoded constant, while still perceiving at cellSize by default.
-	agentAttrArr, agentRadiiArr, agentDyn := buildAgentAttractiveness(db, w.Config, registry, eval, cellSize)
-	resourceAttrArr, resourceRadiiArr, resourceDyn := buildResourceAttractiveness(db, w.Config, registry, eval, cellSize)
+	agentAttrArr, agentRadiiArr, agentDyn, err := buildAgentAttractiveness(db, w.Config, registry, eval, cellSize)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load attractiveness: %w", err)
+	}
+	resourceAttrArr, resourceRadiiArr, resourceDyn, err := buildResourceAttractiveness(db, w.Config, registry, eval, cellSize)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load attractiveness: %w", err)
+	}
 
 	// Precompute the CONSTANT-case substrate perception field (enfoque B): for
 	// substrates whose attractiveness/radius formulas do not depend on state,
 	// the per-agent radius sweep is computed once here per (perceiver, cell),
 	// eliminating the legacy O(agents × radius² × ticks) hot-spot. Dynamic
 	// substrate formulas are skipped for now (handled by a later hot-path branch).
-	substrateField, dynamicSubstrates := buildSubstrateAttractiveness(db, w, registry, eval, cellSize)
-
-	// Build write buffer.
-	wb := storage.NewWriteBuffer(db, runID, cfg.WriteBufferCfg)
+	substrateField, dynamicSubstrates, err := buildSubstrateAttractiveness(db, w, registry, eval, cellSize)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load attractiveness: %w", err)
+	}
 
 	// Build default behavior costs (1 per nutrient per non-rest behavior).
 	numBeh := w.Config.NumBehaviors
@@ -470,9 +521,29 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 
 	// Ontogeny config: load real stages from the DB (falls back to sensible
 	// defaults only when the stages table is empty).
-	stageConfigs := buildStagesFromDB(db, w.Config, numNut, eval, registry)
-	priorityM, criteriaM := buildAssignmentCriteria(db, registry, "M", w.Config.NumPrototypesM)
-	priorityF, criteriaF := buildAssignmentCriteria(db, registry, "F", w.Config.NumPrototypesF)
+	stageConfigs, err := buildStagesFromDB(db, w.Config, numNut, eval, registry)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load stages: %w", err)
+	}
+	priorityM, criteriaM, err := buildAssignmentCriteria(db, registry, "M", w.Config.NumPrototypesM)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load assignment criteria: %w", err)
+	}
+	priorityF, criteriaF, err := buildAssignmentCriteria(db, registry, "F", w.Config.NumPrototypesF)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load assignment criteria: %w", err)
+	}
+
+	// Create the simulation run record only once every table has loaded, so a
+	// failed load does not leave an orphan run behind.
+	runRepo := storage.NewSimRunRepo(db)
+	runID, err := runRepo.Create(cfg.EnvironmentID)
+	if err != nil {
+		return nil, fmt.Errorf("engine build: create run: %w", err)
+	}
+
+	// Build write buffer.
+	wb := storage.NewWriteBuffer(db, runID, cfg.WriteBufferCfg)
 	ontCfg := systems.OntogenyConfig{
 		NumStages:           w.Config.NumStages,
 		NumPrototypesM:      w.Config.NumPrototypesM,
@@ -898,7 +969,7 @@ var turnSlotToEngine = [8]int{
 //
 // The perceiver index is the unified prototype listing used by the perception
 // system: stages [0..NumStages), then males, then females.
-func compileTendencies(db *storage.DB, registry *formulas.Registry, cfg world.Config) {
+func compileTendencies(db *storage.DB, registry *formulas.Registry, cfg world.Config) error {
 	// --- Stage tendencies ---
 	// Stage perceiverIdx = stageID - 1 (1-based DB id to 0-based index).
 	stageRows, err := db.Conn.Query(
@@ -920,32 +991,19 @@ func compileTendencies(db *storage.DB, registry *formulas.Registry, cfg world.Co
 			registry.Compile(
 				fmt.Sprintf("tendency.%d.%d", perceiverIdx, slot), formula)
 		}
+		err = stageRows.Err()
+	}
+	if err != nil {
+		return fmt.Errorf("stage_tendencies: %w", err)
 	}
 
 	// --- Prototype tendencies ---
-	// Build prototype_id -> perceiverIdx map, matching the loader's ordering:
-	// males first (by sort_order), then females (by sort_order), offset by
-	// NumStages.
-	protoPerceiver := make(map[int64]int)
-	assignPerceiver := func(sex string, base int) {
-		rows, qErr := db.Conn.Query(
-			"SELECT id FROM prototypes WHERE sex = ? ORDER BY sort_order", sex)
-		if qErr != nil {
-			return
-		}
-		defer rows.Close()
-		i := 0
-		for rows.Next() {
-			var id int64
-			if err := rows.Scan(&id); err != nil {
-				continue
-			}
-			protoPerceiver[id] = base + i
-			i++
-		}
+	// prototype_id -> perceiverIdx, matching the loader's ordering: males
+	// first (by sort_order), then females (by sort_order), offset by NumStages.
+	protoPerceiver, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return err
 	}
-	assignPerceiver("M", cfg.NumStages)
-	assignPerceiver("F", cfg.NumStages+cfg.NumPrototypesM)
 
 	protoRows, err := db.Conn.Query(
 		"SELECT prototype_id, turn_index, formula FROM prototype_tendencies")
@@ -969,19 +1027,24 @@ func compileTendencies(db *storage.DB, registry *formulas.Registry, cfg world.Co
 			registry.Compile(
 				fmt.Sprintf("tendency.%d.%d", perceiverIdx, slot), formula)
 		}
+		err = protoRows.Err()
 	}
+	if err != nil {
+		return fmt.Errorf("prototype_tendencies: %w", err)
+	}
+	return nil
 }
 
 // buildProtoPerceiverMap returns a map from prototype DB id to the unified
 // perceiver index used by the perception system (stages [0..NumStages),
 // then males by sort_order, then females by sort_order).
-func buildProtoPerceiverMap(db *storage.DB, cfg world.Config) map[int64]int {
+func buildProtoPerceiverMap(db *storage.DB, cfg world.Config) (map[int64]int, error) {
 	protoPerceiver := make(map[int64]int)
-	assign := func(sex string, base int) {
-		rows, qErr := db.Conn.Query(
+	assign := func(sex string, base int) error {
+		rows, err := db.Conn.Query(
 			"SELECT id FROM prototypes WHERE sex = ? ORDER BY sort_order", sex)
-		if qErr != nil {
-			return
+		if err != nil {
+			return err
 		}
 		defer rows.Close()
 		i := 0
@@ -993,10 +1056,15 @@ func buildProtoPerceiverMap(db *storage.DB, cfg world.Config) map[int64]int {
 			protoPerceiver[id] = base + i
 			i++
 		}
+		return rows.Err()
 	}
-	assign("M", cfg.NumStages)
-	assign("F", cfg.NumStages+cfg.NumPrototypesM)
-	return protoPerceiver
+	if err := assign("M", cfg.NumStages); err != nil {
+		return nil, fmt.Errorf("prototypes: %w", err)
+	}
+	if err := assign("F", cfg.NumStages+cfg.NumPrototypesM); err != nil {
+		return nil, fmt.Errorf("prototypes: %w", err)
+	}
+	return protoPerceiver, nil
 }
 
 // resolvePerceiverIdx maps a (stageID, prototypeID) pair from an attractiveness
@@ -1058,7 +1126,7 @@ func evalConstFloatFormula(eval *formulas.Evaluator, formula string, defaultVal 
 func buildAgentAttractiveness(
 	db *storage.DB, cfg world.Config, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
-) (attr []int32, radii []float64, dyn *systems.DynamicPairs) {
+) (attr []int32, radii []float64, dyn *systems.DynamicPairs, err error) {
 	n := cfg.NumPrototypes * cfg.NumPrototypes
 	attr = make([]int32, n) // all zeros (no attraction) by default
 	radii = make([]float64, n)
@@ -1066,7 +1134,10 @@ func buildAgentAttractiveness(
 		radii[i] = defaultRadius
 	}
 	pb := newPairBuilder(registry, eval, cfg, n, defaultRadius, attr, radii, systems.AgentAttractKey, systems.AgentRadiusKey)
-	protoMap := buildProtoPerceiverMap(db, cfg)
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("attractiveness_agents: %w", err)
+	}
 	all := allPerceiverIndices(cfg)
 
 	rows, err := db.Conn.Query(
@@ -1077,7 +1148,7 @@ func buildAgentAttractiveness(
 		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC,
 		          (observed_stage_id IS NULL AND observed_prototype_id IS NULL) DESC, id`)
 	if err != nil {
-		return attr, radii, nil
+		return nil, nil, nil, fmt.Errorf("attractiveness_agents: %w", err)
 	}
 	defer rows.Close()
 
@@ -1100,7 +1171,10 @@ func buildAgentAttractiveness(
 			}
 		}
 	}
-	return attr, radii, pb.finish()
+	if err := rows.Err(); err != nil {
+		return nil, nil, nil, fmt.Errorf("attractiveness_agents: %w", err)
+	}
+	return attr, radii, pb.finish(), nil
 }
 
 // buildResourceAttractiveness precomputes the resource attractiveness and
@@ -1110,7 +1184,7 @@ func buildAgentAttractiveness(
 func buildResourceAttractiveness(
 	db *storage.DB, cfg world.Config, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
-) (attr []int32, radii []float64, dyn *systems.DynamicPairs) {
+) (attr []int32, radii []float64, dyn *systems.DynamicPairs, err error) {
 	n := cfg.NumResourceTypes * cfg.NumPrototypes
 	attr = make([]int32, n) // all zeros (no attraction) by default
 	radii = make([]float64, n)
@@ -1118,7 +1192,10 @@ func buildResourceAttractiveness(
 		radii[i] = defaultRadius
 	}
 	pb := newPairBuilder(registry, eval, cfg, n, defaultRadius, attr, radii, systems.ResourceAttractKey, systems.ResourceRadiusKey)
-	protoMap := buildProtoPerceiverMap(db, cfg)
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("attractiveness_sources: %w", err)
+	}
 	all := allPerceiverIndices(cfg)
 
 	rows, err := db.Conn.Query(
@@ -1127,7 +1204,7 @@ func buildResourceAttractiveness(
 		 FROM attractiveness_sources
 		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, id`)
 	if err != nil {
-		return attr, radii, nil
+		return nil, nil, nil, fmt.Errorf("attractiveness_sources: %w", err)
 	}
 	defer rows.Close()
 
@@ -1152,7 +1229,10 @@ func buildResourceAttractiveness(
 			pb.set(key, resourceType, perceiverIdx, formula, radiusFormula)
 		}
 	}
-	return attr, radii, pb.finish()
+	if err := rows.Err(); err != nil {
+		return nil, nil, nil, fmt.Errorf("attractiveness_sources: %w", err)
+	}
+	return attr, radii, pb.finish(), nil
 }
 
 // pairBuilder fills the attractiveness/radius arrays of agents or resources
@@ -1295,18 +1375,21 @@ const substrateInteractionQuery = `SELECT substrate_id, perceiver_stage_id, perc
 func buildSubstrateAttractiveness(
 	db *storage.DB, w *world.World, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
-) (*systems.SubstrateField, systems.DynamicSubstrateSpec) {
+) (*systems.SubstrateField, systems.DynamicSubstrateSpec, error) {
 	cfg := w.Config
-	rows, spec := loadSubstrateAttr(db, cfg, registry, eval, defaultRadius)
+	rows, spec, err := loadSubstrateAttr(db, cfg, registry, eval, defaultRadius)
+	if err != nil {
+		return nil, nil, err
+	}
 	if len(rows) == 0 {
-		return nil, spec
+		return nil, spec, nil
 	}
 
 	// Perceivers with identical effective rows share one storage slot, and
 	// perceivers with no rows get none (see SubstrateField memory notes).
 	slotOf, numSlots, reps := groupSubstrateRows(rows, cfg.NumPrototypes)
 	if numSlots == 0 {
-		return nil, spec
+		return nil, spec, nil
 	}
 	field := systems.NewSharedSubstrateField(
 		slotOf, numSlots, cfg.NumBehaviors, cfg.GridWidth, cfg.GridHeight, cfg.NumSubstrates)
@@ -1337,7 +1420,7 @@ func buildSubstrateAttractiveness(
 			}
 		}
 	}
-	return field, spec
+	return field, spec, nil
 }
 
 // effectiveSubstrateRow reports whether a row adds anything to the field (the
@@ -1435,10 +1518,16 @@ func accumulateSubstrateCell(
 func loadSubstrateAttr(
 	db *storage.DB, cfg world.Config, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
-) ([]substrateAttrRow, systems.DynamicSubstrateSpec) {
-	protoMap := buildProtoPerceiverMap(db, cfg)
+) ([]substrateAttrRow, systems.DynamicSubstrateSpec, error) {
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return nil, nil, fmt.Errorf("attractiveness_substrates: %w", err)
+	}
 	all := allPerceiverIndices(cfg)
-	interMap := buildConstantSubstrateInteraction(db, cfg, registry, eval)
+	interMap, err := buildConstantSubstrateInteraction(db, cfg, registry, eval)
+	if err != nil {
+		return nil, nil, err
+	}
 
 	spec := make(systems.DynamicSubstrateSpec, cfg.NumPrototypes)
 	for p := range spec {
@@ -1447,7 +1536,7 @@ func loadSubstrateAttr(
 
 	dbRows, err := db.Conn.Query(substrateAttractivenessQuery)
 	if err != nil {
-		return nil, spec
+		return nil, nil, fmt.Errorf("attractiveness_substrates: %w", err)
 	}
 	defer dbRows.Close()
 	// Legacy has one cell per (substrate, perceiver) and "Inicializar" only
@@ -1477,6 +1566,9 @@ func loadSubstrateAttr(
 			}
 			winner[k] = attrFormulas{formula, radiusFormula}
 		}
+	}
+	if err := dbRows.Err(); err != nil {
+		return nil, nil, fmt.Errorf("attractiveness_substrates: %w", err)
 	}
 	var out []substrateAttrRow
 	for _, k := range order {
@@ -1558,7 +1650,7 @@ func loadSubstrateAttr(
 		}
 		spec[p][substrateIdx] = ds
 	}
-	return out, spec
+	return out, spec, nil
 }
 
 // substrateInterKey keys the constant-interaction map by (substrate, perceiver).
@@ -1585,14 +1677,17 @@ type substrateInterKey struct {
 // still counts as a contribution (legacy averages over all perceived cells).
 func buildConstantSubstrateInteraction(
 	db *storage.DB, cfg world.Config, registry *formulas.Registry, eval *formulas.Evaluator,
-) map[substrateInterKey]*substrateInterInfo {
-	protoMap := buildProtoPerceiverMap(db, cfg)
+) (map[substrateInterKey]*substrateInterInfo, error) {
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("interaction_substrates: %w", err)
+	}
 	all := allPerceiverIndices(cfg)
 	out := make(map[substrateInterKey]*substrateInterInfo)
 
 	rows, err := db.Conn.Query(substrateInteractionQuery)
 	if err != nil {
-		return out
+		return nil, fmt.Errorf("interaction_substrates: %w", err)
 	}
 	defer rows.Close()
 
@@ -1629,6 +1724,9 @@ func buildConstantSubstrateInteraction(
 			info.dynBeh[behaviorIdx] = !isConst
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("interaction_substrates: %w", err)
+	}
 	for _, info := range out {
 		for _, d := range info.dynBeh {
 			if d {
@@ -1639,7 +1737,7 @@ func buildConstantSubstrateInteraction(
 	}
 
 	composeMixedSubstrateInteraction(cfg, out)
-	return out
+	return out, nil
 }
 
 // composeMixedSubstrateInteraction overrides every mixed substrate's
@@ -1736,14 +1834,20 @@ func behaviorNameToIndex(name string, nIdx int, cfg world.Config) int {
 func buildStagesFromDB(
 	db *storage.DB, cfg world.Config, numNut int,
 	eval *formulas.Evaluator, registry *formulas.Registry,
-) []systems.StageConfig {
+) ([]systems.StageConfig, error) {
 	stageRepo := storage.NewStageRepo(db)
 	stages, err := stageRepo.List() // Ordered by sort_order.
-	if err != nil || len(stages) == 0 {
-		return buildDefaultStages(cfg.NumStages, numNut)
+	if err != nil {
+		return nil, fmt.Errorf("stages: %w", err)
+	}
+	if len(stages) == 0 {
+		return buildDefaultStages(cfg.NumStages, numNut), nil
 	}
 
-	protoMap := buildProtoPerceiverMap(db, cfg)
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return nil, err
+	}
 
 	// Preload nutrient requirements/costs per stage id.
 	// reqByStage[stageID][nutrientIdx] = (requirement, cost).
@@ -1772,6 +1876,10 @@ func buildStagesFromDB(
 				cost: evalConstFormula(eval, costF, 0),
 			}
 		}
+		rErr = reqRows.Err()
+	}
+	if rErr != nil {
+		return nil, fmt.Errorf("stage_nutrient_requirements: %w", rErr)
 	}
 
 	result := make([]systems.StageConfig, len(stages))
@@ -1823,7 +1931,7 @@ func buildStagesFromDB(
 			LinkedPrototype: linked,
 		}
 	}
-	return result
+	return result, nil
 }
 
 // logicIsAnd maps the DB logic string ("AND"/"OR") to the engine's bool
@@ -1874,8 +1982,11 @@ func allPerceiverIndices(cfg world.Config) []int {
 // compileInteractionAgents loads interaction_agents and compiles each cell's
 // formula. observed/perceiver NULL = Any (expanded to all concrete indices,
 // registered first so specific rows override).
-func compileInteractionAgents(db *storage.DB, registry *formulas.Registry, cfg world.Config) {
-	protoMap := buildProtoPerceiverMap(db, cfg)
+func compileInteractionAgents(db *storage.DB, registry *formulas.Registry, cfg world.Config) error {
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return fmt.Errorf("interaction_agents: %w", err)
+	}
 	rows, err := db.Conn.Query(
 		`SELECT observed_stage_id, observed_prototype_id,
 		        perceiver_stage_id, perceiver_prototype_id,
@@ -1884,7 +1995,7 @@ func compileInteractionAgents(db *storage.DB, registry *formulas.Registry, cfg w
 		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC,
 		          (observed_stage_id IS NULL AND observed_prototype_id IS NULL) DESC`)
 	if err != nil {
-		return
+		return fmt.Errorf("interaction_agents: %w", err)
 	}
 	defer rows.Close()
 
@@ -1908,18 +2019,25 @@ func compileInteractionAgents(db *storage.DB, registry *formulas.Registry, cfg w
 			}
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("interaction_agents: %w", err)
+	}
+	return nil
 }
 
 // compileInteractionSources loads interaction_sources and compiles each cell.
-func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg world.Config) {
-	protoMap := buildProtoPerceiverMap(db, cfg)
+func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg world.Config) error {
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return fmt.Errorf("interaction_sources: %w", err)
+	}
 	rows, err := db.Conn.Query(
 		`SELECT nutrient_id, perceiver_stage_id, perceiver_prototype_id,
 		        behavior_index, formula
 		 FROM interaction_sources
 		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC`)
 	if err != nil {
-		return
+		return fmt.Errorf("interaction_sources: %w", err)
 	}
 	defer rows.Close()
 
@@ -1940,14 +2058,21 @@ func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg 
 			_ = registry.Compile(systems.InteractionKeySource(resourceType, p, behaviorIdx), formula)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("interaction_sources: %w", err)
+	}
+	return nil
 }
 
 // compileInteractionSubstrates loads interaction_substrates and compiles each cell.
-func compileInteractionSubstrates(db *storage.DB, registry *formulas.Registry, cfg world.Config) {
-	protoMap := buildProtoPerceiverMap(db, cfg)
+func compileInteractionSubstrates(db *storage.DB, registry *formulas.Registry, cfg world.Config) error {
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return fmt.Errorf("interaction_substrates: %w", err)
+	}
 	rows, err := db.Conn.Query(substrateInteractionQuery)
 	if err != nil {
-		return
+		return fmt.Errorf("interaction_substrates: %w", err)
 	}
 	defer rows.Close()
 
@@ -1968,6 +2093,10 @@ func compileInteractionSubstrates(db *storage.DB, registry *formulas.Registry, c
 			_ = registry.Compile(systems.InteractionKeySubstrate(substrateIdx, p, behaviorIdx), formula)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("interaction_substrates: %w", err)
+	}
+	return nil
 }
 
 // resolveIdxOrAll resolves a (stageID, protoID) pair to a single unified index,
@@ -1992,11 +2121,11 @@ func resolveIdxOrAll(stageID, protoID *int64, protoMap map[int64]int, all []int)
 // Combate[i,j] / Cortejo[i,j]). Keys use the agent's 0-based PrototypeID.
 
 // compileCombatMatrices loads prototype_combat and compiles each cell.
-func compileCombatMatrices(db *storage.DB, registry *formulas.Registry) {
+func compileCombatMatrices(db *storage.DB, registry *formulas.Registry) error {
 	rows, err := db.Conn.Query(
 		`SELECT prototype_id, action, opponent_action, formula FROM prototype_combat`)
 	if err != nil {
-		return
+		return fmt.Errorf("prototype_combat: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
@@ -2012,14 +2141,18 @@ func compileCombatMatrices(db *storage.DB, registry *formulas.Registry) {
 		}
 		_ = registry.Compile(systems.CombatStrategyKey(pIdx, action, oppAction), formula)
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("prototype_combat: %w", err)
+	}
+	return nil
 }
 
 // compileCourtshipMatrices loads prototype_courtship and compiles each cell.
-func compileCourtshipMatrices(db *storage.DB, registry *formulas.Registry) {
+func compileCourtshipMatrices(db *storage.DB, registry *formulas.Registry) error {
 	rows, err := db.Conn.Query(
 		`SELECT prototype_id, action, opponent_action, formula FROM prototype_courtship`)
 	if err != nil {
-		return
+		return fmt.Errorf("prototype_courtship: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
@@ -2035,6 +2168,10 @@ func compileCourtshipMatrices(db *storage.DB, registry *formulas.Registry) {
 		}
 		_ = registry.Compile(systems.CourtshipStrategyKey(pIdx, action, oppAction), formula)
 	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("prototype_courtship: %w", err)
+	}
+	return nil
 }
 
 // buildAssignmentCriteria loads prototype_assignment_criteria for one sex and
@@ -2050,9 +2187,9 @@ func compileCourtshipMatrices(db *storage.DB, registry *formulas.Registry) {
 // under "assign.<M|F>.<protoIdx>".
 func buildAssignmentCriteria(
 	db *storage.DB, registry *formulas.Registry, sex string, numProtos int,
-) ([]int, []systems.AssignmentCriterion) {
+) ([]int, []systems.AssignmentCriterion, error) {
 	if numProtos <= 0 {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	// Map prototype DB id -> 0-based index within the sex (by sort_order).
@@ -2068,7 +2205,11 @@ func buildAssignmentCriteria(
 				i++
 			}
 		}
+		err = idxRows.Err()
 		idxRows.Close()
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("prototypes: %w", err)
 	}
 
 	criteria := make([]systems.AssignmentCriterion, numProtos)
@@ -2110,6 +2251,10 @@ func buildAssignmentCriteria(
 			}
 			priorityByProto[pIdx] = priority
 		}
+		err = rows.Err()
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("prototype_assignment_criteria: %w", err)
 	}
 
 	// Build the priority-ordered list of prototype indices (stable by priority,
@@ -2122,5 +2267,5 @@ func buildAssignmentCriteria(
 		return priorityByProto[priority[a]] < priorityByProto[priority[b]]
 	})
 
-	return priority, criteria
+	return priority, criteria, nil
 }

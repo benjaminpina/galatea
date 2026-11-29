@@ -26,7 +26,10 @@ func TestLoadedAgentsPerceiverIndexInRange(t *testing.T) {
 	if a.Count == 0 {
 		t.Fatal("no agents loaded")
 	}
-	protoMap := buildProtoPerceiverMap(db, cfg) // DB id -> perceiver index
+	protoMap, err := buildProtoPerceiverMap(db, cfg) // DB id -> perceiver index
+	if err != nil {
+		t.Fatal(err)
+	}
 	for i := 0; i < a.Count; i++ {
 		female := a.Sex[i] == world.SexFemale
 		got := cfg.PerceiverIndexOfProto(female, a.PrototypeID[i])

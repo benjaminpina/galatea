@@ -463,11 +463,17 @@ cambiar campos (4, 7, 8) para auditar una sola vez contra el estado final.
 > interacción, mostrar un indicador de si la fórmula es constante o dinámica (misma regla que
 > `IsConstantFormula`: variables o funciones estocásticas = dinámica) para que el usuario
 > sepa qué fórmulas cuestan tiempo por agente. Antes de la parte 4, consulta al usuario si lo
-> quiere, porque exige duplicar la regla de clasificación en Dart. Ejecuta
+> quiere, porque exige duplicar la regla de clasificación en Dart. (5) Compara tabla por
+> tabla el esquema Go (`engine_go/internal/adapters/storage/migrations/001_initial_schema.sql`)
+> con el de Drift (`editor_flutter/lib/src/database/tables.dart`): nombres de columnas, rangos
+> de `CHECK` y claves únicas. En el ítem 5 se halló que `stage_tendencies`/`prototype_tendencies`
+> usaban `direction` 1..8 en Go y `turn_index` 0..7 en el editor, lo que impedía cargar las
+> tendencias en bases creadas desde Go. Informa y corrige otras divergencias. Ejecuta
 > `flutter analyze lib/src` al final.
 
 **Aceptación.** Informe de cobertura editor-vs-engine, placeholder resuelto, etiquetas
-corregidas, `flutter analyze` limpio.
+corregidas, esquemas Go y Drift sin divergencias en las tablas que lee el engine,
+`flutter analyze` limpio.
 
 ---
 

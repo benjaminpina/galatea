@@ -34,7 +34,10 @@ func Load(db *storage.DB, environmentID int64) (*World, error) {
 	}
 
 	// Initialize agent reserves from metabolism initial_formula (simplified: read as int).
-	initReserves := loadInitialReserves(db, w.Config.NumNutrients)
+	initReserves, err := loadInitialReserves(db, w.Config.NumNutrients)
+	if err != nil {
+		return nil, fmt.Errorf("load initial reserves: %w", err)
+	}
 	for i := 0; i < w.Agents.Count; i++ {
 		for n := 0; n < w.Config.NumNutrients; n++ {
 			w.Agents.Reserves[i*w.Config.NumNutrients+n] = initReserves[n]
@@ -346,7 +349,10 @@ func loadAgents(db *storage.DB, w *World, environmentID int64) error {
 	// not by any per-agent field: every prototype has a fixed sex (M/F), and
 	// only eggs/immature stages (no prototype) are sexless. We derive the sex
 	// from the prototype to avoid inconsistent/undefined sexes on adults.
-	protoSex := loadPrototypeSexMap(db)
+	protoSex, err := loadPrototypeSexMap(db)
+	if err != nil {
+		return fmt.Errorf("prototypes: %w", err)
+	}
 
 	for _, a := range agents {
 		idx := w.AddAgent()
@@ -377,11 +383,11 @@ func loadAgents(db *storage.DB, w *World, environmentID int64) error {
 }
 
 // loadPrototypeSexMap returns a map from prototype DB id to its Sex constant.
-func loadPrototypeSexMap(db *storage.DB) map[int64]uint8 {
+func loadPrototypeSexMap(db *storage.DB) (map[int64]uint8, error) {
 	m := make(map[int64]uint8)
 	rows, err := db.Conn.Query("SELECT id, sex FROM prototypes")
 	if err != nil {
-		return m
+		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
@@ -399,7 +405,10 @@ func loadPrototypeSexMap(db *storage.DB) map[int64]uint8 {
 			m[id] = SexUndefined
 		}
 	}
-	return m
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 // loadCharacterNames reads morphological character names from the DB.
@@ -424,7 +433,7 @@ func loadCharacterNames(db *storage.DB) ([]string, error) {
 
 // loadInitialReserves reads the initial_formula from the metabolism table for each nutrient.
 // For now it parses the formula as a simple integer (full formula eval will come later).
-func loadInitialReserves(db *storage.DB, numNutrients int) []int32 {
+func loadInitialReserves(db *storage.DB, numNutrients int) ([]int32, error) {
 	reserves := make([]int32, numNutrients)
 	for i := range reserves {
 		reserves[i] = 50 // Default if no metabolism config.
@@ -433,7 +442,7 @@ func loadInitialReserves(db *storage.DB, numNutrients int) []int32 {
 	rows, err := db.Conn.Query(
 		"SELECT nutrient_id, initial_formula FROM metabolism ORDER BY nutrient_id")
 	if err != nil {
-		return reserves
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -450,7 +459,10 @@ func loadInitialReserves(db *storage.DB, numNutrients int) []int32 {
 			reserves[idx] = val
 		}
 	}
-	return reserves
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return reserves, nil
 }
 
 // parseInt32 parses a string as int32, returning defaultVal if parsing fails.

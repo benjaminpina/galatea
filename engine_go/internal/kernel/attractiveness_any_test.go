@@ -28,7 +28,10 @@ func TestSubstrateAttrSpecificReplacesAny(t *testing.T) {
 	insertAttr(t, db, idGrass, nil, i64(protoMaleID), "8", "6")
 	insertAttr(t, db, idGrass, nil, nil, "3", "4")
 	_, cfg, reg, eval := builderEnv(t, db)
-	rows, spec := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	rows, spec, err := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	n, r := countSubstrateRows(rows, 0, perMale)
 	if n != 1 || r.attr != 8 || r.radius != 6 {
@@ -53,7 +56,10 @@ func TestSubstrateAttrSpecificReplacesDynamicAny(t *testing.T) {
 	insertAttr(t, db, idGrass, nil, nil, dynFormula, "4")
 	insertAttr(t, db, idGrass, nil, i64(protoMaleID), "8", "6")
 	_, cfg, reg, eval := builderEnv(t, db)
-	rows, spec := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	rows, spec, err := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if spec[perMale][0] != nil {
 		t.Errorf("Male/Grass spec = %+v, want nil (constant replaced dynamic)", spec[perMale][0])
@@ -74,7 +80,10 @@ func TestSubstrateAttrOnlyAnyExpandsToAll(t *testing.T) {
 	defer db.Close()
 	insertAttr(t, db, idSand, nil, nil, "5", "7")
 	_, cfg, reg, eval := builderEnv(t, db)
-	rows, _ := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	rows, _, err := loadSubstrateAttr(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for p := 0; p < cfg.NumPrototypes; p++ {
 		if n, r := countSubstrateRows(rows, idxSand, p); n != 1 || r.attr != 5 || r.radius != 7 {
 			t.Errorf("perceiver %d/Sand: n=%d row=%+v, want attr=5 radius=7", p, n, r)
@@ -92,7 +101,10 @@ func TestAgentAttrSpecificReplacesAny(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, cfg, reg, eval := builderEnv(t, db)
-	attr, radii, dyn := buildAgentAttractiveness(db, cfg, reg, eval, 15)
+	attr, radii, dyn, err := buildAgentAttractiveness(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	np := cfg.NumPrototypes
 	if dyn != nil {
 		t.Error("all-constant configuration must not create dynamic pairs")
@@ -120,7 +132,10 @@ func TestAgentAttrOnlyAny(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, cfg, reg, eval := builderEnv(t, db)
-	_, radii, dyn := buildAgentAttractiveness(db, cfg, reg, eval, 15)
+	_, radii, dyn, err := buildAgentAttractiveness(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if dyn == nil {
 		t.Fatal("dynamic Any row must produce dynamic pairs")
 	}
@@ -141,7 +156,10 @@ func TestSourceAttrSpecificReplacesAny(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, cfg, reg, eval := builderEnv(t, db)
-	attr, radii, _ := buildResourceAttractiveness(db, cfg, reg, eval, 15)
+	attr, radii, _, err := buildResourceAttractiveness(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if attr[perMale] != 8 || radii[perMale] != 6 {
 		t.Errorf("specific: attr=%d radius=%v, want 8 and 6", attr[perMale], radii[perMale])
 	}
@@ -160,7 +178,10 @@ func TestSourceAttrOnlyAny(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, cfg, reg, eval := builderEnv(t, db)
-	attr, radii, _ := buildResourceAttractiveness(db, cfg, reg, eval, 15)
+	attr, radii, _, err := buildResourceAttractiveness(db, cfg, reg, eval, 15)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for p := 0; p < cfg.NumPrototypes; p++ {
 		if attr[p] != 3 || radii[p] != 4 {
 			t.Errorf("perceiver %d: attr=%d radius=%v, want 3 and 4", p, attr[p], radii[p])

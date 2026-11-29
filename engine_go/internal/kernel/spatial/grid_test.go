@@ -301,8 +301,7 @@ func TestNegativeCoordinates(t *testing.T) {
 
 func BenchmarkInsert10K(b *testing.B) {
 	positions := generatePositions(10000, 1000.0)
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		g := NewGrid(15.0, 10000)
 		for j := 0; j < 10000; j++ {
 			g.Insert(int32(j), positions[j*2], positions[j*2+1])
@@ -321,8 +320,7 @@ func BenchmarkQueryRadius10K(b *testing.B) {
 		g.Insert(int32(i), posX[i], posY[i])
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		cx := rand.Float64() * 1000
 		cy := rand.Float64() * 1000
 		g.QueryRadiusExact(cx, cy, 15.0, posX, posY)
@@ -340,8 +338,7 @@ func BenchmarkQueryRadius50K(b *testing.B) {
 		g.Insert(int32(i), posX[i], posY[i])
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		cx := rand.Float64() * 2000
 		cy := rand.Float64() * 2000
 		g.QueryRadiusExact(cx, cy, 15.0, posX, posY)
@@ -355,8 +352,7 @@ func BenchmarkQueryNeighbors10K(b *testing.B) {
 		g.Insert(int32(i), rand.Float64()*1000, rand.Float64()*1000)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		g.QueryNeighbors(rand.Float64()*1000, rand.Float64()*1000)
 	}
 }
@@ -368,8 +364,7 @@ func BenchmarkMove10K(b *testing.B) {
 		g.Insert(int32(i), rand.Float64()*1000, rand.Float64()*1000)
 	}
 
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	for b.Loop() {
 		idx := int32(rand.IntN(n))
 		g.Move(idx, rand.Float64()*1000, rand.Float64()*1000)
 	}

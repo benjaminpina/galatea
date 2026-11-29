@@ -151,9 +151,12 @@ CREATE TABLE IF NOT EXISTS stage_nutrient_requirements (
 CREATE TABLE IF NOT EXISTS stage_tendencies (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     stage_id  INTEGER NOT NULL REFERENCES stages(id) ON DELETE CASCADE,
-    direction INTEGER NOT NULL CHECK(direction >= 1 AND direction <= 8),
-    formula   TEXT    NOT NULL DEFAULT '1',
-    UNIQUE(stage_id, direction)
+    -- Relative turn 0..7, same encoding as the editor (tables.dart turnIndex):
+    -- 0=Reverse, 1=Back-left, 2=Hard-left, 3=Slight-left, 4=Straight,
+    -- 5=Slight-right, 6=Hard-right, 7=Back-right.
+    turn_index INTEGER NOT NULL CHECK(turn_index >= 0 AND turn_index <= 7),
+    formula    TEXT    NOT NULL DEFAULT '1',
+    UNIQUE(stage_id, turn_index)
 );
 
 -- =============================================================================
@@ -185,9 +188,10 @@ CREATE TABLE IF NOT EXISTS prototype_morphology (
 CREATE TABLE IF NOT EXISTS prototype_tendencies (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     prototype_id INTEGER NOT NULL REFERENCES prototypes(id) ON DELETE CASCADE,
-    direction    INTEGER NOT NULL CHECK(direction >= 1 AND direction <= 8),
+    -- Relative turn 0..7, same encoding as stage_tendencies.turn_index.
+    turn_index   INTEGER NOT NULL CHECK(turn_index >= 0 AND turn_index <= 7),
     formula      TEXT    NOT NULL DEFAULT '1',
-    UNIQUE(prototype_id, direction)
+    UNIQUE(prototype_id, turn_index)
 );
 
 CREATE TABLE IF NOT EXISTS prototype_combat (
