@@ -631,6 +631,7 @@ func ResolveCombatDynamics(w *world.World, maxTicks int32) {
 			a.Situation[i] = world.SituationRegular
 			a.InteractantIdx[i] = -1
 			a.TimeInInteraction[i] = 0
+			a.LastOpponentAction[i] = 0
 		}
 	}
 }

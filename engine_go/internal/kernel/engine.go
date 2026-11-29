@@ -82,11 +82,18 @@ type Engine struct {
 
 // EngineConfig holds parameters for building an engine.
 type EngineConfig struct {
-	EnvironmentID  int64
-	CellSize       float64 // Spatial grid cell size (default: 15).
-	Longevity      int32   // Default longevity if not formula-driven.
-	CombatTimeout  int32   // Default: 20.
-	CourtTimeout   int32   // Default: 30.
+	EnvironmentID int64
+	CellSize      float64 // Spatial grid cell size (default: 15).
+	Longevity     int32   // Default longevity if not formula-driven.
+	// CombatTimeout and CourtTimeout are NOT in the legacy: there a combat or
+	// courtship only ends when someone retreats, rejects or copulates, so it
+	// can last indefinitely. They are a safeguard added by the new engine so
+	// an interaction in which nobody resolves does not freeze both agents
+	// forever. On timeout, combat ends with no winner and courtship ends as a
+	// rejection (no refractory period). Set a very large value to approximate
+	// the legacy behavior.
+	CombatTimeout  int32 // Max ticks in combat. Default: 20.
+	CourtTimeout   int32 // Max ticks in courtship. Default: 30.
 	WriteBufferCfg storage.WriteBufferConfig
 }
 
@@ -700,7 +707,7 @@ func (e *Engine) Tick() {
 		systems.Perceive(ctx, idx)
 	}
 
-	// 4. Decide (all agents). Combat/courtship read the prototype strategy
+	// 4. Decide (fused with step 5). Combat/courtship read the prototype strategy
 	// matrices via the decision context.
 	dctx := &systems.DecisionContext{
 		Registry:   e.Registry,

@@ -169,6 +169,7 @@ func actCombatSignal(w *world.World, idx int) {
 		winCombat(a, int(interactant))
 		a.Situation[idx] = world.SituationRegular
 		a.InteractantIdx[idx] = -1
+		a.LastOpponentAction[idx] = 0
 		return
 	}
 
@@ -228,6 +229,7 @@ func actOviposit(w *world.World, idx int) {
 func winCombat(a *world.AgentArrays, winnerIdx int) {
 	a.Situation[winnerIdx] = world.SituationRegular
 	a.InteractantIdx[winnerIdx] = -1
+	a.LastOpponentAction[winnerIdx] = 0
 	a.TimeInInteraction[winnerIdx] = 0
 }
 
@@ -236,6 +238,7 @@ func rejectCourtship(a *world.AgentArrays, idx int) {
 	a.Situation[idx] = world.SituationRegular
 	a.InteractantIdx[idx] = -1
 	a.TimeInInteraction[idx] = 0
+	a.LastOpponentAction[idx] = 0
 }
 
 // updateBehaviorMemory records when a behavior was last performed and increments count.

@@ -304,7 +304,7 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 		target := findContiguousAgent(w, idx, ax, ay, agentGrid, false)
 		a.InteractantIdx[idx] = target
 		if target >= 0 {
-			initiateCombat(a, idx, int(target))
+			initiateCombat(a, idx, int(target), fightDisplayIdx)
 		}
 		return
 	}
@@ -314,7 +314,7 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 		target := findContiguousAgent(w, idx, ax, ay, agentGrid, true)
 		a.InteractantIdx[idx] = target
 		if target >= 0 {
-			initiateCourtship(a, idx, int(target))
+			initiateCourtship(a, idx, int(target), courtDisplayIdx)
 		}
 		return
 	}
@@ -412,6 +412,12 @@ func findContiguousAgent(w *world.World, selfIdx int, ax, ay float64, grid *spat
 		if a.Situation[cIdx] != world.SituationRegular {
 			continue
 		}
+		// Legacy: a target that is not esIndeciso (already decided or acted
+		// this tick) cannot be drawn in. Undecided targets are captured and
+		// will decide later with the combat/courtship strategy matrix.
+		if a.State[cIdx] != world.StateUndecided {
+			continue
+		}
 		// Only adults can fight or court (they must have a prototype/sex).
 		if a.StageID[cIdx] != -1 {
 			continue
@@ -431,8 +437,12 @@ func findContiguousAgent(w *world.World, selfIdx int, ax, ay float64, grid *spat
 	return bestIdx
 }
 
-// initiateCombat puts both agents into combat situation.
-func initiateCombat(a *world.AgentArrays, initiatorIdx, targetIdx int) {
+// initiateCombat puts both agents into combat situation. Like the legacy Reto,
+// the target's LastOpponentAction is set to the initiator's opening move
+// (1=display, 2=escalate; legacy Decision-6). The initiator starts clean (0).
+func initiateCombat(a *world.AgentArrays, initiatorIdx, targetIdx, fightDisplayIdx int) {
+	a.LastOpponentAction[targetIdx] = openingAction(int(a.Decision[initiatorIdx])-fightDisplayIdx+1, 2)
+	a.LastOpponentAction[initiatorIdx] = 0
 	a.Situation[initiatorIdx] = world.SituationCombat
 	a.Situation[targetIdx] = world.SituationCombat
 	a.InteractantIdx[targetIdx] = int32(initiatorIdx)
@@ -440,13 +450,29 @@ func initiateCombat(a *world.AgentArrays, initiatorIdx, targetIdx int) {
 	a.TimeInInteraction[targetIdx] = 0
 }
 
-// initiateCourtship puts both agents into courtship situation.
-func initiateCourtship(a *world.AgentArrays, initiatorIdx, targetIdx int) {
+// initiateCourtship puts both agents into courtship situation. Like the legacy
+// Pretencion, the target's LastOpponentAction is set to the suitor's opening
+// move (1=display, 2=escalate; legacy Decision-8). The initiator starts clean.
+func initiateCourtship(a *world.AgentArrays, initiatorIdx, targetIdx, courtDisplayIdx int) {
+	a.LastOpponentAction[targetIdx] = openingAction(int(a.Decision[initiatorIdx])-courtDisplayIdx+1, 2)
+	a.LastOpponentAction[initiatorIdx] = 0
 	a.Situation[initiatorIdx] = world.SituationCourtship
 	a.Situation[targetIdx] = world.SituationCourtship
 	a.InteractantIdx[targetIdx] = int32(initiatorIdx)
 	a.TimeInInteraction[initiatorIdx] = 0
 	a.TimeInInteraction[targetIdx] = 0
+}
+
+// openingAction clamps an opening move to 1..max. The initiating decision is
+// display or escalate, so this only guards against out-of-range values.
+func openingAction(v, max int) uint8 {
+	if v < 1 {
+		v = 1
+	}
+	if v > max {
+		v = max
+	}
+	return uint8(v)
 }
 
 // isOppositeSex returns true if the two sexes are male/female or female/male.

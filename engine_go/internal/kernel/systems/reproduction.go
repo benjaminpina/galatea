@@ -155,6 +155,10 @@ func Copulate(w *world.World, maleIdx, femaleIdx int, cfg ReproductionConfig, ge
 	a.InteractantIdx[femaleIdx] = -1
 	a.TimeInInteraction[maleIdx] = 0
 	a.TimeInInteraction[femaleIdx] = 0
+	// Clear the courtship signals so the next courtship starts without a
+	// stale "accept" (3) from this one.
+	a.LastOpponentAction[maleIdx] = 0
+	a.LastOpponentAction[femaleIdx] = 0
 
 	// Mark the copulation for the courtship refractory period (both partners).
 	a.LastCopulation[maleIdx] = 0
