@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 22, 24 a 26, 28 y 29 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 22 (los ítems 12 y 20 se
 hallaron al hacer el 11). El ítem 23 es opcional. El ítem 27 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 y 13 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 y 14 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -31,7 +31,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 11 | ~~Índices de conducta unificados entre editor, loader y systems~~ **HECHO** | Alta |
 | 12 | ~~Migrar los `behavior_index` guardados tras insertar Court_Escalate~~ **HECHO** | Alta |
 | 13 | ~~La edad del huevo no avanza~~ **HECHO** | Alta |
-| 14 | Promedios de tendencias e interacción como en el legacy | Alta |
+| 14 | ~~Promedios de tendencias e interacción como en el legacy~~ **HECHO** | Alta |
 | 15 | Estado de combate y cortejo, y objetivos que ya decidieron | Alta |
 | 16 | Muerte por inanición y conducta "Morir" | Alta |
 | 17 | Distancia redondeada y filtros de contigüidad | Media |
@@ -647,7 +647,7 @@ huevos no eclosionan. El legacy incrementa `Huevo.Edad` (`THuevo.Actualiza`) ant
 
 ---
 
-## Ítem 14. Promedios de tendencias e interacción como en el legacy
+## Ítem 14. Promedios de tendencias e interacción como en el legacy (HECHO)
 
 **Prioridad:** alta. **Depende de:** ítems 1 y 10 (H2).
 

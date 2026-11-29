@@ -119,13 +119,13 @@ func TestPerceiveResourceAccumulatesTendency(t *testing.T) {
 	}
 
 	// VDecision for the feed behavior reflects the interaction-matrix formula,
-	// AVERAGED over all perceived elements (legacy PromediaProbaDecision): the
-	// current substrate contributes 0 (no configured cell) and the source
-	// contributes 7, so the average is (0 + 7) / 2 = 3.
+	// AVERAGED over the NON-ZERO contributions (legacy TPromediador): the
+	// current substrate contributes 0 (no configured cell, ignored) and the
+	// source contributes 7, so the average is 7.
 	vdBase := idx * cfg.NumBehaviors
 	feedWeight := w.Agents.VDecision[vdBase+feedBehavior]
-	if feedWeight != 3 {
-		t.Fatalf("expected feed VDecision = 3 (avg of substrate 0 and source 7), got %d", feedWeight)
+	if feedWeight != 7 {
+		t.Fatalf("expected feed VDecision = 7 (zero substrate ignored, source 7), got %d", feedWeight)
 	}
 }
 
@@ -498,12 +498,13 @@ func TestInteractionAgentMatrixModulatesVDecision(t *testing.T) {
 
 	Perceive(ctx, self)
 
-	// The perceiver perceives: its substrate (contributes 0 to fightAttack) and
-	// one agent (contributes 10). Average = (0 + 10) / 2 = 5.
+	// The perceiver perceives: its substrate (contributes 0 to fightAttack,
+	// ignored by the legacy TPromediador) and one agent (contributes 10).
+	// Average = 10.
 	vdBase := self * cfg.NumBehaviors
 	got := w.Agents.VDecision[vdBase+fightAttack]
-	if got != 5 {
-		t.Fatalf("expected Fight_Attack VDecision = 5 (avg of substrate 0 and agent 10), got %d", got)
+	if got != 10 {
+		t.Fatalf("expected Fight_Attack VDecision = 10 (zero substrate ignored, agent 10), got %d", got)
 	}
 }
 
@@ -539,11 +540,11 @@ func TestInteractionMatrixUsesContenderVars(t *testing.T) {
 
 	Perceive(ctx, self)
 
-	// (substrate 0 + agent 20) / 2 = 10.
+	// The substrate contributes 0 (ignored); the agent contributes 20.
 	vdBase := self * cfg.NumBehaviors
 	got := w.Agents.VDecision[vdBase+fightAttack]
-	if got != 10 {
-		t.Fatalf("expected Fight_Attack = 10 (contender-dependent), got %d", got)
+	if got != 20 {
+		t.Fatalf("expected Fight_Attack = 20 (contender-dependent), got %d", got)
 	}
 }
 

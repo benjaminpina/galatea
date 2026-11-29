@@ -1546,7 +1546,8 @@ func accumulateSubstrateCell(
 			// Interaction: one PromediaProbaDecision contribution per perceived
 			// substrate cell (legacy adds it for every cell in radius, including
 			// the agent's own cell at dist 0), but only when this substrate's
-			// interaction is fully constant.
+			// interaction is fully constant. AddInteraction skips the zero
+			// weights, as the legacy TPromediador does.
 			if row.interVec != nil {
 				field.AddInteraction(row.perceiverIdx, sx, sy, row.interVec)
 			}
@@ -1660,9 +1661,9 @@ func loadSubstrateAttr(
 		fullyConstant := radiusConst && attrConst && interConst
 
 		// constVec returns this pair's constant interaction vector: the
-		// configured one when present, else a zero vector so each perceived
-		// cell still contributes one (zero-weight) PromediaProbaDecision
-		// count, matching the legacy denominator.
+		// configured one when present, else a zero vector (the pair is still
+		// registered as perceived; its zero weights are ignored by the
+		// TPromediador average and never dilute the other cells).
 		constVec := func() []int32 {
 			if info, ok := interMap[substrateInterKey{substrateIdx, p}]; ok {
 				return info.vec

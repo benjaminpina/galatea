@@ -295,9 +295,10 @@ func TestDynamicRadiusSendsPairToPerAgent(t *testing.T) {
 	}
 }
 
-// (e) A pair with no interaction rows is constant zero but still counts in the
-// PromediaProbaDecision denominator.
-func TestPairWithoutInteractionRowsCountsInDenominator(t *testing.T) {
+// (e) A pair with no interaction rows is constant zero and, like every zero
+// (legacy TPromediador), is ignored by the PromediaProbaDecision average: it
+// does not dilute the cells that do contribute.
+func TestPairWithoutInteractionRowsIgnoredInAverage(t *testing.T) {
 	db := substrateFixture(t)
 	defer db.Close()
 	insertInter(t, db, idSand, nil, nil, 0, "10")
@@ -312,7 +313,7 @@ func TestPairWithoutInteractionRowsCountsInDenominator(t *testing.T) {
 	for _, r := range rows {
 		if r.substrateIdx == 2 {
 			if r.interVec == nil {
-				t.Fatalf("Rock row must carry a zero interaction vector (counts in denominator): %+v", r)
+				t.Fatalf("Rock row must carry a zero interaction vector: %+v", r)
 			}
 			for b, v := range r.interVec {
 				if v != 0 {
@@ -329,7 +330,7 @@ func TestPairWithoutInteractionRowsCountsInDenominator(t *testing.T) {
 
 	// End to end: agent on Sand with one Rock neighbor at radius 1.
 	// Cells in range: center + 4 neighbors. With Rock: 4 sand (10 each) + 1 rock
-	// (0) → 40/5 = 8. Without Rock (all sand) → 50/5 = 10.
+	// (0, ignored) → 40/4 = 10. Without Rock (all sand) → 50/5 = 10.
 	vWith := perceiveInteractionBeh0(t, func(x, y int) int {
 		if x == 11 && y == 10 {
 			return idxRock
@@ -337,8 +338,8 @@ func TestPairWithoutInteractionRowsCountsInDenominator(t *testing.T) {
 		return idxSand
 	})
 	vWithout := perceiveInteractionBeh0(t, func(x, y int) int { return idxSand })
-	if vWithout-vWith != 2 {
-		t.Errorf("denominator not counted: all-grass=%d with-rock=%d, want difference 2 (10 vs 8)",
+	if vWith != 10 || vWithout != 10 {
+		t.Errorf("zeros must not dilute the average: all-sand=%d with-rock=%d, want 10 and 10",
 			vWithout, vWith)
 	}
 }

@@ -37,10 +37,10 @@ func TestSubstrateFieldTendencyRotation(t *testing.T) {
 
 	ctx := setupPerceptionContext(w)
 	ctx.SubstrateField = field
-
 	resetVectors(w.Agents, idx, cfg.NumBehaviors)
+	resetInteractionAccumulators(ctx, cfg.NumBehaviors)
 	field.applyTo(ctx, idx, perceiver, sx, sy)
-
+	applyTendencyAverages(ctx, idx)
 	tendBase := idx * 8
 	if w.Agents.Tendencies[tendBase+DirN] != 10 {
 		t.Fatalf("facing north: expected forward (DirN) tendency 10, got %d", w.Agents.Tendencies[tendBase+DirN])
@@ -52,7 +52,9 @@ func TestSubstrateFieldTendencyRotation(t *testing.T) {
 	// Now face south (direction 7): the same northern substrate is behind.
 	w.Agents.Direction[idx] = 7 // South
 	resetVectors(w.Agents, idx, cfg.NumBehaviors)
+	resetInteractionAccumulators(ctx, cfg.NumBehaviors)
 	field.applyTo(ctx, idx, perceiver, sx, sy)
+	applyTendencyAverages(ctx, idx)
 	if w.Agents.Tendencies[tendBase+DirS] != 10 {
 		t.Fatalf("facing south: expected backward (DirS) tendency 10, got %d", w.Agents.Tendencies[tendBase+DirS])
 	}
@@ -81,6 +83,7 @@ func TestSubstrateFieldMarksPerceptionMemory(t *testing.T) {
 
 	ctx := setupPerceptionContext(w)
 	ctx.SubstrateField = field
+	resetInteractionAccumulators(ctx, cfg.NumBehaviors)
 	resetPerceivedThisTick(ctx, cfg.MemPerceptionSlots())
 
 	field.applyTo(ctx, idx, perceiver, sx, sy)
@@ -93,8 +96,8 @@ func TestSubstrateFieldMarksPerceptionMemory(t *testing.T) {
 
 // TestSubstrateFieldInteractionAveraged verifies that constant interaction
 // contributions folded by the field feed the behavior-probability average
-// (legacy PromediaProbaDecision): with two contributing cells of weight 6 and 0
-// the average for that behavior is 3.
+// (legacy PromediaProbaDecision with TPromediador): a cell of weight 6 and a
+// cell of weight 0 average to 6, because zeros are ignored.
 func TestSubstrateFieldInteractionAveraged(t *testing.T) {
 	cfg := testCfg()
 	w := world.New(cfg)
@@ -108,7 +111,7 @@ func TestSubstrateFieldInteractionAveraged(t *testing.T) {
 	vec[behavior] = 6
 	field.AddInteraction(perceiver, sx, sy, vec) // contributes 6
 	zero := make([]int32, cfg.NumBehaviors)
-	field.AddInteraction(perceiver, sx, sy, zero) // contributes 0 -> avg (6+0)/2
+	field.AddInteraction(perceiver, sx, sy, zero) // contributes 0 -> ignored
 
 	idx := w.AddAgent()
 	w.Agents.PosX[idx] = float64(sx)
@@ -127,8 +130,82 @@ func TestSubstrateFieldInteractionAveraged(t *testing.T) {
 	applyInteractionAverages(ctx, idx)
 
 	vdBase := idx * cfg.NumBehaviors
-	if got := w.Agents.VDecision[vdBase+behavior]; got != 3 {
-		t.Fatalf("expected averaged interaction 3, got %d", got)
+	if got := w.Agents.VDecision[vdBase+behavior]; got != 6 {
+		t.Fatalf("expected averaged interaction 6 (zero ignored), got %d", got)
+	}
+}
+
+// TestSubstrateFieldZeroCellsDoNotDiluteAverages is the item-14 acceptance
+// case: one cell of weight 10 and eight cells of weight 0 give 10, both for the
+// interaction average and for the tendency average of one direction.
+func TestSubstrateFieldZeroCellsDoNotDiluteAverages(t *testing.T) {
+	cfg := testCfg()
+	w := world.New(cfg)
+	field := NewSubstrateField(cfg.NumPrototypes, cfg.NumBehaviors, cfg.GridWidth, cfg.GridHeight, cfg.NumSubstrates)
+	const perceiver = 0
+	sx, sy := 20, 20
+	behavior := 2
+	absN := AbsoluteAngleOf(float64(sx), float64(sy), float64(sx), float64(sy-2))
+	vec := make([]int32, cfg.NumBehaviors)
+	vec[behavior] = 10
+	field.AddInteraction(perceiver, sx, sy, vec)
+	field.AddTendency(perceiver, sx, sy, absN, 10)
+	zero := make([]int32, cfg.NumBehaviors)
+	for i := 0; i < 8; i++ {
+		field.AddInteraction(perceiver, sx, sy, zero)
+		field.AddTendency(perceiver, sx, sy, absN, 0)
+	}
+	idx := w.AddAgent()
+	w.Agents.PosX[idx] = float64(sx)
+	w.Agents.PosY[idx] = float64(sy)
+	w.Agents.StageID[idx] = 0
+	w.Agents.Direction[idx] = 2 // North
+	ctx := setupPerceptionContext(w)
+	ctx.SubstrateField = field
+	resetInteractionAccumulators(ctx, cfg.NumBehaviors)
+	resetVectors(w.Agents, idx, cfg.NumBehaviors)
+	resetPerceivedThisTick(ctx, cfg.MemPerceptionSlots())
+	field.applyTo(ctx, idx, perceiver, sx, sy)
+	applyInteractionAverages(ctx, idx)
+	applyTendencyAverages(ctx, idx)
+	if got := w.Agents.VDecision[idx*cfg.NumBehaviors+behavior]; got != 10 {
+		t.Errorf("interaction average = %d, want 10", got)
+	}
+	if got := w.Agents.Tendencies[idx*8+DirN]; got != 10 {
+		t.Errorf("tendency average = %d, want 10", got)
+	}
+}
+
+// TestAveragesUseBankersRounding checks Round semantics (Pascal Round rounds
+// halves to even): 5/2=2.5 → 2, 7/2=3.5 → 4, negatives keep their sign.
+func TestAveragesUseBankersRounding(t *testing.T) {
+	cases := []struct{ sum, count, want int32 }{
+		{5, 2, 2}, {7, 2, 4}, {-5, 2, -2}, {-7, 2, -4}, {10, 3, 3}, {11, 3, 4}, {0, 0, 0}, {6, 1, 6},
+	}
+	for _, c := range cases {
+		if got := roundedAverage(c.sum, c.count); got != c.want {
+			t.Errorf("roundedAverage(%d,%d) = %d, want %d", c.sum, c.count, got, c.want)
+		}
+	}
+}
+
+// TestTendencyAveragedPerDirection verifies the tendency of a direction is the
+// average of its non-zero attractivenesses, not their sum.
+func TestTendencyAveragedPerDirection(t *testing.T) {
+	cfg := testCfg()
+	w := world.New(cfg)
+	idx := w.AddAgent()
+	w.Agents.StageID[idx] = 0
+	w.Agents.Direction[idx] = 2
+	ctx := setupPerceptionContext(w)
+	resetInteractionAccumulators(ctx, cfg.NumBehaviors)
+	resetVectors(w.Agents, idx, cfg.NumBehaviors)
+	for _, attr := range []int32{10, 4, 0, 0} {
+		accumulateTendency(ctx, w.Agents.Direction[idx], 25, 25, 25, 20, attr)
+	}
+	applyTendencyAverages(ctx, idx)
+	if got := w.Agents.Tendencies[idx*8+DirN]; got != 7 {
+		t.Fatalf("expected tendency (10+4)/2 = 7, got %d", got)
 	}
 }
 
@@ -188,7 +265,7 @@ func TestPerceiveSubstrateDynamicSweep(t *testing.T) {
 
 	perceiveSubstrate(ctx, idx)
 	applyInteractionAverages(ctx, idx)
-
+	applyTendencyAverages(ctx, idx)
 	tendBase := idx * 8
 	if w.Agents.Tendencies[tendBase+DirN] <= 0 {
 		t.Fatalf("expected positive forward tendency from northern dynamic substrate, got %d",

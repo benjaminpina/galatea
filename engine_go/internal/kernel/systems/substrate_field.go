@@ -30,7 +30,8 @@ import (
 // The field carries the CONSTANT-case tendency (attractiveness→direction) and,
 // when the substrate's interaction formulas are also constant, the interaction
 // contribution to the behavior-probability average (legacy PromediaProbaDecision:
-// one contribution per substrate cell in range). Substrates whose attractiveness,
+// one contribution per substrate cell in range; like TPromediador, zero values
+// are not counted). Substrates whose attractiveness,
 // radius, or interaction formulas are DYNAMIC are excluded from the field and
 // handled by the per-agent branch in perceiveSubstrate.
 //
@@ -47,18 +48,22 @@ type SubstrateField struct {
 	width         int
 	height        int
 
-	// tendAbs holds, per (perceiver, cell), the 8 absolute-angle tendency
-	// buckets. Layout: [(perceiver*cells + cellY*width + cellX)*8 + absAngle].
-	tendAbs []int32
+	// tendAbs holds, per (perceiver, cell), the SUM of the non-zero
+	// attractivenesses in each of the 8 absolute-angle buckets, and tendCount
+	// how many there were (the TPromediador numerator and denominator).
+	// Layout of both: [(perceiver*cells + cellY*width + cellX)*8 + absAngle].
+	tendAbs   []int32
+	tendCount []int32
 
 	// interSum holds, per (perceiver, cell), the summed interaction weight per
 	// behavior over all constant substrate cells in range. Layout:
 	// [(perceiver*cells + cell)*numBehaviors + behavior].
 	interSum []int32
 
-	// interCount holds, per (perceiver, cell), how many constant substrate cells
-	// in range contributed an interaction (the PromediaProbaDecision denominator
-	// for the field's share). Layout: [perceiver*cells + cell].
+	// interCount holds, per (perceiver, cell) and behavior, how many constant
+	// substrate cells in range contributed a NON-ZERO weight (the
+	// PromediaProbaDecision denominator for the field's share, since
+	// TPromediador ignores zeros). Same layout as interSum.
 	interCount []int32
 
 	// perceivedMask holds, per (perceiver, cell), a bitmask of substrate indices
@@ -79,7 +84,7 @@ func (f *SubstrateField) MemoryBytes() int {
 	if f == nil {
 		return 0
 	}
-	return 4*len(f.tendAbs) + 4*len(f.interSum) + 4*len(f.interCount) + 8*len(f.perceivedMask)
+	return 4*len(f.tendAbs) + 4*len(f.tendCount) + 4*len(f.interSum) + 4*len(f.interCount) + 8*len(f.perceivedMask)
 }
 
 // NewSubstrateField allocates a zeroed field with one slot per perceiver.
@@ -114,17 +119,18 @@ func NewSharedSubstrateField(slotOf []int, numSlots, numBehaviors, width, height
 		width:         width,
 		height:        height,
 		tendAbs:       make([]int32, numPerceivers*cells*8),
+		tendCount:     make([]int32, numPerceivers*cells*8),
 		interSum:      make([]int32, numPerceivers*cells*numBehaviors),
-		interCount:    make([]int32, numPerceivers*cells),
+		interCount:    make([]int32, numPerceivers*cells*numBehaviors),
 		perceivedMask: make([]uint64, numPerceivers*cells*maskWords),
 		maskWords:     maskWords,
 	}
 }
 
 // AddInteraction adds one substrate cell's per-behavior interaction contribution
-// at the standpoint (perceiver, x, y) and bumps the contributing-cell count once
-// (one PromediaProbaDecision contribution per perceived substrate cell). Values
-// beyond numBehaviors are ignored.
+// at the standpoint (perceiver, x, y). Each behavior's count grows only when its
+// weight is non-zero (TPromediador ignores zeros). Values beyond numBehaviors
+// are ignored.
 func (f *SubstrateField) AddInteraction(perceiver, x, y int, perBehavior []int32) {
 	base := f.cellBase(perceiver, x, y)
 	if base < 0 {
@@ -132,9 +138,12 @@ func (f *SubstrateField) AddInteraction(perceiver, x, y int, perBehavior []int32
 	}
 	off := base * f.numBehaviors
 	for b := 0; b < f.numBehaviors && b < len(perBehavior); b++ {
+		if perBehavior[b] == 0 {
+			continue
+		}
 		f.interSum[off+b] += perBehavior[b]
+		f.interCount[off+b]++
 	}
-	f.interCount[base]++
 }
 
 // MarkPerceivedSubstrate records that, from (perceiver, x, y), substrate index
@@ -166,13 +175,15 @@ func (f *SubstrateField) cellBase(perceiver, x, y int) int {
 	return perceiver*(f.width*f.height) + y*f.width + x
 }
 
-// AddTendency accumulates an absolute-angle tendency at (perceiver, x, y).
+// AddTendency accumulates an absolute-angle tendency at (perceiver, x, y). A
+// zero weight is ignored (TPromediador does not count it).
 func (f *SubstrateField) AddTendency(perceiver, x, y, absAngle int, weight int32) {
 	base := f.cellBase(perceiver, x, y)
-	if base < 0 || absAngle < 0 || absAngle >= 8 {
+	if base < 0 || absAngle < 0 || absAngle >= 8 || weight == 0 {
 		return
 	}
 	f.tendAbs[base*8+absAngle] += weight
+	f.tendCount[base*8+absAngle]++
 }
 
 // applyTo folds the precomputed field for the agent standing at (x, y) into the
@@ -186,33 +197,32 @@ func (f *SubstrateField) applyTo(ctx *PerceptionContext, idx, perceiver, x, y in
 	}
 	a := ctx.World.Agents
 	cfg := ctx.World.Config
-	tendBase := idx * 8
 	aDir := a.Direction[idx]
 
-	// Rotate absolute-angle tendencies into the agent's relative slots.
+	// Rotate absolute-angle sums and counts into the agent's relative slots.
+	// They are averaged later with the dynamic contributions
+	// (applyTendencyAverages).
 	angAgent := dirAngleTable[aDir]
 	tOff := base * 8
 	for absAngle := 0; absAngle < 8; absAngle++ {
-		w := f.tendAbs[tOff+absAngle]
-		if w == 0 {
+		n := f.tendCount[tOff+absAngle]
+		if n == 0 {
 			continue
 		}
 		relAngle := (absAngle - angAgent + 8) % 8
 		slot := angleRelTable[relAngle]
-		a.Tendencies[tendBase+slot] += w
+		ctx.tendSum[slot] += f.tendAbs[tOff+absAngle]
+		ctx.tendCount[slot] += n
 	}
 
 	// Fold the constant interaction contributions into the running behavior
-	// average. The field stored the SUM per behavior and the count of
-	// contributing substrate cells; adding both to the tick accumulators lets
+	// average. The field stored, per behavior, the SUM and the count of non-zero
+	// weights; adding both to the tick accumulators lets
 	// applyInteractionAverages divide by the total (legacy PromediaProbaDecision).
-	cnt := f.interCount[base]
-	if cnt != 0 {
-		iOff := base * f.numBehaviors
-		for b := 0; b < cfg.NumBehaviors && b < f.numBehaviors; b++ {
-			ctx.interSum[b] += f.interSum[iOff+b]
-			ctx.interCount[b] += cnt
-		}
+	iOff := base * f.numBehaviors
+	for b := 0; b < cfg.NumBehaviors && b < f.numBehaviors; b++ {
+		ctx.interSum[b] += f.interSum[iOff+b]
+		ctx.interCount[b] += f.interCount[iOff+b]
 	}
 
 	// Mark substrate perception memory for every substrate that was in range

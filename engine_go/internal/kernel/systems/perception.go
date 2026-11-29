@@ -253,12 +253,18 @@ type PerceptionContext struct {
 	Ref *AgentRef
 
 	// Interaction-matrix accumulators (reused across agents, reset per agent).
-	// The legacy averages each behavior's weight over all perceived elements
-	// (PromediaProbaDecision): interSum holds the running sum of formula
-	// results per behavior, interCount the number of contributing elements.
-	// VDecision[b] is later set to interSum[b] / interCount[b].
+	// The legacy averages with TPromediador (Promediadores.pas), which IGNORES
+	// values equal to zero: interSum holds the running sum of formula results
+	// per behavior and interCount the number of NON-ZERO results. VDecision[b]
+	// is later set to Round(interSum[b] / interCount[b]) (banker's rounding).
 	interSum   []int32
 	interCount []int32
+	// Tendency accumulators, one slot per RELATIVE direction (DirNW..DirSE),
+	// with the same TPromediador semantics: tendSum is the sum of the non-zero
+	// attractivenesses and tendCount how many there were. Tendencies[d] is later
+	// set to Round(tendSum[d] / tendCount[d]). Fixed arrays: no allocation.
+	tendSum   [8]int32
+	tendCount [8]int32
 
 	// perceivedThisTick marks, per memory slot, whether the current agent
 	// perceived that element this tick (reused across agents, reset per agent).
@@ -289,9 +295,11 @@ func Perceive(ctx *PerceptionContext, idx int) {
 	perceiveResources(ctx, idx)
 	hasContender, hasMate := perceiveAgents(ctx, idx)
 
-	// Convert the accumulated interaction weights into VDecision using the
-	// legacy averaging model (sum / count per behavior).
+	// Convert the accumulated interaction weights and attractivenesses into
+	// VDecision and Tendencies using the legacy TPromediador model (average of
+	// the non-zero contributions, banker's rounding).
 	applyInteractionAverages(ctx, idx)
+	applyTendencyAverages(ctx, idx)
 
 	applyBaseTendencies(ctx, idx)
 	// Detection boosts are applied AFTER base tendencies and only reinforce
@@ -388,8 +396,10 @@ func resetVectors(a *world.AgentArrays, idx int, numBehaviors int) {
 }
 
 // resetInteractionAccumulators (re)allocates and zeroes the per-behavior
-// interaction sum/count buffers for the current agent.
+// interaction and tendency sum/count buffers for the current agent.
 func resetInteractionAccumulators(ctx *PerceptionContext, numBehaviors int) {
+	ctx.tendSum = [8]int32{}
+	ctx.tendCount = [8]int32{}
 	if len(ctx.interSum) < numBehaviors {
 		ctx.interSum = make([]int32, numBehaviors)
 		ctx.interCount = make([]int32, numBehaviors)
@@ -401,40 +411,56 @@ func resetInteractionAccumulators(ctx *PerceptionContext, numBehaviors int) {
 }
 
 // accumulateInteraction evaluates the interaction-matrix formula for every
-// behavior of a single perceived element and adds each result to the running
-// per-behavior average (one contribution per element, per the legacy
-// PromediaProbaDecision). keyFn builds the registry key for a given behavior.
+// behavior of a single perceived element and adds each NON-ZERO result to the
+// running per-behavior average. Like the legacy TPromediador, zero results do
+// not count in the denominator. keyFn builds the registry key for a behavior.
 // The evaluator environment must already be set for the perceiver and, when
 // relevant, the observed element/contender.
 func accumulateInteraction(ctx *PerceptionContext, keyFn func(behaviorIdx int) string, numBehaviors int) {
 	for b := 0; b < numBehaviors; b++ {
 		p := ctx.Formulas.Get(keyFn(b))
 		if p == nil {
-			// No configured cell for this behavior: it still counts as a
-			// contribution of 0, matching the legacy which averages over all
-			// perceived elements regardless of whether the cell is non-zero.
-			ctx.interCount[b]++
-			continue
+			continue // no configured cell: value 0, ignored by the average
 		}
 		val, err := ctx.Eval.RunProgramInt(p)
-		if err == nil {
-			ctx.interSum[b] += int32(val)
+		if err != nil || val == 0 {
+			continue
 		}
+		ctx.interSum[b] += int32(val)
 		ctx.interCount[b]++
 	}
 }
 
+// roundedAverage returns Round(sum/count) with banker's rounding (Pascal
+// Round), or 0 when count is not positive.
+func roundedAverage(sum, count int32) int32 {
+	if count <= 0 {
+		return 0
+	}
+	return int32(math.RoundToEven(float64(sum) / float64(count)))
+}
+
 // applyInteractionAverages writes the averaged interaction weights into the
-// agent's VDecision (VDecision[b] = round(sum/count)). Behaviors with no
-// contributing element are left at 0.
+// agent's VDecision (VDecision[b] = Round(sum/count) over the non-zero
+// contributions). Behaviors with no non-zero contribution are left at 0.
 func applyInteractionAverages(ctx *PerceptionContext, idx int) {
 	cfg := ctx.World.Config
 	vdBase := idx * cfg.NumBehaviors
 	a := ctx.World.Agents
 	for b := 0; b < cfg.NumBehaviors; b++ {
-		if ctx.interCount[b] > 0 {
-			a.VDecision[vdBase+b] += ctx.interSum[b] / ctx.interCount[b]
-		}
+		a.VDecision[vdBase+b] += roundedAverage(ctx.interSum[b], ctx.interCount[b])
+	}
+}
+
+// applyTendencyAverages writes the averaged attractiveness per relative
+// direction into the agent's Tendencies (legacy PromediaTendencias[i].PromedioI:
+// Round of the average of the non-zero attractivenesses). It must run before
+// the base tendencies are added.
+func applyTendencyAverages(ctx *PerceptionContext, idx int) {
+	tendBase := idx * 8
+	a := ctx.World.Agents
+	for d := 0; d < 8; d++ {
+		a.Tendencies[tendBase+d] += roundedAverage(ctx.tendSum[d], ctx.tendCount[d])
 	}
 }
 
@@ -541,7 +567,6 @@ func perceiveSubstrateDynamic(ctx *PerceptionContext, idx, perceiverIdx, sx, sy 
 	}
 
 	aDir := a.Direction[idx]
-	tendBase := idx * 8
 	rInt := int(maxR + 0.999)
 	for cy := sy - rInt; cy <= sy+rInt; cy++ {
 		for cx := sx - rInt; cx <= sx+rInt; cx++ {
@@ -568,7 +593,7 @@ func perceiveSubstrateDynamic(ctx *PerceptionContext, idx, perceiverIdx, sx, sy 
 				attr := evalIntFormula(ctx.Formulas, ctx.Eval, SubstrateAttractKey(cellSub, perceiverIdx), 0)
 				if attr != 0 {
 					wgt := int32(attr) / int32(math.Max(1, dist))
-					accumulateTendency(a, tendBase, aDir, float64(sx), float64(sy), float64(cx), float64(cy), wgt)
+					accumulateTendency(ctx, aDir, float64(sx), float64(sy), float64(cx), float64(cy), wgt)
 				}
 			}
 
@@ -613,8 +638,11 @@ func accumulateSubstrateInteractionAt(ctx *PerceptionContext, substrateIdx, perc
 				combined += float64(val) * comp.Fraction
 			}
 		}
-		ctx.interSum[b] += int32(combined + 0.5) // round
-		ctx.interCount[b]++                      // one contribution for the whole mixed cell
+		// One contribution for the whole mixed cell, ignored when zero.
+		if v := int32(combined + 0.5); v != 0 { // round
+			ctx.interSum[b] += v
+			ctx.interCount[b]++
+		}
 	}
 }
 
@@ -636,7 +664,6 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 	}
 
 	candidates := ctx.ResourceGrid.QueryRadiusExact(ax, ay, maxRadius, r.PosX, r.PosY)
-	tendBase := idx * 8
 	vdBase := idx * cfg.NumBehaviors
 
 	for _, rIdx := range candidates {
@@ -673,7 +700,7 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 		} else {
 			attractiveness = getResourceAttractiveness(ctx, radiusKey, dist)
 		}
-		accumulateTendency(a, tendBase, aDir, ax, ay, rx, ry, attractiveness)
+		accumulateTendency(ctx, aDir, ax, ay, rx, ry, attractiveness)
 
 		// Accumulate this source's interaction-matrix contribution to every
 		// behavior (legacy PromediaProbaDecision). Expose the element's
@@ -715,7 +742,6 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 	}
 
 	candidates := ctx.AgentGrid.QueryRadiusExact(ax, ay, maxRadius, a.PosX, a.PosY)
-	tendBase := idx * 8
 
 	for _, cIdx := range candidates {
 		if cIdx == int32(idx) || int(cIdx) >= a.Count {
@@ -755,7 +781,7 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 		} else {
 			attractiveness = getAgentAttractiveness(ctx, radiusKey, dist)
 		}
-		accumulateTendency(a, tendBase, aDir, ax, ay, cx, cy, attractiveness)
+		accumulateTendency(ctx, aDir, ax, ay, cx, cy, attractiveness)
 
 		// Perceived this observed prototype this tick.
 		markPerceived(ctx, cfg.MemSlotPrototype(observedIdx))
@@ -1156,10 +1182,16 @@ func getAgentAttractiveness(ctx *PerceptionContext, radiusKey int, dist float64)
 	return attr
 }
 
-func accumulateTendency(a *world.AgentArrays, tendBase int, aDir uint8, ax, ay, tx, ty float64, attr int32) {
+// accumulateTendency adds one element's attractiveness to the average of its
+// relative direction. Zero attractivenesses are ignored (TPromediador).
+func accumulateTendency(ctx *PerceptionContext, aDir uint8, ax, ay, tx, ty float64, attr int32) {
+	if attr == 0 {
+		return
+	}
 	dir := relativeDirection(aDir, ax, ay, tx, ty)
 	if dir >= 0 && dir < 8 {
-		a.Tendencies[tendBase+dir] += attr
+		ctx.tendSum[dir] += attr
+		ctx.tendCount[dir]++
 	}
 }
 
