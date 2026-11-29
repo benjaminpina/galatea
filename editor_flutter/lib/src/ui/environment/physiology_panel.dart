@@ -598,14 +598,20 @@ class _ReproductionEditorState extends ConsumerState<_ReproductionEditor> {
           (v) => _save(ReproductionCompanion(eggsPerCycleFormula: Value(v))),
         ),
         _reproField(
-          'Egg fraction',
+          'Egg fraction (kept by mother)',
           d.eggFractionFormula,
           (v) => _save(ReproductionCompanion(eggFractionFormula: Value(v))),
+          help:
+              'Share of the ovum the mother keeps. The egg receives '
+              'ovum × (1 − egg fraction).',
         ),
         _reproField(
           'Pack fraction',
           d.packFractionFormula,
           (v) => _save(ReproductionCompanion(packFractionFormula: Value(v))),
+          help:
+              'Reserve of a sperm pack = male ovum × pack fraction. '
+              'The pack nourishes the female, not the egg.',
         ),
         _reproField(
           'Sperm degradation',
@@ -620,15 +626,29 @@ class _ReproductionEditorState extends ConsumerState<_ReproductionEditor> {
   Widget _reproField(
     String label,
     String value,
-    ValueChanged<String> onChanged,
-  ) {
+    ValueChanged<String> onChanged, {
+    String? help,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: FormulaField(
-        label: label,
-        title: 'Reproduction — $label',
-        value: value,
-        onChanged: onChanged,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FormulaField(
+            label: label,
+            title: 'Reproduction — $label',
+            value: value,
+            onChanged: onChanged,
+          ),
+          if (help != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, top: 2),
+              child: Text(
+                help,
+                style: const TextStyle(fontSize: 10, color: Colors.grey),
+              ),
+            ),
+        ],
       ),
     );
   }

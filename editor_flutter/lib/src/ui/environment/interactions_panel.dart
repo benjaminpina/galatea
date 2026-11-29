@@ -1325,6 +1325,7 @@ class _InteractionAgentGridState extends State<_InteractionAgentGrid> {
                 ),
                 Expanded(
                   child: FormulaField(
+                    showKind: true,
                     label: col.label,
                     title: 'Agent interaction — ${col.label}',
                     value: _values[col.index] ?? '0',
@@ -1576,6 +1577,7 @@ class _AttractivenessAgentGridState extends State<_AttractivenessAgentGrid> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: FormulaField(
+            showKind: true,
             label: 'Attractiveness',
             title: 'Agent attractiveness formula',
             value: _attractiveness,
@@ -1585,6 +1587,7 @@ class _AttractivenessAgentGridState extends State<_AttractivenessAgentGrid> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: FormulaField(
+            showKind: true,
             label: 'Perception Radius',
             title: 'Agent perception radius formula',
             value: _radius,
@@ -1872,6 +1875,11 @@ Widget _formulaCell(
 ) {
   return Padding(
     padding: const EdgeInsets.all(2),
-    child: FormulaField(value: value, onChanged: onChanged, title: title),
+    child: FormulaField(
+      value: value,
+      onChanged: onChanged,
+      title: title,
+      showKind: true,
+    ),
   );
 }

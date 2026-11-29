@@ -15,6 +15,7 @@ class $ProjectInfoTable extends ProjectInfo
     'id',
     aliasedName,
     false,
+    check: () => id.equals(1),
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
@@ -1032,6 +1033,7 @@ class $SubstrateCompositionsTable extends SubstrateCompositions
     'percentage',
     aliasedName,
     false,
+    check: () => ComparableExpr(percentage).isBetweenValues(0, 100),
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
@@ -3574,6 +3576,7 @@ class $StageTendenciesTable extends StageTendencies
     'turn_index',
     aliasedName,
     false,
+    check: () => ComparableExpr(turnIndex).isBetweenValues(0, 7),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
@@ -3873,6 +3876,7 @@ class $PrototypesTable extends Prototypes
     'sex',
     aliasedName,
     false,
+    check: () => sex.isIn(['M', 'F']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -4913,6 +4917,7 @@ class $PrototypeTendenciesTable extends PrototypeTendencies
     'turn_index',
     aliasedName,
     false,
+    check: () => ComparableExpr(turnIndex).isBetweenValues(0, 7),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
@@ -6368,6 +6373,7 @@ class $EnvironmentsTable extends Environments
     'width',
     aliasedName,
     false,
+    check: () => ComparableExpr(width).isBiggerThanValue(0),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
@@ -6377,6 +6383,7 @@ class $EnvironmentsTable extends Environments
     'height',
     aliasedName,
     false,
+    check: () => ComparableExpr(height).isBiggerThanValue(0),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
@@ -8230,6 +8237,7 @@ class $EnvironmentAgentsTable extends EnvironmentAgents
     'sex',
     aliasedName,
     false,
+    check: () => sex.isIn(['M', 'F', 'U']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -10941,6 +10949,7 @@ class $ReproductionTable extends Reproduction
     'id',
     aliasedName,
     false,
+    check: () => id.equals(1),
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
@@ -11745,6 +11754,7 @@ class $GameteCostsTable extends GameteCosts
     'sex',
     aliasedName,
     false,
+    check: () => sex.isIn(['M', 'F']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -15289,6 +15299,7 @@ class $OvipositionSiteConfigTable extends OvipositionSiteConfig
     'id',
     aliasedName,
     false,
+    check: () => id.equals(1),
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );

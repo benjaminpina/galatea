@@ -136,10 +136,6 @@ class AgentsPanel extends ConsumerWidget {
           _emptyHint(
             'No custom functions. Define reusable mathematical functions for your formulas.',
           ),
-        const SizedBox(height: 16),
-
-        // --- Interaction Matrices (placeholder) ---
-        const _InteractionMatricesPlaceholder(),
       ],
     );
   }
@@ -952,44 +948,6 @@ class _PrototypeTile extends ConsumerWidget {
     await envDao?.deleteAgentsByPrototype(prototype.id);
     final dao = ref.read(prototypeDaoProvider);
     await dao?.remove(prototype.id);
-  }
-}
-
-// --- Interaction Matrices Placeholder ---
-
-class _InteractionMatricesPlaceholder extends StatelessWidget {
-  const _InteractionMatricesPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(8),
-        color: Colors.orange.withValues(alpha: 0.08),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.grid_on, size: 32, color: Colors.orange.shade300),
-          const SizedBox(height: 8),
-          Text(
-            'Interaction Matrices',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Colors.orange.shade300,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Substrate, Source, and Agent interaction matrices will be editable here in a future update.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: Colors.orange.shade200),
-          ),
-        ],
-      ),
-    );
   }
 }
 

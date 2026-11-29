@@ -296,7 +296,7 @@ CREATE TABLE IF NOT EXISTS gamete_costs (
 -- Substrate interaction.
 CREATE TABLE IF NOT EXISTS interaction_substrates (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     substrate_id           INTEGER NOT NULL REFERENCES substrates(id) ON DELETE CASCADE,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
     perceiver_prototype_id INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS interaction_substrates (
 -- Substrate attractiveness.
 CREATE TABLE IF NOT EXISTS attractiveness_substrates (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     substrate_id           INTEGER NOT NULL REFERENCES substrates(id) ON DELETE CASCADE,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
     perceiver_prototype_id INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
@@ -318,7 +318,7 @@ CREATE TABLE IF NOT EXISTS attractiveness_substrates (
 -- Nutrient source interaction (replaces resource_type interaction).
 CREATE TABLE IF NOT EXISTS interaction_sources (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     nutrient_id            INTEGER NOT NULL REFERENCES nutrients(id) ON DELETE CASCADE,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
     perceiver_prototype_id INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
@@ -329,7 +329,7 @@ CREATE TABLE IF NOT EXISTS interaction_sources (
 -- Nutrient source attractiveness.
 CREATE TABLE IF NOT EXISTS attractiveness_sources (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     nutrient_id            INTEGER NOT NULL REFERENCES nutrients(id) ON DELETE CASCADE,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
     perceiver_prototype_id INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
@@ -340,7 +340,7 @@ CREATE TABLE IF NOT EXISTS attractiveness_sources (
 -- Agent interaction.
 CREATE TABLE IF NOT EXISTS interaction_agents (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     observed_stage_id      INTEGER REFERENCES stages(id) ON DELETE CASCADE,
     observed_prototype_id  INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
@@ -352,7 +352,7 @@ CREATE TABLE IF NOT EXISTS interaction_agents (
 -- Agent attractiveness.
 CREATE TABLE IF NOT EXISTS attractiveness_agents (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     observed_stage_id      INTEGER REFERENCES stages(id) ON DELETE CASCADE,
     observed_prototype_id  INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
@@ -364,7 +364,7 @@ CREATE TABLE IF NOT EXISTS attractiveness_agents (
 -- Memory influence matrices.
 CREATE TABLE IF NOT EXISTS memory_influence (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
-    environment_id         INTEGER NOT NULL REFERENCES environments(id) ON DELETE CASCADE,
+    environment_id         INTEGER REFERENCES environments(id) ON DELETE CASCADE, -- Unused: matrices are global.
     memory_type            TEXT    NOT NULL,
     element_index          INTEGER NOT NULL,
     perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
@@ -412,7 +412,15 @@ CREATE TABLE IF NOT EXISTS environment_agents (
     stage_id        INTEGER REFERENCES stages(id),
     prototype_id    INTEGER REFERENCES prototypes(id),
     sex             TEXT    NOT NULL CHECK(sex IN ('M', 'F', 'U')),
-    age             INTEGER NOT NULL DEFAULT 0
+    age             INTEGER NOT NULL DEFAULT 0,
+    -- Editor-only initial state (same columns as the editor's Drift schema).
+    -- The engine does not read them yet.
+    orientation        INTEGER NOT NULL DEFAULT 1,
+    cycles_in_stage    INTEGER NOT NULL DEFAULT 0,
+    gametes            INTEGER NOT NULL DEFAULT 0,
+    fertilized_eggs    INTEGER NOT NULL DEFAULT 0,
+    stored_sperm_packs INTEGER NOT NULL DEFAULT 0,
+    virgin             INTEGER NOT NULL DEFAULT 1
 );
 
 -- =============================================================================

@@ -1,8 +1,12 @@
+// Drift column CHECKs refer to the column being declared (e.g. `sex.isIn(...)`),
+// which the analyzer reports as a recursive getter. It is the documented pattern.
+// ignore_for_file: recursive_getters
+
 import 'package:drift/drift.dart';
 
 /// Project metadata (singleton — one row per workspace database).
 class ProjectInfo extends Table {
-  IntColumn get id => integer()();
+  IntColumn get id => integer().check(id.equals(1))();
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get createdAt =>
@@ -39,7 +43,9 @@ class SubstrateCompositions extends Table {
   IntColumn get mixedSubstrateId => integer().references(Substrates, #id)();
   @ReferenceName('simpleSubstrateCompositions')
   IntColumn get simpleSubstrateId => integer().references(Substrates, #id)();
-  IntColumn get percentage => integer().withDefault(const Constant(0))();
+  IntColumn get percentage => integer()
+      .withDefault(const Constant(0))
+      .check(percentage.isBetweenValues(0, 100))();
 }
 
 /// Genetic loci definitions (0..N). Pure hereditary units.
@@ -88,7 +94,7 @@ class Stages extends Table {
 class Prototypes extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().unique()();
-  TextColumn get sex => text()();
+  TextColumn get sex => text().check(sex.isIn(['M', 'F']))();
   IntColumn get color => integer().withDefault(const Constant(0))();
   TextColumn get longevityFormula =>
       text().withDefault(const Constant('1000'))();
@@ -107,8 +113,8 @@ class Prototypes extends Table {
 class Environments extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().unique()();
-  IntColumn get width => integer()();
-  IntColumn get height => integer()();
+  IntColumn get width => integer().check(width.isBiggerThanValue(0))();
+  IntColumn get height => integer().check(height.isBiggerThanValue(0))();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get createdAt =>
       text().withDefault(Constant(DateTime.now().toIso8601String()))();
@@ -164,7 +170,7 @@ class EnvironmentAgents extends Table {
   IntColumn get posY => integer()();
   IntColumn get stageId => integer().nullable().references(Stages, #id)();
   IntColumn get prototypeId => integer().references(Prototypes, #id)();
-  TextColumn get sex => text()();
+  TextColumn get sex => text().check(sex.isIn(['M', 'F', 'U']))();
   IntColumn get age => integer().withDefault(const Constant(0))();
   IntColumn get orientation =>
       integer().withDefault(const Constant(1))(); // 1..8 (N,NE,E,SE,S,SW,W,NW)
@@ -221,7 +227,7 @@ class Metabolism extends Table {
 
 /// Reproduction configuration (singleton).
 class Reproduction extends Table {
-  IntColumn get id => integer()();
+  IntColumn get id => integer().check(id.equals(1))();
   TextColumn get maxEggsFormula => text().withDefault(const Constant('10'))();
   TextColumn get maxSpermPacksFormula =>
       text().withDefault(const Constant('10'))();
@@ -274,7 +280,9 @@ class StageNutrientRequirements extends Table {
 class StageTendencies extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get stageId => integer().references(Stages, #id)();
-  IntColumn get turnIndex => integer()(); // 0..7 (see class doc)
+  IntColumn get turnIndex => integer().check(
+    turnIndex.isBetweenValues(0, 7),
+  )(); // 0..7 (see class doc)
   TextColumn get formula => text().withDefault(const Constant('1'))();
 
   @override
@@ -310,7 +318,9 @@ class PrototypeMorphology extends Table {
 class PrototypeTendencies extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get prototypeId => integer().references(Prototypes, #id)();
-  IntColumn get turnIndex => integer()(); // 0..7 (see class doc)
+  IntColumn get turnIndex => integer().check(
+    turnIndex.isBetweenValues(0, 7),
+  )(); // 0..7 (see class doc)
   TextColumn get formula => text().withDefault(const Constant('1'))();
 
   @override
@@ -397,7 +407,7 @@ class SubstrateVelocities extends Table {
 /// Gamete production costs per nutrient (separate for M and F).
 class GameteCosts extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get sex => text()(); // 'M' or 'F'
+  TextColumn get sex => text().check(sex.isIn(['M', 'F']))(); // 'M' or 'F'
   IntColumn get nutrientId => integer().references(Nutrients, #id)();
   TextColumn get costFormula => text().withDefault(const Constant('5'))();
 
@@ -511,7 +521,7 @@ class MemoryInfluence extends Table {
 
 /// Oviposition site global configuration (singleton).
 class OvipositionSiteConfig extends Table {
-  IntColumn get id => integer()();
+  IntColumn get id => integer().check(id.equals(1))();
   IntColumn get color => integer().withDefault(const Constant(0x00FF00))();
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
 

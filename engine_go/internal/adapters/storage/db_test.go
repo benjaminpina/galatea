@@ -404,3 +404,26 @@ func TestWriteBufferThroughput(t *testing.T) {
 		t.Fatalf("expected %d rows, got %d", totalRecords, rows)
 	}
 }
+
+// The editor (Drift) inserts matrix rows and initial agents without
+// environment_id and with its own extra agent columns. A database created from
+// this schema must accept them, and tendency rows must reject out-of-range
+// turn_index values like the editor's schema does.
+func TestSchemaAcceptsEditorRows(t *testing.T) {
+	db := mustOpenMemory(t)
+	for _, q := range []string{
+		`INSERT INTO attractiveness_agents (attractiveness_formula) VALUES ('1')`,
+		`INSERT INTO interaction_agents (behavior_index) VALUES (0)`,
+		`INSERT INTO memory_influence (memory_type, element_index) VALUES ('last_perception', 0)`,
+	} {
+		if _, err := db.Conn.Exec(q); err != nil {
+			t.Errorf("%s: %v", q, err)
+		}
+	}
+	if _, err := db.Conn.Exec(`INSERT INTO stages (name) VALUES ('s')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Conn.Exec(`INSERT INTO stage_tendencies (stage_id, turn_index) VALUES (1, 8)`); err == nil {
+		t.Error("turn_index 8 should violate the CHECK")
+	}
+}
