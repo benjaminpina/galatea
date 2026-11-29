@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 12, 13 y 14 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
 El ítem 15 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5 y 6 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6 y 7 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -25,7 +25,7 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 4 | ~~Clasificación constante/dinámica en atractividad de agentes y fuentes~~ **HECHO** | Alta |
 | 5 | ~~Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes~~ **HECHO** | Media |
 | 6 | ~~Clave de fórmulas morfológicas por prototipo con ID aproximado~~ **HECHO** | Media |
-| 7 | Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos | Media |
+| 7 | ~~Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos~~ **HECHO** | Media |
 | 8 | Reservas iniciales de los agentes | Media |
 | 9 | Auditoría del editor Flutter frente al engine | Media |
 | 10 | Repaso sistemático legacy contra engine | Media |
@@ -355,7 +355,23 @@ real. Una fórmula morfológica por prototipo puede aplicarse al prototipo equiv
 
 ---
 
-## Ítem 7. Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos
+## Ítem 7. Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos (HECHO)
+
+**Estado:** hecho.
+- Máximo por sexo: claves `reproduction.max_gametes.M` (de `max_sperm_packs_formula`) y `.F` (de
+  `max_eggs_formula`), `systems.MaxGametesKeyM/F`. Test `kernel/gamete_max_test.go`.
+- `SpermConsumption` recibe `*AgentRef`, limita la reserva de la hembra a `MaxReserves` (el exceso se
+  pierde, como `SumaMax`) y usa `Round(x*tasa)` con redondeo bancario como el legacy. Se conserva un
+  piso de 1 unidad solo cuando el redondeo da 0 y queda remanente (`spermStep`); sin él, los paquetes
+  con residuo pequeño nunca se agotarían y ocuparían una ranura de `MaxStoredPacks`. Es una
+  desviación decidida por el usuario (opción B). Tests en `systems/sperm_consumption_test.go`.
+- Dotación FIFO: no se implementó la cola de tandas. Con costo de gameto constante es equivalente;
+  con costo dinámico el huevo o paquete recibe la dotación de la última tanda. Queda documentado en
+  `Gametogenesis`. No se midió la magnitud de la diferencia.
+- Hallazgos corregidos de paso: `swapAgents` no intercambiaba `GameteReserve`, y `AddAgent` no
+  reiniciaba el estado de un hueco reutilizado. Ahora `resetAgentSlot` lo deja como uno nuevo.
+  Tests en `world/gamete_swap_test.go`.
+- No se probó con un proyecto real ni se midió el efecto estadístico del redondeo.
 
 **Prioridad:** media. **Depende de:** nada.
 

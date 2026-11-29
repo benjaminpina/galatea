@@ -915,7 +915,7 @@ func TestSpermConsumption(t *testing.T) {
 		SpermDegradation: 0.5,
 	}
 
-	SpermConsumption(w, female, reproCfg)
+	SpermConsumption(w, female, reproCfg, nil)
 
 	// The exhausted pack (paternity 0, no reserves) must be removed.
 	if w.Agents.SpermPackCount(female) != 1 {

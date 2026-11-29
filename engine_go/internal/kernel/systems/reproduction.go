@@ -1,6 +1,8 @@
 package systems
 
 import (
+	"math"
+
 	"galatea/engine/internal/kernel/world"
 )
 
@@ -66,6 +68,18 @@ func Gametogenesis(w *world.World, idx int, cfg ReproductionConfig) {
 	// that reserve is exactly what later flows into the egg or sperm pack. Since
 	// every gamete in a batch shares the same cost, we store one endowment
 	// vector for the gonad; it reflects the batch just produced.
+	//
+	// Known approximation (item 7.3): the legacy keeps one endowment per
+	// gamete and always uses the oldest one (Gonada.Elementos[1], FIFO). Here
+	// the whole gonad uses the LAST batch's endowment. With constant gamete
+	// costs both are identical. With a cost formula that changes between
+	// batches (dynamic), the egg or pack gets the latest cost instead of the
+	// oldest gamete's, so the energy paid at gametogenesis and the energy
+	// delivered differ by (cost drift between batches) × (gametes carried
+	// over). A per-agent queue of (endowment, count) batches would remove the
+	// difference; it was not implemented because it touches every gamete
+	// consumer (pack transfer, fertilization, oviposition, agent swap) for a
+	// case that needs dynamic gamete costs.
 	gameteBase := idx * numNut
 	for n := 0; n < numNut; n++ {
 		a.Reserves[reserveBase+n] -= cfg.GameteCosts[n] * produced
@@ -377,7 +391,7 @@ func Oviposit(w *world.World, femaleIdx int, cfg ReproductionConfig, genCfg Gene
 // (ConsumptionRate) of each pack's nutrient reserves into the female's own
 // reserves, degrades each pack's paternity weight by SpermDegradation, and
 // removes packs that are exhausted (no paternity and no reserves left).
-func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig) {
+func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig, ref *AgentRef) {
 	a := w.Agents
 	wcfg := w.Config
 	if a.Sex[femaleIdx] != world.SexFemale {
@@ -391,35 +405,37 @@ func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig) {
 	numNut := wcfg.NumNutrients
 	femResBase := femaleIdx * numNut
 
+	var maxRes []int32
+	if ref != nil {
+		maxRes = ref.MaxReserves
+	}
+
 	// Iterate in reverse so swap-and-pop removals are safe.
 	for p := len(packs) - 1; p >= 0; p-- {
 		pack := &packs[p]
 
-		// Metabolize a fraction of the pack's reserves into the female.
+		// Metabolize a fraction of the pack's reserves into the female. As in
+		// the legacy (Round(x*rate), SumaMax with the reserve maximum), the
+		// amount is rounded and the female's gain is capped at her maximum
+		// reserve; the excess taken from the pack is lost.
 		if cfg.ConsumptionRate > 0 {
 			for n := 0; n < numNut && n < len(pack.Reserves); n++ {
-				take := int32(float64(pack.Reserves[n]) * cfg.ConsumptionRate)
-				if take <= 0 && pack.Reserves[n] > 0 {
-					take = 1 // Ensure progress so packs eventually deplete.
-				}
-				if take > pack.Reserves[n] {
-					take = pack.Reserves[n]
-				}
+				take := spermStep(pack.Reserves[n], cfg.ConsumptionRate)
 				pack.Reserves[n] -= take
-				a.Reserves[femResBase+n] += take
+				v := a.Reserves[femResBase+n] + take
+				if n < len(maxRes) && v > maxRes[n] {
+					v = maxRes[n]
+					if v < a.Reserves[femResBase+n] {
+						v = a.Reserves[femResBase+n] // never reduce an existing reserve
+					}
+				}
+				a.Reserves[femResBase+n] = v
 			}
 		}
 
 		// Degrade paternity weight.
 		if cfg.SpermDegradation > 0 && pack.Paternity > 0 {
-			deg := int32(float64(pack.Paternity) * cfg.SpermDegradation)
-			if deg <= 0 {
-				deg = 1 // Ensure eventual degradation.
-			}
-			pack.Paternity -= deg
-			if pack.Paternity < 0 {
-				pack.Paternity = 0
-			}
+			pack.Paternity -= spermStep(pack.Paternity, cfg.SpermDegradation)
 		}
 
 		// Remove packs that are fully exhausted.
@@ -427,6 +443,27 @@ func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig) {
 			a.RemoveSpermPack(femaleIdx, p)
 		}
 	}
+}
+
+// spermStep returns how much of value x a pack loses in one tick at the given
+// rate: Round(x*rate) as in the legacy (banker's rounding, like Pascal). The
+// legacy has no floor, so a pack whose remainder satisfies x*rate < 0.5 would
+// stay forever and hold a storage slot. When rounding gives 0 but something is
+// left, 1 unit is taken instead (documented deviation: it only affects the
+// tail of the decay and lets packs deplete in finite time). The result never
+// exceeds x.
+func spermStep(x int32, rate float64) int32 {
+	if x <= 0 {
+		return 0
+	}
+	step := int32(math.RoundToEven(float64(x) * rate))
+	if step < 1 {
+		step = 1
+	}
+	if step > x {
+		step = x
+	}
+	return step
 }
 
 // packReservesEmpty reports whether a sperm pack has no remaining reserves.

@@ -11,22 +11,66 @@ func (w *World) AddAgent() int {
 	idx := a.Count
 	a.Count++
 
-	// Initialize defaults for the new slot.
-	a.InteractantIdx[idx] = -1
-	a.StageID[idx] = -1
-	a.PrototypeID[idx] = -1
-	a.State[idx] = StateUndecided
-	a.Situation[idx] = SituationImmature
+	w.resetAgentSlot(idx)
+
+	return idx
+}
+
+// resetAgentSlot restores every per-agent field at idx to the state of a
+// freshly allocated slot (the same defaults NewAgentArrays and growAgents use).
+// RemoveAgent leaves the removed agent's data in the slot past Count, so
+// without this a new agent reusing it would inherit that data (memory, time
+// counters, gonad, decision vectors, ...).
+func (w *World) resetAgentSlot(idx int) {
+	a := w.Agents
+	cfg := w.Config
+	clearI32 := func(s []int32, stride int, v int32) {
+		for k := idx * stride; k < (idx+1)*stride; k++ {
+			s[k] = v
+		}
+	}
+	a.PosX[idx], a.PosY[idx] = 0, 0
 	a.Direction[idx] = 1
 	a.Speed[idx] = 1
-	a.MorphologyFixed[idx] = false
+	a.Sex[idx] = 0
+	a.StageID[idx] = -1
+	a.PrototypeID[idx] = -1
+	a.Age[idx] = 0
+	a.State[idx] = StateUndecided
+	a.Situation[idx] = SituationImmature
+	a.Decision[idx] = 0
+	a.InteractantIdx[idx] = -1
+	clearI32(a.Reserves, cfg.NumNutrients, 0)
+	locusStride := cfg.NumLoci * 2
+	for k := idx * locusStride; k < (idx+1)*locusStride; k++ {
+		a.GenotypeCont[k] = 0
+		a.GenotypeDisc[k] = 0
+		a.DominanceCont[k] = 0
+		a.DominanceDisc[k] = 0
+	}
+	memSlots := cfg.NumSubstrates + cfg.NumResourceTypes + cfg.NumPrototypes
+	clearI32(a.MemoryLastPerceived, memSlots, -1)
+	clearI32(a.MemoryNumPerceived, memSlots, 0)
+	clearI32(a.MemoryLastInteracted, memSlots, -1)
+	clearI32(a.MemoryNumInteracted, memSlots, 0)
+	clearI32(a.MemoryLastBehavior, cfg.NumBehaviors, -1)
+	clearI32(a.MemoryNumBehavior, cfg.NumBehaviors, 0)
+	a.LastOpponentAction[idx] = 0
+	clearI32(a.Tendencies, 8, 0)
+	clearI32(a.VDecision, cfg.NumBehaviors, 0)
+	a.GametesCount[idx] = 0
+	a.CarriedEggs[idx] = 0
+	clearI32(a.GameteReserve, cfg.NumNutrients, 0)
 	a.SpermPacks[idx] = nil     // Clear any packs left by a previous occupant.
 	a.FertilizedEggs[idx] = nil // Clear any retained eggs from a previous occupant.
 	a.OvipositCarrierIsAgent[idx] = false
-	a.CarriedEggs[idx] = 0
 	a.LastCopulation[idx] = -1
-
-	return idx
+	a.TimeInStage[idx], a.TimeOnSubstrate[idx], a.TimeInInteraction[idx] = 0, 0, 0
+	for k := idx * cfg.NumCharacters; k < (idx+1)*cfg.NumCharacters; k++ {
+		a.MorphologyCont[k] = 0
+		a.MorphologyDisc[k] = 0
+	}
+	a.MorphologyFixed[idx] = false
 }
 
 // RemoveAgent removes the agent at the given index using swap-and-pop.
@@ -84,6 +128,10 @@ func (w *World) swapAgents(i, j int) {
 
 	// Reserves: numNutrients elements per agent.
 	swapSlice(a.Reserves, i*numNutrients, j*numNutrients, numNutrients)
+	// Gamete endowment: numNutrients elements per agent. It must travel with
+	// GametesCount, or the agent moved into a vacated slot would reproduce with
+	// another agent's gamete reserves.
+	swapSlice(a.GameteReserve, i*numNutrients, j*numNutrients, numNutrients)
 
 	// Genotype: numLoci*2 elements per agent.
 	locusStride := numLoci * 2

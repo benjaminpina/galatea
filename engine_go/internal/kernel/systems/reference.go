@@ -5,6 +5,12 @@ import (
 	"galatea/engine/internal/kernel/world"
 )
 
+// Registry keys of the per-sex gamete maximum.
+const (
+	MaxGametesKeyM = "reproduction.max_gametes.M" // max_sperm_packs_formula
+	MaxGametesKeyF = "reproduction.max_gametes.F" // max_eggs_formula
+)
+
 // AgentRef holds dynamically-evaluated reference values for a single agent.
 // These are recalculated every tick (or as needed) using the formula engine,
 // mirroring the legacy TMediador.ProveeValoresReferencia behavior.
@@ -90,7 +96,7 @@ func newRefKeys(cfg world.Config) *refKeys {
 	for s := 0; s < cfg.NumSubstrates; s++ {
 		k.velocity = append(k.velocity, "substrate_velocity."+itoa(s))
 	}
-	k.all = append(k.all, "reproduction.max_gametes")
+	k.all = append(k.all, MaxGametesKeyM, MaxGametesKeyF)
 	for _, pk := range k.proto {
 		k.all = append(k.all, pk[:]...)
 	}
@@ -142,7 +148,7 @@ func NewAgentRef(numNutrients, numBehaviors int) *AgentRef {
 //     ".sex_ratio_males", ".sex_ratio_females"
 //   - "behavior_cost.<behaviorIdx>.<nutrientIdx>"
 //   - "gamete_cost.<M|F>.<nutrientIdx>"
-//   - "reproduction.max_gametes"
+//   - "reproduction.max_gametes.M" / ".F" (per sex)
 //   - "substrate_velocity.<substrateIdx>" (0-based index)
 func EvalRefValues(
 	w *world.World,
@@ -212,7 +218,14 @@ func EvalRefValues(
 	for n := 0; n < cfg.NumNutrients; n++ {
 		ref.GameteCosts[n] = evalIntFormula(reg, eval, sexKeys[n], 5)
 	}
-	ref.MaxGametes = evalIntFormula(reg, eval, "reproduction.max_gametes", 10)
+	// Males cap gametes (sperm packs) with max_sperm_packs_formula, females
+	// (eggs) with max_eggs_formula (legacy ProveeValoresReferencia:
+	// MaximoPaquetes vs MaximoHuevos).
+	maxKey := MaxGametesKeyM
+	if a.Sex[idx] == world.SexFemale {
+		maxKey = MaxGametesKeyF
+	}
+	ref.MaxGametes = evalIntFormula(reg, eval, maxKey, 10)
 
 	// Behavior costs per behavior × nutrient.
 	for b := 0; b < cfg.NumBehaviors; b++ {

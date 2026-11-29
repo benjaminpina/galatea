@@ -375,10 +375,13 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		&reproRow.consumption, &reproRow.eggsPerCycle, &reproRow.eggFrac,
 		&reproRow.packFrac, &reproRow.spermDeg)
 	if err == nil {
-		// max_gametes is also compiled into the registry because it is
-		// re-evaluated per-agent (agents may have formulas referencing their
-		// own state). The rest are global scalars used directly in reproCfg.
-		registry.Compile("reproduction.max_gametes", reproRow.maxEggs)
+		// The gamete maximum is compiled into the registry, one key per sex,
+		// because it is re-evaluated per-agent (agents may have formulas
+		// referencing their own state): males use max_sperm_packs_formula and
+		// females max_eggs_formula. The rest are global scalars used directly
+		// in reproCfg.
+		registry.Compile(systems.MaxGametesKeyF, reproRow.maxEggs)
+		registry.Compile(systems.MaxGametesKeyM, reproRow.maxSperm)
 
 		reproVals.maxGametes = evalConstFormula(eval, reproRow.maxEggs, reproVals.maxGametes)
 		reproVals.maxSperm = evalConstFormula(eval, reproRow.maxSperm, reproVals.maxSperm)
@@ -394,7 +397,8 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 	} else if errors.Is(err, sql.ErrNoRows) {
 		// No reproduction row: still register a default max_gametes so the
 		// per-agent lookup has something.
-		registry.Compile("reproduction.max_gametes", "10")
+		registry.Compile(systems.MaxGametesKeyF, "10")
+		registry.Compile(systems.MaxGametesKeyM, "10")
 	} else {
 		return nil, fmt.Errorf("engine build: load reproduction: %w", err)
 	}
@@ -706,7 +710,8 @@ func (e *Engine) Tick() {
 	// 10. Sperm consumption for females.
 	for i := 0; i < a.Count; i++ {
 		if a.Sex[i] == world.SexFemale && a.StageID[i] == -1 {
-			systems.SpermConsumption(w, i, e.ReproCfg)
+			systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
+			systems.SpermConsumption(w, i, e.ReproCfg, e.agentRef)
 		}
 	}
 
