@@ -84,6 +84,12 @@ List<VariableCategory> buildFormulaVariables({
       ...characters.map(
         (c) => FormulaVariable(c.name, 'Morphological value: ${c.name}'),
       ),
+      ...characters.map(
+        (c) => FormulaVariable(
+          '${c.name}Disc',
+          'Morphological value of ${c.name}, as an integer',
+        ),
+      ),
       if (characters.isEmpty)
         const FormulaVariable('—', 'No morphological characters defined yet'),
     ]),
@@ -98,59 +104,45 @@ List<VariableCategory> buildFormulaVariables({
     ]),
 
     // --- Memory ---
+    // Same names as the engine (formulas/env_builder.go, memNames): for each
+    // substrate, nutrient source and agent kind (stage or prototype) there are
+    // Last/Num counters for perception (Per) and interaction (Int).
     VariableCategory('Memory', 'psychology', [
-      // Substrate memory
-      ...substrates.map(
-        (s) => FormulaVariable(
-          'MemoryLastPer${s.name}',
-          'Last tick perceived ${s.name}',
-        ),
+      ...[
+        for (final s in substrates) s.name,
+        for (final n in nutrients) 'Source${n.name}',
+        for (final s in stages) s.name,
+        for (final p in males) p.name,
+        for (final p in females) p.name,
+      ].expand(
+        (e) => [
+          FormulaVariable('MemoryLastPer$e', 'Last tick perceived $e'),
+          FormulaVariable('MemoryNumPer$e', 'Times perceived $e'),
+          FormulaVariable('MemoryLastInt$e', 'Last tick interacted with $e'),
+          FormulaVariable('MemoryNumInt$e', 'Times interacted with $e'),
+        ],
       ),
-      ...substrates.map(
-        (s) => FormulaVariable(
-          'MemoryNumPer${s.name}',
-          'Times perceived ${s.name}',
-        ),
+      // Behavior memory, one pair per behavior (world.BuildBehaviorNames).
+      ...[
+        'Move',
+        'Rest',
+        for (final n in nutrients) 'Feed_${n.name}',
+        'Fight_Attack',
+        'Fight_Defend',
+        'Fight_Retreat',
+        'Court_Display',
+        'Court_Accept',
+        'Court_Reject',
+        'Oviposit',
+        'Egg_Survive',
+        'Egg_Die',
+      ].expand(
+        (b) => [
+          FormulaVariable('MemoryLast$b', 'Last tick of behavior $b'),
+          FormulaVariable('MemoryNum$b', 'Times of behavior $b'),
+        ],
       ),
-      // Source memory
-      ...nutrients.map(
-        (n) => FormulaVariable(
-          'MemoryLastPerSource${n.name}',
-          'Last tick perceived ${n.name} source',
-        ),
-      ),
-      ...nutrients.map(
-        (n) => FormulaVariable(
-          'MemoryNumPerSource${n.name}',
-          'Times perceived ${n.name} source',
-        ),
-      ),
-      // Agent memory (stages + prototypes)
-      ...stages.map(
-        (s) => FormulaVariable(
-          'MemoryLastPer${s.name}',
-          'Last tick perceived ${s.name}',
-        ),
-      ),
-      ...males.map(
-        (p) => FormulaVariable(
-          'MemoryLastPer${p.name}',
-          'Last tick perceived ${p.name}',
-        ),
-      ),
-      ...females.map(
-        (p) => FormulaVariable(
-          'MemoryLastPer${p.name}',
-          'Last tick perceived ${p.name}',
-        ),
-      ),
-      // Behavior memory
-      const FormulaVariable('MemoryLastMove', 'Last tick moved'),
-      const FormulaVariable('MemoryLastRest', 'Last tick rested'),
-      const FormulaVariable('MemoryNumMove', 'Times moved'),
-      const FormulaVariable('MemoryNumRest', 'Times rested'),
     ]),
-
     // --- Contender ---
     VariableCategory('Contender', 'groups', [
       const FormulaVariable('ContenderAge', 'Opponent age'),
@@ -160,6 +152,12 @@ List<VariableCategory> buildFormulaVariables({
         (c) => FormulaVariable(
           'Contender_${c.name}',
           'Opponent morphology: ${c.name}',
+        ),
+      ),
+      ...characters.map(
+        (c) => FormulaVariable(
+          'Contender_${c.name}Disc',
+          'Opponent morphology of ${c.name}, as an integer',
         ),
       ),
       ...loci

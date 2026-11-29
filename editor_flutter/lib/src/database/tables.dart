@@ -10,9 +10,9 @@ class ProjectInfo extends Table {
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get createdAt =>
-      text().withDefault(Constant(DateTime.now().toIso8601String()))();
+      text().withDefault(const CustomExpression("datetime('now')"))();
   TextColumn get updatedAt =>
-      text().withDefault(Constant(DateTime.now().toIso8601String()))();
+      text().withDefault(const CustomExpression("datetime('now')"))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -40,9 +40,11 @@ class Substrates extends Table {
 class SubstrateCompositions extends Table {
   IntColumn get id => integer().autoIncrement()();
   @ReferenceName('mixedSubstrateCompositions')
-  IntColumn get mixedSubstrateId => integer().references(Substrates, #id)();
+  IntColumn get mixedSubstrateId =>
+      integer().references(Substrates, #id, onDelete: KeyAction.cascade)();
   @ReferenceName('simpleSubstrateCompositions')
-  IntColumn get simpleSubstrateId => integer().references(Substrates, #id)();
+  IntColumn get simpleSubstrateId =>
+      integer().references(Substrates, #id, onDelete: KeyAction.cascade)();
   IntColumn get percentage => integer()
       .withDefault(const Constant(0))
       .check(percentage.isBetweenValues(0, 100))();
@@ -117,15 +119,16 @@ class Environments extends Table {
   IntColumn get height => integer().check(height.isBiggerThanValue(0))();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get createdAt =>
-      text().withDefault(Constant(DateTime.now().toIso8601String()))();
+      text().withDefault(const CustomExpression("datetime('now')"))();
   TextColumn get updatedAt =>
-      text().withDefault(Constant(DateTime.now().toIso8601String()))();
+      text().withDefault(const CustomExpression("datetime('now')"))();
 }
 
 /// Substrate map rows.
 class SubstrateMapRows extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get environmentId => integer().references(Environments, #id)();
+  IntColumn get environmentId =>
+      integer().references(Environments, #id, onDelete: KeyAction.cascade)();
   IntColumn get yCoord => integer()();
   TextColumn get mapData => text()();
 
@@ -139,8 +142,10 @@ class SubstrateMapRows extends Table {
 /// Each source provides exactly one nutrient.
 class EnvironmentSources extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get environmentId => integer().references(Environments, #id)();
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
+  IntColumn get environmentId =>
+      integer().references(Environments, #id, onDelete: KeyAction.cascade)();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
   IntColumn get posX => integer()();
   IntColumn get posY => integer()();
@@ -153,7 +158,8 @@ class EnvironmentSources extends Table {
 /// Oviposition site instances placed in an environment.
 class EnvironmentOvipositionSites extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get environmentId => integer().references(Environments, #id)();
+  IntColumn get environmentId =>
+      integer().references(Environments, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
   IntColumn get posX => integer()();
   IntColumn get posY => integer()();
@@ -164,12 +170,16 @@ class EnvironmentOvipositionSites extends Table {
 /// Initial agent population in an environment.
 class EnvironmentAgents extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get environmentId => integer().references(Environments, #id)();
+  IntColumn get environmentId =>
+      integer().references(Environments, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
   IntColumn get posX => integer()();
   IntColumn get posY => integer()();
   IntColumn get stageId => integer().nullable().references(Stages, #id)();
-  IntColumn get prototypeId => integer().references(Prototypes, #id)();
+  // NULL = no prototype: the agent is an immature one defined by stageId (the
+  // engine reads it that way). With a prototype, the agent starts as an adult.
+  IntColumn get prototypeId =>
+      integer().nullable().references(Prototypes, #id)();
   TextColumn get sex => text().check(sex.isIn(['M', 'F', 'U']))();
   IntColumn get age => integer().withDefault(const Constant(0))();
   IntColumn get orientation =>
@@ -190,7 +200,11 @@ class EnvironmentAgents extends Table {
 /// Stores initial memory values (e.g., last perception tick, interaction count).
 class EnvironmentAgentMemory extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get agentId => integer().references(EnvironmentAgents, #id)();
+  IntColumn get agentId => integer().references(
+    EnvironmentAgents,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get memoryKey => text()(); // e.g. 'lastPerGrass', 'numMove'
   RealColumn get value => real().withDefault(const Constant(0.0))();
 
@@ -204,8 +218,13 @@ class EnvironmentAgentMemory extends Table {
 /// Allows overriding the global metabolism defaults for specific placed agents.
 class EnvironmentAgentReserves extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get agentId => integer().references(EnvironmentAgents, #id)();
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
+  IntColumn get agentId => integer().references(
+    EnvironmentAgents,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
   RealColumn get initialLevel => real().withDefault(const Constant(50.0))();
 
   @override
@@ -217,7 +236,11 @@ class EnvironmentAgentReserves extends Table {
 /// Metabolism configuration per nutrient.
 class Metabolism extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get nutrientId => integer().unique().references(Nutrients, #id)();
+  IntColumn get nutrientId => integer().unique().references(
+    Nutrients,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get minFormula => text().withDefault(const Constant('0'))();
   TextColumn get criticalFormula => text().withDefault(const Constant('10'))();
   TextColumn get optimalFormula => text().withDefault(const Constant('50'))();
@@ -261,8 +284,10 @@ class Reproduction extends Table {
 /// Nutrient requirements and metabolic costs per stage.
 class StageNutrientRequirements extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get stageId => integer().references(Stages, #id)();
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
+  IntColumn get stageId =>
+      integer().references(Stages, #id, onDelete: KeyAction.cascade)();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
   TextColumn get requirementFormula =>
       text().withDefault(const Constant('0'))();
   TextColumn get costFormula => text().withDefault(const Constant('0'))();
@@ -279,7 +304,8 @@ class StageNutrientRequirements extends Table {
 ///   4 = 0° (straight ahead), 5 = 45° right, 6 = 90° right, 7 = 135° right.
 class StageTendencies extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get stageId => integer().references(Stages, #id)();
+  IntColumn get stageId =>
+      integer().references(Stages, #id, onDelete: KeyAction.cascade)();
   IntColumn get turnIndex => integer().check(
     turnIndex.isBetweenValues(0, 7),
   )(); // 0..7 (see class doc)
@@ -298,9 +324,13 @@ class StageTendencies extends Table {
 /// Morphological character values (genetic + environmental formula) per character per prototype.
 class PrototypeMorphology extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get prototypeId => integer().references(Prototypes, #id)();
-  IntColumn get characterId =>
-      integer().references(MorphologicalCharacters, #id)();
+  IntColumn get prototypeId =>
+      integer().references(Prototypes, #id, onDelete: KeyAction.cascade)();
+  IntColumn get characterId => integer().references(
+    MorphologicalCharacters,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get geneticFormula => text().withDefault(const Constant('0'))();
   TextColumn get environmentalFormula =>
       text().withDefault(const Constant('0'))();
@@ -317,7 +347,8 @@ class PrototypeMorphology extends Table {
 ///   4 = 0° (straight ahead), 5 = 45° right, 6 = 90° right, 7 = 135° right.
 class PrototypeTendencies extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get prototypeId => integer().references(Prototypes, #id)();
+  IntColumn get prototypeId =>
+      integer().references(Prototypes, #id, onDelete: KeyAction.cascade)();
   IntColumn get turnIndex => integer().check(
     turnIndex.isBetweenValues(0, 7),
   )(); // 0..7 (see class doc)
@@ -332,7 +363,8 @@ class PrototypeTendencies extends Table {
 /// Combat strategy matrix per prototype: action × opponent_action → formula.
 class PrototypeCombat extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get prototypeId => integer().references(Prototypes, #id)();
+  IntColumn get prototypeId =>
+      integer().references(Prototypes, #id, onDelete: KeyAction.cascade)();
   IntColumn get action => integer()();
   IntColumn get opponentAction => integer()();
   TextColumn get formula => text().withDefault(const Constant('1'))();
@@ -346,7 +378,8 @@ class PrototypeCombat extends Table {
 /// Courtship strategy matrix per prototype: action × opponent_action → formula.
 class PrototypeCourtship extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get prototypeId => integer().references(Prototypes, #id)();
+  IntColumn get prototypeId =>
+      integer().references(Prototypes, #id, onDelete: KeyAction.cascade)();
   IntColumn get action => integer()();
   IntColumn get opponentAction => integer()();
   TextColumn get formula => text().withDefault(const Constant('1'))();
@@ -360,7 +393,8 @@ class PrototypeCourtship extends Table {
 /// Criteria for assigning a prototype to an agent upon eclosion.
 class PrototypeAssignmentCriteria extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get prototypeId => integer().references(Prototypes, #id)();
+  IntColumn get prototypeId =>
+      integer().references(Prototypes, #id, onDelete: KeyAction.cascade)();
   IntColumn get priority => integer().withDefault(const Constant(0))();
   TextColumn get formula => text().withDefault(const Constant('0'))();
   TextColumn get operator => text().withDefault(const Constant('>'))();
@@ -381,7 +415,8 @@ class BehaviorCosts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get behavior =>
       text()(); // e.g. 'move_active', 'feed', 'combat_attack'
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
   TextColumn get costFormula => text().withDefault(const Constant('0'))();
 
   @override
@@ -393,14 +428,22 @@ class BehaviorCosts extends Table {
 /// Feeding gains per nutrient source.
 class FeedingGains extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get nutrientId => integer().unique().references(Nutrients, #id)();
+  IntColumn get nutrientId => integer().unique().references(
+    Nutrients,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get gainFormula => text().withDefault(const Constant('10'))();
 }
 
 /// Velocity formula per substrate type.
 class SubstrateVelocities extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get substrateId => integer().unique().references(Substrates, #id)();
+  IntColumn get substrateId => integer().unique().references(
+    Substrates,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get velocityFormula => text().withDefault(const Constant('1'))();
 }
 
@@ -408,7 +451,8 @@ class SubstrateVelocities extends Table {
 class GameteCosts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get sex => text().check(sex.isIn(['M', 'F']))(); // 'M' or 'F'
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
   TextColumn get costFormula => text().withDefault(const Constant('5'))();
 
   @override
@@ -424,11 +468,18 @@ class GameteCosts extends Table {
 /// Substrate perception/decision matrix: how a perceiver reacts to a substrate.
 class InteractionSubstrates extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get substrateId => integer().references(Substrates, #id)();
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get substrateId =>
+      integer().references(Substrates, #id, onDelete: KeyAction.cascade)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get behaviorIndex => integer()();
   TextColumn get formula => text().withDefault(const Constant('0'))();
 }
@@ -436,11 +487,18 @@ class InteractionSubstrates extends Table {
 /// Substrate attractiveness.
 class AttractivenessSubstrates extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get substrateId => integer().references(Substrates, #id)();
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get substrateId =>
+      integer().references(Substrates, #id, onDelete: KeyAction.cascade)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get attractivenessFormula =>
       text().withDefault(const Constant('0'))();
   TextColumn get radiusFormula => text().withDefault(const Constant('5'))();
@@ -449,11 +507,18 @@ class AttractivenessSubstrates extends Table {
 /// Nutrient source perception/decision matrix.
 class InteractionSources extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get behaviorIndex => integer()();
   TextColumn get formula => text().withDefault(const Constant('0'))();
 }
@@ -461,11 +526,18 @@ class InteractionSources extends Table {
 /// Nutrient source attractiveness.
 class AttractivenessSources extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get nutrientId => integer().references(Nutrients, #id)();
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get nutrientId =>
+      integer().references(Nutrients, #id, onDelete: KeyAction.cascade)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get attractivenessFormula =>
       text().withDefault(const Constant('0'))();
   TextColumn get radiusFormula => text().withDefault(const Constant('5'))();
@@ -474,16 +546,28 @@ class AttractivenessSources extends Table {
 /// Agent-to-agent perception/decision matrix.
 class InteractionAgents extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get observedStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get observedPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get observedStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get observedPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   @ReferenceName('perceiverStageInteractionAgents')
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   @ReferenceName('perceiverPrototypeInteractionAgents')
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get behaviorIndex => integer()();
   TextColumn get formula => text().withDefault(const Constant('0'))();
 }
@@ -491,16 +575,28 @@ class InteractionAgents extends Table {
 /// Agent-to-agent attractiveness.
 class AttractivenessAgents extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get observedStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get observedPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get observedStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get observedPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   @ReferenceName('perceiverStageAttractivenessAgents')
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   @ReferenceName('perceiverPrototypeAttractivenessAgents')
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get attractivenessFormula =>
       text().withDefault(const Constant('0'))();
   TextColumn get radiusFormula => text().withDefault(const Constant('5'))();
@@ -512,10 +608,16 @@ class MemoryInfluence extends Table {
   TextColumn get memoryType =>
       text()(); // e.g. 'last_perception', 'num_interactions'
   IntColumn get elementIndex => integer()();
-  IntColumn get perceiverStageId =>
-      integer().nullable().references(Stages, #id)();
-  IntColumn get perceiverPrototypeId =>
-      integer().nullable().references(Prototypes, #id)();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get formula => text().withDefault(const Constant('0'))();
 }
 

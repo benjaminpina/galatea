@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 12, 13, 14, 16 y 17 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
 El ítem 15 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7 y 8 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7, 8 y 9 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -27,7 +27,7 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 6 | ~~Clave de fórmulas morfológicas por prototipo con ID aproximado~~ **HECHO** | Media |
 | 7 | ~~Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos~~ **HECHO** | Media |
 | 8 | ~~Reservas iniciales de los agentes~~ **HECHO** | Media |
-| 9 | Auditoría del editor Flutter frente al engine | Media |
+| 9 | ~~Auditoría del editor Flutter frente al engine~~ **HECHO** | Media |
 | 10 | Repaso sistemático legacy contra engine | Media |
 | 11 | Validación estadística legacy contra nuevo | Opcional |
 | 12 | Memoria de percepción de sustratos mixtos | Baja |
@@ -454,7 +454,7 @@ diferencia funcional.
 
 ---
 
-## Ítem 9. Auditoría del editor Flutter frente al engine
+## Ítem 9. Auditoría del editor Flutter frente al engine (HECHO)
 
 **Prioridad:** media. **Depende de:** ítems 4, 7 y 8 (para que el editor refleje las
 semánticas finales del engine).

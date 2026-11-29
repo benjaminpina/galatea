@@ -526,7 +526,7 @@ class _EnvironmentEditorScreenState
         posX: x,
         posY: y,
         sex: sex,
-        prototypeId: _selectedPrototypeId!,
+        prototypeId: Value(_selectedPrototypeId!),
         orientation: Value(randomOrientation),
       ),
     );

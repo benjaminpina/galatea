@@ -50,7 +50,7 @@ class $ProjectInfoTable extends ProjectInfo
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: Constant(DateTime.now().toIso8601String()),
+    defaultValue: const CustomExpression("datetime('now')"),
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -62,7 +62,7 @@ class $ProjectInfoTable extends ProjectInfo
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: Constant(DateTime.now().toIso8601String()),
+    defaultValue: const CustomExpression("datetime('now')"),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1008,7 +1008,7 @@ class $SubstrateCompositionsTable extends SubstrateCompositions
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES substrates (id)',
+      'REFERENCES substrates (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _simpleSubstrateIdMeta = const VerificationMeta(
@@ -1022,7 +1022,7 @@ class $SubstrateCompositionsTable extends SubstrateCompositions
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES substrates (id)',
+      'REFERENCES substrates (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _percentageMeta = const VerificationMeta(
@@ -3185,7 +3185,7 @@ class $StageNutrientRequirementsTable extends StageNutrientRequirements
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nutrientIdMeta = const VerificationMeta(
@@ -3199,7 +3199,7 @@ class $StageNutrientRequirementsTable extends StageNutrientRequirements
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _requirementFormulaMeta =
@@ -3565,7 +3565,7 @@ class $StageTendenciesTable extends StageTendencies
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _turnIndexMeta = const VerificationMeta(
@@ -4512,7 +4512,7 @@ class $PrototypeMorphologyTable extends PrototypeMorphology
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _characterIdMeta = const VerificationMeta(
@@ -4526,7 +4526,7 @@ class $PrototypeMorphologyTable extends PrototypeMorphology
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES morphological_characters (id)',
+      'REFERENCES morphological_characters (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _geneticFormulaMeta = const VerificationMeta(
@@ -4906,7 +4906,7 @@ class $PrototypeTendenciesTable extends PrototypeTendencies
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _turnIndexMeta = const VerificationMeta(
@@ -5218,7 +5218,7 @@ class $PrototypeCombatTable extends PrototypeCombat
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _actionMeta = const VerificationMeta('action');
@@ -5585,7 +5585,7 @@ class $PrototypeCourtshipTable extends PrototypeCourtship
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _actionMeta = const VerificationMeta('action');
@@ -5957,7 +5957,7 @@ class $PrototypeAssignmentCriteriaTable extends PrototypeAssignmentCriteria
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _priorityMeta = const VerificationMeta(
@@ -6409,7 +6409,7 @@ class $EnvironmentsTable extends Environments
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: Constant(DateTime.now().toIso8601String()),
+    defaultValue: const CustomExpression("datetime('now')"),
   );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
@@ -6421,7 +6421,7 @@ class $EnvironmentsTable extends Environments
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: Constant(DateTime.now().toIso8601String()),
+    defaultValue: const CustomExpression("datetime('now')"),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -6811,7 +6811,7 @@ class $SubstrateMapRowsTable extends SubstrateMapRows
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES environments (id)',
+      'REFERENCES environments (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _yCoordMeta = const VerificationMeta('yCoord');
@@ -7121,7 +7121,7 @@ class $EnvironmentSourcesTable extends EnvironmentSources
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES environments (id)',
+      'REFERENCES environments (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nutrientIdMeta = const VerificationMeta(
@@ -7135,7 +7135,7 @@ class $EnvironmentSourcesTable extends EnvironmentSources
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
@@ -7721,7 +7721,7 @@ class $EnvironmentOvipositionSitesTable extends EnvironmentOvipositionSites
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES environments (id)',
+      'REFERENCES environments (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
@@ -8173,7 +8173,7 @@ class $EnvironmentAgentsTable extends EnvironmentAgents
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES environments (id)',
+      'REFERENCES environments (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
@@ -8224,9 +8224,9 @@ class $EnvironmentAgentsTable extends EnvironmentAgents
   late final GeneratedColumn<int> prototypeId = GeneratedColumn<int>(
     'prototype_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES prototypes (id)',
     ),
@@ -8406,8 +8406,6 @@ class $EnvironmentAgentsTable extends EnvironmentAgents
           _prototypeIdMeta,
         ),
       );
-    } else if (isInserting) {
-      context.missing(_prototypeIdMeta);
     }
     if (data.containsKey('sex')) {
       context.handle(
@@ -8507,7 +8505,7 @@ class $EnvironmentAgentsTable extends EnvironmentAgents
       prototypeId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}prototype_id'],
-      )!,
+      ),
       sex: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}sex'],
@@ -8557,7 +8555,7 @@ class EnvironmentAgent extends DataClass
   final int posX;
   final int posY;
   final int? stageId;
-  final int prototypeId;
+  final int? prototypeId;
   final String sex;
   final int age;
   final int orientation;
@@ -8573,7 +8571,7 @@ class EnvironmentAgent extends DataClass
     required this.posX,
     required this.posY,
     this.stageId,
-    required this.prototypeId,
+    this.prototypeId,
     required this.sex,
     required this.age,
     required this.orientation,
@@ -8594,7 +8592,9 @@ class EnvironmentAgent extends DataClass
     if (!nullToAbsent || stageId != null) {
       map['stage_id'] = Variable<int>(stageId);
     }
-    map['prototype_id'] = Variable<int>(prototypeId);
+    if (!nullToAbsent || prototypeId != null) {
+      map['prototype_id'] = Variable<int>(prototypeId);
+    }
     map['sex'] = Variable<String>(sex);
     map['age'] = Variable<int>(age);
     map['orientation'] = Variable<int>(orientation);
@@ -8616,7 +8616,9 @@ class EnvironmentAgent extends DataClass
       stageId: stageId == null && nullToAbsent
           ? const Value.absent()
           : Value(stageId),
-      prototypeId: Value(prototypeId),
+      prototypeId: prototypeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prototypeId),
       sex: Value(sex),
       age: Value(age),
       orientation: Value(orientation),
@@ -8640,7 +8642,7 @@ class EnvironmentAgent extends DataClass
       posX: serializer.fromJson<int>(json['posX']),
       posY: serializer.fromJson<int>(json['posY']),
       stageId: serializer.fromJson<int?>(json['stageId']),
-      prototypeId: serializer.fromJson<int>(json['prototypeId']),
+      prototypeId: serializer.fromJson<int?>(json['prototypeId']),
       sex: serializer.fromJson<String>(json['sex']),
       age: serializer.fromJson<int>(json['age']),
       orientation: serializer.fromJson<int>(json['orientation']),
@@ -8661,7 +8663,7 @@ class EnvironmentAgent extends DataClass
       'posX': serializer.toJson<int>(posX),
       'posY': serializer.toJson<int>(posY),
       'stageId': serializer.toJson<int?>(stageId),
-      'prototypeId': serializer.toJson<int>(prototypeId),
+      'prototypeId': serializer.toJson<int?>(prototypeId),
       'sex': serializer.toJson<String>(sex),
       'age': serializer.toJson<int>(age),
       'orientation': serializer.toJson<int>(orientation),
@@ -8680,7 +8682,7 @@ class EnvironmentAgent extends DataClass
     int? posX,
     int? posY,
     Value<int?> stageId = const Value.absent(),
-    int? prototypeId,
+    Value<int?> prototypeId = const Value.absent(),
     String? sex,
     int? age,
     int? orientation,
@@ -8696,7 +8698,7 @@ class EnvironmentAgent extends DataClass
     posX: posX ?? this.posX,
     posY: posY ?? this.posY,
     stageId: stageId.present ? stageId.value : this.stageId,
-    prototypeId: prototypeId ?? this.prototypeId,
+    prototypeId: prototypeId.present ? prototypeId.value : this.prototypeId,
     sex: sex ?? this.sex,
     age: age ?? this.age,
     orientation: orientation ?? this.orientation,
@@ -8806,7 +8808,7 @@ class EnvironmentAgentsCompanion extends UpdateCompanion<EnvironmentAgent> {
   final Value<int> posX;
   final Value<int> posY;
   final Value<int?> stageId;
-  final Value<int> prototypeId;
+  final Value<int?> prototypeId;
   final Value<String> sex;
   final Value<int> age;
   final Value<int> orientation;
@@ -8839,7 +8841,7 @@ class EnvironmentAgentsCompanion extends UpdateCompanion<EnvironmentAgent> {
     required int posX,
     required int posY,
     this.stageId = const Value.absent(),
-    required int prototypeId,
+    this.prototypeId = const Value.absent(),
     required String sex,
     this.age = const Value.absent(),
     this.orientation = const Value.absent(),
@@ -8852,7 +8854,6 @@ class EnvironmentAgentsCompanion extends UpdateCompanion<EnvironmentAgent> {
        name = Value(name),
        posX = Value(posX),
        posY = Value(posY),
-       prototypeId = Value(prototypeId),
        sex = Value(sex);
   static Insertable<EnvironmentAgent> custom({
     Expression<int>? id,
@@ -8897,7 +8898,7 @@ class EnvironmentAgentsCompanion extends UpdateCompanion<EnvironmentAgent> {
     Value<int>? posX,
     Value<int>? posY,
     Value<int?>? stageId,
-    Value<int>? prototypeId,
+    Value<int?>? prototypeId,
     Value<String>? sex,
     Value<int>? age,
     Value<int>? orientation,
@@ -9030,7 +9031,7 @@ class $EnvironmentAgentReservesTable extends EnvironmentAgentReserves
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES environment_agents (id)',
+      'REFERENCES environment_agents (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _nutrientIdMeta = const VerificationMeta(
@@ -9044,7 +9045,7 @@ class $EnvironmentAgentReservesTable extends EnvironmentAgentReserves
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _initialLevelMeta = const VerificationMeta(
@@ -9352,7 +9353,7 @@ class $EnvironmentAgentMemoryTable extends EnvironmentAgentMemory
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES environment_agents (id)',
+      'REFERENCES environment_agents (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _memoryKeyMeta = const VerificationMeta(
@@ -9662,7 +9663,7 @@ class $MetabolismTable extends Metabolism
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'UNIQUE REFERENCES nutrients (id)',
+      'UNIQUE REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _minFormulaMeta = const VerificationMeta(
@@ -10141,7 +10142,7 @@ class $BehaviorCostsTable extends BehaviorCosts
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _costFormulaMeta = const VerificationMeta(
@@ -10442,7 +10443,7 @@ class $FeedingGainsTable extends FeedingGains
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'UNIQUE REFERENCES nutrients (id)',
+      'UNIQUE REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _gainFormulaMeta = const VerificationMeta(
@@ -10701,7 +10702,7 @@ class $SubstrateVelocitiesTable extends SubstrateVelocities
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'UNIQUE REFERENCES substrates (id)',
+      'UNIQUE REFERENCES substrates (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _velocityFormulaMeta = const VerificationMeta(
@@ -11769,7 +11770,7 @@ class $GameteCostsTable extends GameteCosts
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _costFormulaMeta = const VerificationMeta(
@@ -12070,7 +12071,7 @@ class $InteractionSubstratesTable extends InteractionSubstrates
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES substrates (id)',
+      'REFERENCES substrates (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
@@ -12084,7 +12085,7 @@ class $InteractionSubstratesTable extends InteractionSubstrates
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -12097,7 +12098,7 @@ class $InteractionSubstratesTable extends InteractionSubstrates
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _behaviorIndexMeta = const VerificationMeta(
@@ -12513,7 +12514,7 @@ class $AttractivenessSubstratesTable extends AttractivenessSubstrates
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES substrates (id)',
+      'REFERENCES substrates (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
@@ -12527,7 +12528,7 @@ class $AttractivenessSubstratesTable extends AttractivenessSubstrates
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -12540,7 +12541,7 @@ class $AttractivenessSubstratesTable extends AttractivenessSubstrates
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _attractivenessFormulaMeta =
@@ -12970,7 +12971,7 @@ class $InteractionSourcesTable extends InteractionSources
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
@@ -12984,7 +12985,7 @@ class $InteractionSourcesTable extends InteractionSources
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -12997,7 +12998,7 @@ class $InteractionSourcesTable extends InteractionSources
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _behaviorIndexMeta = const VerificationMeta(
@@ -13409,7 +13410,7 @@ class $AttractivenessSourcesTable extends AttractivenessSources
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES nutrients (id)',
+      'REFERENCES nutrients (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
@@ -13423,7 +13424,7 @@ class $AttractivenessSourcesTable extends AttractivenessSources
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -13436,7 +13437,7 @@ class $AttractivenessSourcesTable extends AttractivenessSources
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _attractivenessFormulaMeta =
@@ -13858,7 +13859,7 @@ class $InteractionAgentsTable extends InteractionAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _observedPrototypeIdMeta =
@@ -13871,7 +13872,7 @@ class $InteractionAgentsTable extends InteractionAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
@@ -13885,7 +13886,7 @@ class $InteractionAgentsTable extends InteractionAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -13898,7 +13899,7 @@ class $InteractionAgentsTable extends InteractionAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _behaviorIndexMeta = const VerificationMeta(
@@ -14364,7 +14365,7 @@ class $AttractivenessAgentsTable extends AttractivenessAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _observedPrototypeIdMeta =
@@ -14377,7 +14378,7 @@ class $AttractivenessAgentsTable extends AttractivenessAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
@@ -14391,7 +14392,7 @@ class $AttractivenessAgentsTable extends AttractivenessAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -14404,7 +14405,7 @@ class $AttractivenessAgentsTable extends AttractivenessAgents
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _attractivenessFormulaMeta =
@@ -14903,7 +14904,7 @@ class $MemoryInfluenceTable extends MemoryInfluence
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES stages (id)',
+      'REFERENCES stages (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _perceiverPrototypeIdMeta =
@@ -14916,7 +14917,7 @@ class $MemoryInfluenceTable extends MemoryInfluence
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES prototypes (id)',
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _formulaMeta = const VerificationMeta(
@@ -16059,6 +16060,351 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ovipositionSiteConfig,
     customFunctions,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'substrates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('substrate_compositions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'substrates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('substrate_compositions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('stage_nutrient_requirements', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('stage_nutrient_requirements', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('stage_tendencies', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('prototype_morphology', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'morphological_characters',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('prototype_morphology', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('prototype_tendencies', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('prototype_combat', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('prototype_courtship', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('prototype_assignment_criteria', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'environments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('substrate_map_rows', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'environments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('environment_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('environment_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'environments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('environment_oviposition_sites', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'environments',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('environment_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'environment_agents',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('environment_agent_reserves', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('environment_agent_reserves', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'environment_agents',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('environment_agent_memory', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('metabolism', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('behavior_costs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('feeding_gains', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'substrates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('substrate_velocities', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('gamete_costs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'substrates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_substrates', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_substrates', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_substrates', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'substrates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('attractiveness_substrates', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('attractiveness_substrates', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('attractiveness_substrates', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'nutrients',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('interaction_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('attractiveness_agents', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('memory_influence', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('memory_influence', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$ProjectInfoTableCreateCompanionBuilder =
@@ -26890,7 +27236,7 @@ typedef $$EnvironmentAgentsTableCreateCompanionBuilder =
       required int posX,
       required int posY,
       Value<int?> stageId,
-      required int prototypeId,
+      Value<int?> prototypeId,
       required String sex,
       Value<int> age,
       Value<int> orientation,
@@ -26908,7 +27254,7 @@ typedef $$EnvironmentAgentsTableUpdateCompanionBuilder =
       Value<int> posX,
       Value<int> posY,
       Value<int?> stageId,
-      Value<int> prototypeId,
+      Value<int?> prototypeId,
       Value<String> sex,
       Value<int> age,
       Value<int> orientation,
@@ -26970,9 +27316,9 @@ final class $$EnvironmentAgentsTableReferences
   static $PrototypesTable _prototypeIdTable(_$AppDatabase db) => db.prototypes
       .createAlias('environment_agents__prototype_id__prototypes__id');
 
-  $$PrototypesTableProcessedTableManager get prototypeId {
-    final $_column = $_itemColumn<int>('prototype_id')!;
-
+  $$PrototypesTableProcessedTableManager? get prototypeId {
+    final $_column = $_itemColumn<int>('prototype_id');
+    if ($_column == null) return null;
     final manager = $$PrototypesTableTableManager(
       $_db,
       $_db.prototypes,
@@ -27588,7 +27934,7 @@ class $$EnvironmentAgentsTableTableManager
                 Value<int> posX = const Value.absent(),
                 Value<int> posY = const Value.absent(),
                 Value<int?> stageId = const Value.absent(),
-                Value<int> prototypeId = const Value.absent(),
+                Value<int?> prototypeId = const Value.absent(),
                 Value<String> sex = const Value.absent(),
                 Value<int> age = const Value.absent(),
                 Value<int> orientation = const Value.absent(),
@@ -27622,7 +27968,7 @@ class $$EnvironmentAgentsTableTableManager
                 required int posX,
                 required int posY,
                 Value<int?> stageId = const Value.absent(),
-                required int prototypeId,
+                Value<int?> prototypeId = const Value.absent(),
                 required String sex,
                 Value<int> age = const Value.absent(),
                 Value<int> orientation = const Value.absent(),

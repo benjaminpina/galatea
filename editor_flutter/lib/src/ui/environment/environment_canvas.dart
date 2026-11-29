@@ -164,7 +164,9 @@ class EnvironmentCanvasPainter extends CustomPainter {
 
       // Colors: head = sex color, body = prototype color.
       final isMale = agent.sex == 'M';
-      final headColor = isMale
+      final headColor = agent.sex == 'U'
+          ? const Color(0xFF999999) // grey for immature (no sex yet)
+          : isMale
           ? const Color(0xFF5599EE) // blue for male
           : const Color(0xFFEE6699); // pink for female
       final bodyColor =

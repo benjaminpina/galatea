@@ -566,7 +566,14 @@ class LeftSidebar extends StatelessWidget {
           rows: [
             ('Name', a.name),
             ('Pos', '(${a.posX}, ${a.posY})'),
-            ('Sex', a.sex == 'M' ? 'Male' : 'Female'),
+            (
+              'Sex',
+              switch (a.sex) {
+                'M' => 'Male',
+                'F' => 'Female',
+                _ => '—',
+              },
+            ),
             ('Proto', proto),
             ('Stage', stage),
             ('Age', '${a.age}'),
