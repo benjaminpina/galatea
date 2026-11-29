@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 12 y 13 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+Los ítems 1 a 9, 12, 13 y 14 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
-El ítem 14 cierra con la documentación.
-Los ítems 1, 2, 3, 4 y 6 ya están hechos.
+El ítem 15 cierra con la documentación.
+Los ítems 1, 2, 3, 4, 5 y 6 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -23,7 +23,7 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 2 | ~~Índice de sustrato del mapa desfasado en uno~~ **HECHO** | Alta |
 | 3 | ~~Medir el rendimiento real y revisar costos del campo de sustratos~~ **HECHO** | Alta |
 | 4 | ~~Clasificación constante/dinámica en atractividad de agentes y fuentes~~ **HECHO** | Alta |
-| 5 | Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes | Media |
+| 5 | ~~Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes~~ **HECHO** | Media |
 | 6 | ~~Clave de fórmulas morfológicas por prototipo con ID aproximado~~ **HECHO** | Media |
 | 7 | Fidelidad de gametos: máximo por sexo y consumo de paquetes espermáticos | Media |
 | 8 | Reservas iniciales de los agentes | Media |
@@ -32,7 +32,8 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | 11 | Validación estadística legacy contra nuevo | Opcional |
 | 12 | Memoria de percepción de sustratos mixtos | Baja |
 | 13 | Semilla de azar opcional para depuración | Baja |
-| 14 | Actualizar la documentación y las métricas | Final |
+| 14 | Orden total en la carga de interacción de agentes y fuentes | Baja |
+| 15 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -191,7 +192,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 14 usa estas mediciones).
+documentando cifras (el ítem 15 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -268,7 +269,18 @@ edad del contendiente. El caso constante no se degrada.
 
 ---
 
-## Ítem 5. Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes
+## Ítem 5. Filas "cualquiera" y específicas en atractividad de sustratos, agentes y fuentes (HECHO)
+**Estado:** hecho. En el legacy una fila específica reemplaza a la "cualquiera": `GetAtractividad*`
+(`Mediadores.pas`) lee una sola celda por par, y "Inicializar" (`MatricesInteraccion.pas`) solo
+rellena celdas que una edición posterior sobrescribe. Las tres tablas siguen ahora la regla de
+interacción. `loadSubstrateAttr` usa `substrateAttractivenessQuery` ("cualquiera" primero,
+desempate por `id`) y se queda con la fila final de cada par antes de clasificarla, así que una
+fila reemplazada no deja fórmula compilada ni entrada en el spec dinámico.
+`buildAgentAttractiveness` y `buildResourceAttractiveness` ordenan igual, expanden NULL con
+`resolveIdxOrAll` y reemplazan el par con `pairBuilder.set`. Tests en
+`kernel/attractiveness_any_test.go` (específica más "cualquiera", y solo "cualquiera", para cada
+tabla; en sustratos, también específica constante sobre "cualquiera" dinámica). No se probó con
+un proyecto real ni se corrieron benchmarks; el cambio solo toca el Cold Path.
 
 **Prioridad:** media. **Depende de:** ítem 4.
 **Por qué va en este lugar.** Es una inconsistencia de la misma familia que el ítem 1, y
@@ -578,7 +590,22 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 14. Actualizar la documentación y las métricas
+## Ítem 14. Orden total en la carga de interacción de agentes y fuentes
+**Prioridad:** baja. **Depende de:** ítem 5.
+**Por qué va en este lugar.** Hallado en el ítem 5. Solo afecta a configuraciones con filas
+duplicadas para el mismo par y conducta, que el editor normalmente no genera. No bloquea nada.
+**Por qué es necesario.** `compileInteractionAgents` y `compileInteractionSources` (`engine.go`)
+ordenan las filas "cualquiera" primero, pero sin desempate (`rowid`/`id`). Entre filas duplicadas
+del mismo par y conducta gana una sin orden definido. `substrateInteractionQuery` ya desempata
+por `rowid`.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: agregar el desempate por `id` al
+> `ORDER BY` de `compileInteractionAgents` y `compileInteractionSources`, como en
+> `substrateInteractionQuery`, para que la última fila insertada gane de forma determinista.
+> Agrega un test con dos filas específicas duplicadas para el mismo par y conducta.
+**Aceptación.** Con dos filas duplicadas, siempre gana la de mayor `id`.
+---
+## Ítem 15. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 (estado final de
 fidelidad). Idealmente también del 11 si se hizo.

@@ -1067,12 +1067,15 @@ func buildAgentAttractiveness(
 	}
 	pb := newPairBuilder(registry, eval, cfg, n, defaultRadius, attr, radii, systems.AgentAttractKey, systems.AgentRadiusKey)
 	protoMap := buildProtoPerceiverMap(db, cfg)
+	all := allPerceiverIndices(cfg)
 
 	rows, err := db.Conn.Query(
 		`SELECT observed_stage_id, observed_prototype_id,
 		        perceiver_stage_id, perceiver_prototype_id,
 		        attractiveness_formula, radius_formula
-		 FROM attractiveness_agents`)
+		 FROM attractiveness_agents
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC,
+		          (observed_stage_id IS NULL AND observed_prototype_id IS NULL) DESC, id`)
 	if err != nil {
 		return attr, radii, nil
 	}
@@ -1084,16 +1087,18 @@ func buildAgentAttractiveness(
 		if err := rows.Scan(&obsStage, &obsProto, &perStage, &perProto, &formula, &radiusFormula); err != nil {
 			continue
 		}
-		observedIdx := resolvePerceiverIdx(obsStage, obsProto, protoMap)
-		perceiverIdx := resolvePerceiverIdx(perStage, perProto, protoMap)
-		if observedIdx < 0 || perceiverIdx < 0 {
-			continue
+		// NULL observed/perceiver = "Any", expanded to every concrete index.
+		// Rows arrive "Any" first (ORDER BY above), so a specific row replaces
+		// the pair entirely through pb.set (legacy keeps one cell per pair).
+		for _, observedIdx := range resolveIdxOrAll(obsStage, obsProto, protoMap, all) {
+			for _, perceiverIdx := range resolveIdxOrAll(perStage, perProto, protoMap, all) {
+				key := observedIdx*cfg.NumPrototypes + perceiverIdx
+				if key < 0 || key >= n {
+					continue
+				}
+				pb.set(key, observedIdx, perceiverIdx, formula, radiusFormula)
+			}
 		}
-		key := observedIdx*cfg.NumPrototypes + perceiverIdx
-		if key < 0 || key >= n {
-			continue
-		}
-		pb.set(key, observedIdx, perceiverIdx, formula, radiusFormula)
 	}
 	return attr, radii, pb.finish()
 }
@@ -1114,11 +1119,13 @@ func buildResourceAttractiveness(
 	}
 	pb := newPairBuilder(registry, eval, cfg, n, defaultRadius, attr, radii, systems.ResourceAttractKey, systems.ResourceRadiusKey)
 	protoMap := buildProtoPerceiverMap(db, cfg)
+	all := allPerceiverIndices(cfg)
 
 	rows, err := db.Conn.Query(
 		`SELECT nutrient_id, perceiver_stage_id, perceiver_prototype_id,
 		        attractiveness_formula, radius_formula
-		 FROM attractiveness_sources`)
+		 FROM attractiveness_sources
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, id`)
 	if err != nil {
 		return attr, radii, nil
 	}
@@ -1132,15 +1139,18 @@ func buildResourceAttractiveness(
 			continue
 		}
 		resourceType := int(nutrientID - 1) // 1-based nutrient id -> 0-based type.
-		perceiverIdx := resolvePerceiverIdx(perStage, perProto, protoMap)
-		if resourceType < 0 || perceiverIdx < 0 {
+		if resourceType < 0 {
 			continue
 		}
-		key := resourceType*cfg.NumPrototypes + perceiverIdx
-		if key < 0 || key >= n {
-			continue
+		// NULL perceiver = "Any", expanded to every perceiver; "Any" rows come
+		// first so a specific row replaces the pair (see buildAgentAttractiveness).
+		for _, perceiverIdx := range resolveIdxOrAll(perStage, perProto, protoMap, all) {
+			key := resourceType*cfg.NumPrototypes + perceiverIdx
+			if key < 0 || key >= n {
+				continue
+			}
+			pb.set(key, resourceType, perceiverIdx, formula, radiusFormula)
 		}
-		pb.set(key, resourceType, perceiverIdx, formula, radiusFormula)
 	}
 	return attr, radii, pb.finish()
 }
@@ -1254,6 +1264,13 @@ type substrateInterInfo struct {
 	// replaces its constant/dynamic flag too; allConst is derived from it.
 	dynBeh []bool
 }
+
+// substrateAttractivenessQuery orders "Any" perceiver rows first (same rule as
+// substrateInteractionQuery) so specific rows replace them; id makes it total.
+const substrateAttractivenessQuery = `SELECT substrate_id, perceiver_stage_id, perceiver_prototype_id,
+		        attractiveness_formula, radius_formula
+		 FROM attractiveness_substrates
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, id`
 
 // substrateInteractionQuery is the single query used by both the Cold Path
 // compiler (compileInteractionSubstrates) and the constant builder
@@ -1428,16 +1445,20 @@ func loadSubstrateAttr(
 		spec[p] = make([]*systems.DynamicSubstrate, cfg.NumSubstrates)
 	}
 
-	dbRows, err := db.Conn.Query(
-		`SELECT substrate_id, perceiver_stage_id, perceiver_prototype_id,
-		        attractiveness_formula, radius_formula
-		 FROM attractiveness_substrates`)
+	dbRows, err := db.Conn.Query(substrateAttractivenessQuery)
 	if err != nil {
 		return nil, spec
 	}
 	defer dbRows.Close()
-
-	var out []substrateAttrRow
+	// Legacy has one cell per (substrate, perceiver) and "Inicializar" only
+	// pre-fills cells that a later edit overwrites, so a specific row REPLACES
+	// the "Any" row (attractiveness, radius and constant/dynamic flag). Rows
+	// arrive "Any" first; collect the surviving row per pair before classifying
+	// so a replaced row leaves nothing behind in the registry or the spec.
+	type attrPair struct{ substrateIdx, perceiverIdx int }
+	type attrFormulas struct{ attr, radius string }
+	winner := make(map[attrPair]attrFormulas)
+	var order []attrPair
 	for dbRows.Next() {
 		var substrateID int64
 		var perStage, perProto *int64
@@ -1449,7 +1470,18 @@ func loadSubstrateAttr(
 		if !ok {
 			continue
 		}
-
+		for _, p := range resolveIdxOrAll(perStage, perProto, protoMap, all) {
+			k := attrPair{substrateIdx, p}
+			if _, seen := winner[k]; !seen {
+				order = append(order, k)
+			}
+			winner[k] = attrFormulas{formula, radiusFormula}
+		}
+	}
+	var out []substrateAttrRow
+	for _, k := range order {
+		substrateIdx, p := k.substrateIdx, k.perceiverIdx
+		formula, radiusFormula := winner[k].attr, winner[k].radius
 		radiusConst := registry.IsConstantFormula(radiusFormula)
 		attrConst := registry.IsConstantFormula(formula)
 		var radius float64
@@ -1461,72 +1493,70 @@ func loadSubstrateAttr(
 			attr = evalConstFormula(eval, formula, 0)
 		}
 
-		for _, p := range resolveIdxOrAll(perStage, perProto, protoMap, all) {
-			// A pair with no interaction rows is treated as constant-zero
-			// interaction (legacy averages in 0 for unconfigured cells), so it
-			// stays on the fast constant path instead of forcing a per-agent
-			// sweep for nothing.
-			interConst := true
-			if info, ok := interMap[substrateInterKey{substrateIdx, p}]; ok {
-				interConst = info.allConst
-			}
-
-			// The radius being dynamic forces the whole pair to the per-agent
-			// branch, because we cannot know at load time which cells fall in
-			// range. Otherwise fold the constant parts into the field and flag
-			// only the dynamic parts.
-			fullyConstant := radiusConst && attrConst && interConst
-
-			// constVec returns this pair's constant interaction vector: the
-			// configured one when present, else a zero vector so each perceived
-			// cell still contributes one (zero-weight) PromediaProbaDecision
-			// count, matching the legacy denominator.
-			constVec := func() []int32 {
-				if info, ok := interMap[substrateInterKey{substrateIdx, p}]; ok {
-					return info.vec
-				}
-				return make([]int32, cfg.NumBehaviors)
-			}
-
-			if fullyConstant {
-				out = append(out, substrateAttrRow{
-					substrateIdx: substrateIdx, perceiverIdx: p,
-					attr: attr, radius: radius, interVec: constVec(),
-				})
-				continue
-			}
-
-			// Split path: precompute whatever is constant when the radius is
-			// constant, and flag the dynamic remainder. When interaction is
-			// constant it goes on the field (with count); when dynamic it is
-			// left for the per-agent sweep (which supplies the count).
-			if radiusConst && (attrConst || interConst) {
-				row := substrateAttrRow{substrateIdx: substrateIdx, perceiverIdx: p, radius: radius}
-				if attrConst {
-					row.attr = attr
-				}
-				if interConst {
-					row.interVec = constVec()
-				}
-				out = append(out, row)
-			}
-
-			// Register dynamic formulas and flag the pair for the per-agent
-			// sweep. Radius dynamic → evaluate per-agent; else reuse constant.
-			ds := &systems.DynamicSubstrate{
-				AttrDynamic:   !attrConst,
-				InterDynamic:  !interConst,
-				RadiusDynamic: !radiusConst,
-				Radius:        radius,
-			}
-			if !attrConst {
-				_ = registry.Compile(systems.SubstrateAttractKey(substrateIdx, p), formula)
-			}
-			if !radiusConst {
-				_ = registry.Compile(systems.SubstrateRadiusKey(substrateIdx, p), radiusFormula)
-			}
-			spec[p][substrateIdx] = ds
+		// A pair with no interaction rows is treated as constant-zero
+		// interaction (legacy averages in 0 for unconfigured cells), so it
+		// stays on the fast constant path instead of forcing a per-agent
+		// sweep for nothing.
+		interConst := true
+		if info, ok := interMap[substrateInterKey{substrateIdx, p}]; ok {
+			interConst = info.allConst
 		}
+
+		// The radius being dynamic forces the whole pair to the per-agent
+		// branch, because we cannot know at load time which cells fall in
+		// range. Otherwise fold the constant parts into the field and flag
+		// only the dynamic parts.
+		fullyConstant := radiusConst && attrConst && interConst
+
+		// constVec returns this pair's constant interaction vector: the
+		// configured one when present, else a zero vector so each perceived
+		// cell still contributes one (zero-weight) PromediaProbaDecision
+		// count, matching the legacy denominator.
+		constVec := func() []int32 {
+			if info, ok := interMap[substrateInterKey{substrateIdx, p}]; ok {
+				return info.vec
+			}
+			return make([]int32, cfg.NumBehaviors)
+		}
+
+		if fullyConstant {
+			out = append(out, substrateAttrRow{
+				substrateIdx: substrateIdx, perceiverIdx: p,
+				attr: attr, radius: radius, interVec: constVec(),
+			})
+			continue
+		}
+
+		// Split path: precompute whatever is constant when the radius is
+		// constant, and flag the dynamic remainder. When interaction is
+		// constant it goes on the field (with count); when dynamic it is
+		// left for the per-agent sweep (which supplies the count).
+		if radiusConst && (attrConst || interConst) {
+			row := substrateAttrRow{substrateIdx: substrateIdx, perceiverIdx: p, radius: radius}
+			if attrConst {
+				row.attr = attr
+			}
+			if interConst {
+				row.interVec = constVec()
+			}
+			out = append(out, row)
+		}
+
+		// Register dynamic formulas and flag the pair for the per-agent
+		// sweep. Radius dynamic → evaluate per-agent; else reuse constant.
+		ds := &systems.DynamicSubstrate{
+			AttrDynamic:   !attrConst,
+			InterDynamic:  !interConst,
+			RadiusDynamic: !radiusConst,
+			Radius:        radius,
+		}
+		if !attrConst {
+			_ = registry.Compile(systems.SubstrateAttractKey(substrateIdx, p), formula)
+		}
+		if !radiusConst {
+			_ = registry.Compile(systems.SubstrateRadiusKey(substrateIdx, p), radiusFormula)
+		}
+		spec[p][substrateIdx] = ds
 	}
 	return out, spec
 }
