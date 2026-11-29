@@ -301,12 +301,11 @@ func TestUpdateAgentStarvation(t *testing.T) {
 	w := world.New(cfg)
 
 	idx := w.AddAgent()
-	// All reserves at 0 → starvation.
+	// Reserve 0 below its minimum (1) -> starvation.
 	w.Agents.Reserves[idx*cfg.NumNutrients+0] = 0
-	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 0
+	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 5
 
-	UpdateAgent(w, idx, 1000)
-
+	UpdateAgent(w, idx, 1000, []int32{1, 1}, []int32{50, 50})
 	if w.Agents.Situation[idx] != world.SituationDead {
 		t.Fatalf("expected dead from starvation, got %d", w.Agents.Situation[idx])
 	}
@@ -322,7 +321,7 @@ func TestUpdateAgentOldAge(t *testing.T) {
 	w.Agents.Reserves[idx*cfg.NumNutrients+0] = 50
 	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 50
 
-	UpdateAgent(w, idx, 500) // Longevity = 500.
+	UpdateAgent(w, idx, 500, nil, nil) // Longevity = 500.
 
 	if w.Agents.Situation[idx] != world.SituationDead {
 		t.Fatalf("expected dead from old age, got %d", w.Agents.Situation[idx])
@@ -338,7 +337,7 @@ func TestUpdateAgentSurvives(t *testing.T) {
 	w.Agents.Reserves[idx*cfg.NumNutrients+0] = 50
 	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 50
 
-	UpdateAgent(w, idx, 1000)
+	UpdateAgent(w, idx, 1000, nil, nil)
 
 	if w.Agents.Situation[idx] == world.SituationDead {
 		t.Fatal("agent should survive")
@@ -477,7 +476,7 @@ func TestUpdateAgentZeroLongevityDiesImmediately(t *testing.T) {
 	w.Agents.Reserves[idx*cfg.NumNutrients+0] = 50
 	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 50
 
-	UpdateAgent(w, idx, 0) // Longevity = 0 -> dies immediately.
+	UpdateAgent(w, idx, 0, nil, nil) // Longevity = 0 -> dies immediately.
 
 	if w.Agents.Situation[idx] != world.SituationDead {
 		t.Fatalf("expected immediate death with longevity 0, got %d",
@@ -506,9 +505,84 @@ func TestUpdateAgentAgePlusOneIsImmortal(t *testing.T) {
 		// Keep reserves topped up so it never starves.
 		w.Agents.Reserves[idx*cfg.NumNutrients+0] = 50
 		w.Agents.Reserves[idx*cfg.NumNutrients+1] = 50
-		UpdateAgent(w, idx, longevity)
+		UpdateAgent(w, idx, longevity, nil, nil)
 		if w.Agents.Situation[idx] == world.SituationDead {
 			t.Fatalf("agent died of old age at tick %d with longevity=age+1", tick)
+		}
+	}
+}
+
+// With the default minimum of 0 an agent at 0 reserves does not starve
+// (legacy NivelMinimo is a strict "<").
+func TestUpdateAgentZeroMinimumNeverStarves(t *testing.T) {
+	cfg := testCfg()
+	w := world.New(cfg)
+	idx := w.AddAgent()
+	w.Agents.Reserves[idx*cfg.NumNutrients+0] = 0
+	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 0
+	UpdateAgent(w, idx, 1000, []int32{0, 0}, []int32{50, 50})
+	if w.Agents.Situation[idx] == world.SituationDead {
+		t.Fatal("agent with minimum 0 must not starve at 0 reserves")
+	}
+}
+
+// An adult at optimal level is spared even with a reserve under the minimum
+// (inconsistent configuration, but it pins the legacy precedence); an adult
+// below optimal and under the minimum dies; a non-adult is never spared.
+func TestUpdateAgentOptimalLevelSparesAdultOnly(t *testing.T) {
+	cfg := testCfg()
+	min := []int32{10, 10}
+	opt := []int32{5, 5} // optimal below minimum: both conditions hold at 7.
+	run := func(stage int32, r0, r1 int32) bool {
+		w := world.New(cfg)
+		idx := w.AddAgent()
+		w.Agents.StageID[idx] = stage
+		w.Agents.Reserves[idx*cfg.NumNutrients+0] = r0
+		w.Agents.Reserves[idx*cfg.NumNutrients+1] = r1
+		UpdateAgent(w, idx, 100000, min, opt)
+		return w.Agents.Situation[idx] == world.SituationDead
+	}
+	if run(-1, 7, 7) {
+		t.Error("adult at optimal level must not die from minimum")
+	}
+	if !run(-1, 7, 4) {
+		t.Error("adult below optimal and below minimum must die")
+	}
+	if !run(0, 7, 7) {
+		t.Error("non-adult at optimal level is not spared and must die")
+	}
+}
+
+// The Die behavior kills the agent when acted, is chosen only with positive
+// weight and is never part of the uniform fallback.
+func TestActDieKillsAgent(t *testing.T) {
+	cfg := testCfg()
+	w := world.New(cfg)
+	idx := w.AddAgent()
+	w.Agents.Decision[idx] = uint8(cfg.BehaviorIdx(world.BehOffDie))
+	Act(w, idx, nil)
+	if w.Agents.Situation[idx] != world.SituationDead {
+		t.Fatal("agent that chose Die must be dead")
+	}
+}
+
+func TestDieNeverInUniformFallback(t *testing.T) {
+	cfg := testCfg()
+	die := cfg.BehaviorIdx(world.BehOffDie)
+	if !cfg.IsRegularBehavior(die) {
+		t.Fatal("Die must be a regular behavior")
+	}
+	for i := 0; i < 2000; i++ {
+		weights := make([]int32, cfg.NumBehaviors)
+		if got := rouletteRegular(weights, cfg); got == die {
+			t.Fatal("uniform fallback chose Die")
+		}
+	}
+	weights := make([]int32, cfg.NumBehaviors)
+	weights[die] = 10
+	for i := 0; i < 50; i++ {
+		if got := rouletteRegular(weights, cfg); got != die {
+			t.Fatalf("positive Die weight not chosen: got %d", got)
 		}
 	}
 }

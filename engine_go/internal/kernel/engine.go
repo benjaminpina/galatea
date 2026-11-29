@@ -752,7 +752,7 @@ func (e *Engine) Tick() {
 	// 8. Physiological update (age, starvation, old age with dynamic longevity).
 	for i := 0; i < a.Count; i++ {
 		systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-		systems.UpdateAgent(w, i, e.agentRef.Longevity)
+		systems.UpdateAgent(w, i, e.agentRef.Longevity, e.agentRef.MinReserves, e.agentRef.OptimalReserves)
 	}
 
 	// 9. Reproduction: gametogenesis for adults at optimal reserves.

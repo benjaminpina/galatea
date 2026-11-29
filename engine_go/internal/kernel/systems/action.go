@@ -16,6 +16,7 @@ func Act(w *world.World, idx int, ref *AgentRef) {
 	a := w.Agents
 	a.State[idx] = world.StateActing
 	decision := int(a.Decision[idx])
+	cfg := w.Config
 
 	switch {
 	case decision == behaviorMove:
@@ -30,8 +31,12 @@ func Act(w *world.World, idx int, ref *AgentRef) {
 		actCourtshipSignal(w, idx)
 	case decision == ovipositBehaviorIdx(w.Config):
 		actOviposit(w, idx)
+	case decision == cfg.BehaviorIdx(world.BehOffDie):
+		// Legacy decision 12 "Morir" (TAgente.Morirse). The combat/courtship
+		// partner is released when the dead agent is removed.
+		markDead(a, idx)
 	default:
-		// Unknown or die — handled by physiology.
+		// Unknown decision: nothing to do.
 	}
 
 	// Update behavior memory.

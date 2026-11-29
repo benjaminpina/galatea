@@ -37,18 +37,25 @@ func ChargeNutrients(w *world.World, idx int, costs []int32) {
 }
 
 // UpdateAgent performs end-of-tick physiological updates for an agent:
-// - Increments age and time counters
-// - Checks for death by starvation (any reserve at 0)
-// - Checks for death by old age (if adult and age > longevity)
-func UpdateAgent(w *world.World, idx int, longevity int32) {
+//   - Increments age and time counters
+//   - Checks for death by starvation, as in legacy TAgente.Actualiza: an adult
+//     with every reserve at or above its optimal level is spared; otherwise the
+//     agent dies if any reserve is below its minimum (strictly less than).
+//   - Checks for death by old age (if adult and age > longevity)
+//
+// minReserves and optimalReserves are per nutrient; a nil slice means 0 for
+// every nutrient. Note that with the default minimum of 0 an agent never
+// starves, because reserves are clamped at 0 and 0 < 0 is false: models that
+// want starvation must set a minimum of at least 1.
+func UpdateAgent(w *world.World, idx int, longevity int32, minReserves, optimalReserves []int32) {
 	a := w.Agents
 	cfg := w.Config
 
 	a.Age[idx]++
 	a.TimeInStage[idx]++
 
-	// Check starvation: if any reserve is at 0, agent dies.
-	if isStarving(a, idx, cfg) {
+	adult := a.StageID[idx] == -1
+	if !(adult && atOptimalLevel(a, idx, cfg, optimalReserves)) && isStarving(a, idx, cfg, minReserves) {
 		markDead(a, idx)
 		return
 	}
@@ -160,15 +167,36 @@ func remapEggCarrier(w *world.World, oldIdx, newIdx int32) {
 
 // --- Internal helpers ---
 
-// isStarving returns true if any reserve has reached 0.
-func isStarving(a *world.AgentArrays, idx int, cfg world.Config) bool {
+// isStarving returns true if any reserve is below its minimum (legacy
+// NivelMinimo). A nil minReserves means 0.
+func isStarving(a *world.AgentArrays, idx int, cfg world.Config, minReserves []int32) bool {
 	base := idx * cfg.NumNutrients
 	for n := 0; n < cfg.NumNutrients; n++ {
-		if a.Reserves[base+n] <= 0 {
+		var min int32
+		if n < len(minReserves) {
+			min = minReserves[n]
+		}
+		if a.Reserves[base+n] < min {
 			return true
 		}
 	}
 	return false
+}
+
+// atOptimalLevel returns true if every reserve is at or above its optimal
+// level (legacy NivelOptimo). A nil optimalReserves means 0.
+func atOptimalLevel(a *world.AgentArrays, idx int, cfg world.Config, optimalReserves []int32) bool {
+	base := idx * cfg.NumNutrients
+	for n := 0; n < cfg.NumNutrients; n++ {
+		var opt int32
+		if n < len(optimalReserves) {
+			opt = optimalReserves[n]
+		}
+		if a.Reserves[base+n] < opt {
+			return false
+		}
+	}
+	return true
 }
 
 // markDead sets the agent's situation to dead and clears interactions.

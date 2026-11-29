@@ -18,6 +18,11 @@ package world
 // reachable from the combat/courtship strategy matrices, never from the regular
 // decision roulette. Egg_Survive / Egg_Die are read by eggs from their
 // carrier's interaction matrix and are not agent actions.
+// Die is the legacy "Morir" decision (index 12): an agent that picks it dies
+// (TAgente.Morirse). It lets a toxic substrate or source kill through the
+// interaction matrices. It is last on the axis, so it shifted no stored index.
+// A Die weight must be positive to be chosen: the uniform fallback of the
+// regular roulette (all weights zero) never picks it.
 //
 // Migration decision (item 12): inserting Court_Escalate at fb+4 shifted every
 // stored behavior_index >= fb+4 by one (Oviposit moved from fb+6 to fb+7, and so
@@ -46,6 +51,9 @@ const (
 	BehOffOviposit
 	BehOffEggSurvive
 	BehOffEggDie
+	// BehOffDie is the legacy decision 12 "Morir" (TAgente.Morirse). It is last
+	// on the axis on purpose (item 17): no stored behavior_index shifts.
+	BehOffDie
 	// behOffCount is the number of post-feed behaviors.
 	behOffCount
 )
@@ -63,6 +71,7 @@ var behaviorTailNames = [behOffCount]string{
 	BehOffOviposit:      "Oviposit",
 	BehOffEggSurvive:    "Egg_Survive",
 	BehOffEggDie:        "Egg_Die",
+	BehOffDie:           "Die",
 }
 
 // NumBehaviorsFor returns the size of the behavior axis for n nutrients.

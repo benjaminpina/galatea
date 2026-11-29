@@ -90,6 +90,9 @@ List<_BehaviorColumn> _behaviorColumns(List<Nutrient> nutrients) {
   // with the engine's world.BuildBehaviorNames layout.
   cols.add((index: fightBase + 8, label: 'Egg — Survive'));
   cols.add((index: fightBase + 9, label: 'Egg — Die'));
+  // Die (legacy "Morir"): an agent that picks it dies. Lets a toxic substrate
+  // or source kill. Last on the axis, so no stored index shifts.
+  cols.add((index: fightBase + 10, label: 'Die'));
   return cols;
 }
 

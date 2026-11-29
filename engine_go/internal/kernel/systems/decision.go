@@ -134,19 +134,23 @@ func decideRegular(a *world.AgentArrays, idx int, cfg world.Config, vdBase int) 
 func rouletteRegular(weights []int32, cfg world.Config) int {
 	sum := int32(0)
 	eligible := 0
+	dieIdx := cfg.BehaviorIdx(world.BehOffDie)
 	for b := range weights {
 		if !cfg.IsRegularBehavior(b) {
 			continue
 		}
-		eligible++
 		if weights[b] > 0 {
 			sum += weights[b]
+		}
+		// Die (suicide) is never part of the uniform fallback.
+		if b != dieIdx {
+			eligible++
 		}
 	}
 	if sum == 0 {
 		k := rand.IntN(eligible)
 		for b := range weights {
-			if !cfg.IsRegularBehavior(b) {
+			if !cfg.IsRegularBehavior(b) || b == dieIdx {
 				continue
 			}
 			if k == 0 {

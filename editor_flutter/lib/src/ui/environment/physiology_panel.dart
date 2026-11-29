@@ -27,8 +27,14 @@ class PhysiologyPanel extends ConsumerWidget {
         const SizedBox(height: 4),
         if (nutrients.isEmpty)
           _hint('Define nutrients first to configure metabolism.')
-        else
+        else ...[
+          _hint(
+            'An agent dies when any reserve is below its Min, unless it is an '
+            'adult with every reserve at or above Optimal. Min = 0 disables '
+            'death by starvation (reserves never go below 0).',
+          ),
           ...nutrients.map((n) => _MetabolismTile(nutrient: n)),
+        ],
         const SizedBox(height: 16),
 
         // --- Feeding Gains ---
@@ -163,7 +169,7 @@ class _MetabolismTileState extends ConsumerState<_MetabolismTile> {
             children: [
               _FormulaField(
                 label: 'Min',
-                initial: data?.minFormula ?? '0',
+                initial: data?.minFormula ?? '1',
                 onSaved: (v) => _save(db, min: v),
               ),
               _FormulaField(
@@ -211,7 +217,7 @@ class _MetabolismTileState extends ConsumerState<_MetabolismTile> {
           .insert(
             MetabolismCompanion.insert(
               nutrientId: widget.nutrient.id,
-              minFormula: Value(min ?? '0'),
+              minFormula: Value(min ?? '1'),
               criticalFormula: Value(critical ?? '10'),
               optimalFormula: Value(optimal ?? '50'),
               initialFormula: Value(initial ?? '50'),
@@ -667,6 +673,7 @@ class _BehaviorCostsEditor extends ConsumerWidget {
     (name: 'Court_Accept', label: 'Court — Accept'),
     (name: 'Court_Reject', label: 'Court — Reject'),
     (name: 'Oviposit', label: 'Oviposit'),
+    (name: 'Die', label: 'Die'),
   ];
 
   @override

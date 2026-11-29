@@ -227,6 +227,14 @@ func TestRunStopsWhenAllDead(t *testing.T) {
 	db := setupTestDB(t)
 	defer db.Close()
 
+	// Starvation needs a minimum above 0 (legacy NivelMinimo is "reserve < min").
+	for nut := 1; nut <= 2; nut++ {
+		if _, err := db.Conn.Exec(
+			`INSERT INTO metabolism (nutrient_id, min_formula) VALUES (?, '1')
+			 ON CONFLICT(nutrient_id) DO UPDATE SET min_formula = '1'`, nut); err != nil {
+			t.Fatalf("set minimum: %v", err)
+		}
+	}
 	cfg := DefaultEngineConfig(1)
 	engine, err := Build(db, cfg)
 	if err != nil {

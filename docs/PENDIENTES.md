@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 23, 25 a 27, 29 y 30 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 23 (los ítems 12 y 21 se
 hallaron al hacer el 11). El ítem 24 es opcional. El ítem 28 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 y 16 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 y 17 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -34,7 +34,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 14 | ~~Promedios de tendencias e interacción como en el legacy~~ **HECHO** | Alta |
 | 15 | ~~Estado de combate y cortejo, y objetivos que ya decidieron~~ **HECHO** | Alta |
 | 16 | ~~Cortejo que no termina cuando la cópula no transfiere paquetes~~ **HECHO** | Alta |
-| 17 | Muerte por inanición y conducta "Morir" | Alta |
+| 17 | ~~Muerte por inanición y conducta "Morir"~~ **HECHO** | Alta |
 | 18 | Distancia redondeada y filtros de contigüidad | Media |
 | 19 | Fertilización, estadios, memoria y huevos | Media |
 | 20 | Costos faltantes, regeneración, CLI y JSON, comentarios de bugs | Baja |
@@ -717,7 +717,7 @@ quedan en cortejo con aceptación 3/3 cada tick. (Hallado al hacer el ítem 15; 
 **Aceptación.** Test de cópula sin paquetes que termina el cortejo; decisión sobre el refractario
 registrada en un comentario.
 ---
-## Ítem 17. Muerte por inanición y conducta "Morir"
+## Ítem 17. Muerte por inanición y conducta "Morir" (HECHO)
 
 **Prioridad:** alta. **Depende de:** ítems 10 y 11 (H5).
 

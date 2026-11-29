@@ -197,7 +197,9 @@ func EvalRefValues(
 	// Metabolism per nutrient.
 	for n := 0; n < cfg.NumNutrients; n++ {
 		mk := &keys.metabolism[n]
-		ref.MinReserves[n] = evalIntFormula(reg, eval, mk[0], 0)
+		// Default minimum 1 (nutrient without a metabolism row): death by
+		// starvation is "reserve < min", so a minimum of 0 would disable it.
+		ref.MinReserves[n] = evalIntFormula(reg, eval, mk[0], 1)
 		ref.CriticalReserves[n] = evalIntFormula(reg, eval, mk[1], 10)
 		ref.OptimalReserves[n] = evalIntFormula(reg, eval, mk[2], 50)
 		ref.MaxReserves[n] = evalIntFormula(reg, eval, mk[3], 100)
