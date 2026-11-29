@@ -120,7 +120,7 @@ func TestDecideCombat(t *testing.T) {
 
 	// Set fight display weight high.
 	vdBase := idx * cfg.NumBehaviors
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
 	w.Agents.VDecision[vdBase+fightDisplayIdx] = 100
 
 	Decide(w, idx, nil)
@@ -145,7 +145,7 @@ func TestDecideCourtship(t *testing.T) {
 
 	// Set courtship display weight high.
 	vdBase := idx * cfg.NumBehaviors
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	w.Agents.VDecision[vdBase+courtDisplayIdx] = 100
 
 	Decide(w, idx, nil)
@@ -225,7 +225,7 @@ func TestEstablishInteractionCombat(t *testing.T) {
 	w.Agents.PosY[idx0] = 10
 	w.Agents.Sex[idx0] = world.SexMale
 	w.Agents.Situation[idx0] = world.SituationRegular
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
 	w.Agents.Decision[idx0] = uint8(fightDisplayIdx)
 	w.Agents.StageID[idx0] = -1
 	w.Agents.PrototypeID[idx0] = 0
@@ -273,7 +273,7 @@ func TestEstablishInteractionCombatOppositeSex(t *testing.T) {
 	w.Agents.PosY[idx0] = 10
 	w.Agents.Sex[idx0] = world.SexMale
 	w.Agents.Situation[idx0] = world.SituationRegular
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
 	w.Agents.Decision[idx0] = uint8(fightDisplayIdx)
 	w.Agents.StageID[idx0] = -1
 	w.Agents.PrototypeID[idx0] = 0
@@ -313,7 +313,7 @@ func TestEstablishInteractionCourtshipRejectsSameSex(t *testing.T) {
 	w.Agents.PosY[idx0] = 10
 	w.Agents.Sex[idx0] = world.SexMale
 	w.Agents.Situation[idx0] = world.SituationRegular
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	w.Agents.Decision[idx0] = uint8(courtDisplayIdx)
 	w.Agents.StageID[idx0] = -1
 	w.Agents.PrototypeID[idx0] = 0
@@ -352,7 +352,7 @@ func TestEstablishInteractionCourtship(t *testing.T) {
 	w.Agents.PosY[idx0] = 10
 	w.Agents.Sex[idx0] = world.SexMale
 	w.Agents.Situation[idx0] = world.SituationRegular
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	w.Agents.Decision[idx0] = uint8(courtDisplayIdx)
 	w.Agents.StageID[idx0] = -1
 	w.Agents.PrototypeID[idx0] = 0
@@ -429,9 +429,8 @@ func TestDecideCombatUsesStrategyMatrix(t *testing.T) {
 	w.Agents.InteractantIdx[idx] = int32(other)
 
 	dctx := decisionCtx(w)
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-	fightEscalateIdx := fightDisplayIdx + 1
-	retreatIdx := fightDisplayIdx + 4
+	fightEscalateIdx := cfg.BehaviorIdx(world.BehOffFightDefend)
+	retreatIdx := cfg.BehaviorIdx(world.BehOffFightRetreat)
 
 	// Matrix for prototype 0:
 	//   opponent Displayed (col 1) → I escalate for sure (row 2 = 1, others 0)
@@ -478,7 +477,7 @@ func TestDecideCourtshipUsesStrategyMatrix(t *testing.T) {
 	w.Agents.InteractantIdx[idx] = int32(other)
 
 	dctx := decisionCtx(w)
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	acceptIdx := courtDisplayIdx + courtshipAccept
 	rejectIdx := courtDisplayIdx + courtshipReject
 

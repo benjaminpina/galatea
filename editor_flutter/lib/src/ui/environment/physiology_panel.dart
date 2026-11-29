@@ -663,6 +663,7 @@ class _BehaviorCostsEditor extends ConsumerWidget {
     (name: 'Fight_Defend', label: 'Fight — Defend'),
     (name: 'Fight_Retreat', label: 'Fight — Retreat'),
     (name: 'Court_Display', label: 'Court — Display'),
+    (name: 'Court_Escalate', label: 'Court — Escalate'),
     (name: 'Court_Accept', label: 'Court — Accept'),
     (name: 'Court_Reject', label: 'Court — Reject'),
     (name: 'Oviposit', label: 'Oviposit'),

@@ -1834,55 +1834,11 @@ func composeMixedSubstrateInteraction(cfg world.Config, out map[substrateInterKe
 }
 
 // behaviorNameToIndex maps a canonical behavior name (shared with the editor;
-// see world.BuildBehaviorNames) to the engine's numeric behavior index, for a
-// given nutrient index. Returns -1 if the name is unknown.
-//
-// Engine behavior layout:
-//
-//	0            Move
-//	1            Rest
-//	2..2+N-1     Feed_<nutrient n>   (the generic "Feed" maps to Feed_<nIdx>)
-//	2+N          Fight_Attack
-//	2+N+1        Fight_Defend
-//	2+N+2        Fight_Retreat
-//	2+N+3        Court_Display
-//	2+N+4        Court_Accept
-//	2+N+5        Court_Reject
-//	2+N+6        Oviposit
+// see world.BuildBehaviorNames) to its behavior-axis index, for a given nutrient
+// index (used to resolve the generic "Feed"). Returns -1 if the name is unknown.
+// The layout lives in world/behavior_index.go.
 func behaviorNameToIndex(name string, nIdx int, cfg world.Config) int {
-	feedBase := 2
-	fightBase := feedBase + cfg.NumResourceTypes
-	switch name {
-	case "Move":
-		return 0
-	case "Rest":
-		return 1
-	case "Feed":
-		if nIdx < 0 || nIdx >= cfg.NumResourceTypes {
-			return -1
-		}
-		return feedBase + nIdx
-	case "Fight_Attack":
-		return fightBase + 0
-	case "Fight_Defend":
-		return fightBase + 1
-	case "Fight_Retreat":
-		return fightBase + 2
-	case "Court_Display":
-		return fightBase + 3
-	case "Court_Accept":
-		return fightBase + 4
-	case "Court_Reject":
-		return fightBase + 5
-	case "Oviposit":
-		return fightBase + 6
-	case "Egg_Survive":
-		return fightBase + 7
-	case "Egg_Die":
-		return fightBase + 8
-	default:
-		return -1
-	}
+	return world.BehaviorIndexByName(name, cfg.NumResourceTypes, nIdx)
 }
 
 // buildStagesFromDB loads stage configurations from the `stages` and

@@ -160,7 +160,7 @@ func TestActCombatRetreat(t *testing.T) {
 	// Initiator retreats.
 	idx0 := w.AddAgent()
 	w.Agents.Situation[idx0] = world.SituationCombat
-	retreatIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 4
+	retreatIdx := cfg.BehaviorIdx(world.BehOffFightRetreat)
 	w.Agents.Decision[idx0] = uint8(retreatIdx)
 
 	// Opponent.
@@ -187,7 +187,7 @@ func TestActCourtshipReject(t *testing.T) {
 
 	idx0 := w.AddAgent()
 	w.Agents.Situation[idx0] = world.SituationCourtship
-	courtRejectIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2 + courtshipReject
+	courtRejectIdx := cfg.BehaviorIdx(world.BehOffCourtReject)
 	w.Agents.Decision[idx0] = uint8(courtRejectIdx)
 
 	idx1 := w.AddAgent()

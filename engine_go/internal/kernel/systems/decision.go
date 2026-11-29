@@ -11,7 +11,8 @@ import (
 
 // Behavior index offsets relative to the config.
 // 0 = move, 1 = rest, 2..2+N = feed per resource type,
-// then: fightDisplay, fightEscalate, courtDisplay, courtEscalate, oviposit, die.
+// then the post-feed behaviors defined in world/behavior_index.go (fight, court,
+// oviposit, egg viability). That file is the single source of the index layout.
 const (
 	behaviorMove = 0
 	behaviorRest = 1
@@ -118,10 +119,54 @@ func strategyWeight(dctx *DecisionContext, key string, fallback int32) int32 {
 }
 
 // decideRegular uses the full VDecision vector for behavior selection.
+//
+// Only behaviors for which cfg.IsRegularBehavior holds take part in the
+// roulette: retreat, accept, reject and the egg-viability columns are matrix
+// columns, not decisions an agent can take on its own.
 func decideRegular(a *world.AgentArrays, idx int, cfg world.Config, vdBase int) {
 	weights := a.VDecision[vdBase : vdBase+cfg.NumBehaviors]
-	chosen := Roulette(weights)
-	a.Decision[idx] = uint8(chosen)
+	a.Decision[idx] = uint8(rouletteRegular(weights, cfg))
+}
+
+// rouletteRegular is Roulette restricted to the behaviors an agent can pick in
+// the regular situation. If every eligible weight is zero the choice is
+// uniform among the eligible behaviors. It does not allocate.
+func rouletteRegular(weights []int32, cfg world.Config) int {
+	sum := int32(0)
+	eligible := 0
+	for b := range weights {
+		if !cfg.IsRegularBehavior(b) {
+			continue
+		}
+		eligible++
+		if weights[b] > 0 {
+			sum += weights[b]
+		}
+	}
+	if sum == 0 {
+		k := rand.IntN(eligible)
+		for b := range weights {
+			if !cfg.IsRegularBehavior(b) {
+				continue
+			}
+			if k == 0 {
+				return b
+			}
+			k--
+		}
+	}
+	target := rand.Int32N(sum) + 1
+	cumulative := int32(0)
+	for b := range weights {
+		if !cfg.IsRegularBehavior(b) || weights[b] <= 0 {
+			continue
+		}
+		cumulative += weights[b]
+		if target <= cumulative {
+			return b
+		}
+	}
+	return behaviorMove
 }
 
 // decideCombat selects among combat behaviors (display, escalate, retreat)
@@ -131,10 +176,9 @@ func decideRegular(a *world.AgentArrays, idx int, cfg world.Config, vdBase int) 
 // available, it falls back to the base VDecision weights.
 func decideCombat(w *world.World, idx int, cfg world.Config, vdBase int, dctx *DecisionContext) {
 	a := w.Agents
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-	fightEscalateIdx := fightDisplayIdx + 1
-	retreatIdx := fightDisplayIdx + 4
-
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
+	fightEscalateIdx := cfg.BehaviorIdx(world.BehOffFightDefend)
+	retreatIdx := cfg.BehaviorIdx(world.BehOffFightRetreat)
 	// Opponent's last action → matrix column j (1=display, 2=escalate). The
 	// legacy sets this to 1..2 at combat start (Reto: Decision-6); default to 1.
 	oppAction := int(a.LastOpponentAction[idx])
@@ -183,9 +227,9 @@ func decideCombat(w *world.World, idx int, cfg world.Config, vdBase int, dctx *D
 // context is available.
 func decideCourtship(w *world.World, idx int, cfg world.Config, vdBase int, dctx *DecisionContext) {
 	a := w.Agents
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
-	courtEscalateIdx := courtDisplayIdx + 1
-
+	// Display, Escalate, Accept, Reject are contiguous on the behavior axis.
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
+	courtEscalateIdx := cfg.BehaviorIdx(world.BehOffCourtEscalate)
 	// Mate's last action → matrix column j (1=display, 2=escalate, 3=accept).
 	// The legacy sets this to 1..2 at courtship start (Pretencion: Decision-8);
 	// default to 1.
@@ -253,9 +297,8 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 	}
 
 	// Fight or courtship initiation: find contiguous agent.
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-	courtDisplayIdx := fightDisplayIdx + 2
-
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	if decision >= fightDisplayIdx && decision < courtDisplayIdx {
 		// Fight: find same-sex or any adult contiguous agent.
 		target := findContiguousAgent(w, idx, ax, ay, agentGrid, false)

@@ -131,6 +131,7 @@ List<VariableCategory> buildFormulaVariables({
         'Fight_Defend',
         'Fight_Retreat',
         'Court_Display',
+        'Court_Escalate',
         'Court_Accept',
         'Court_Reject',
         'Oviposit',

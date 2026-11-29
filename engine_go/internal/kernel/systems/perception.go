@@ -813,11 +813,10 @@ func classifyNeighbor(agentSex, otherSex, otherSituation uint8) (contender, mate
 // (from the user's VDecision formulas) are already present.
 func applyAgentDetectionBoosts(a *world.AgentArrays, idx int, cfg world.Config, hasContender, hasMate bool) {
 	vdBase := idx * cfg.NumBehaviors
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-	fightEscalateIdx := fightDisplayIdx + 1
-	courtDisplayIdx := fightDisplayIdx + 2
-	courtEscalateIdx := fightDisplayIdx + 3
-
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
+	fightEscalateIdx := cfg.BehaviorIdx(world.BehOffFightDefend)
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
+	courtEscalateIdx := cfg.BehaviorIdx(world.BehOffCourtEscalate)
 	// boostIfConfigured adds `boost` to slot only if the slot already has a
 	// positive base weight (i.e. the user enabled that behavior).
 	boostIfConfigured := func(slot int, boost int32) {
@@ -880,12 +879,11 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	vdBase := idx * cfg.NumBehaviors
 	ref := ctx.Ref
 
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-	fightEscalateIdx := fightDisplayIdx + 1
-	courtDisplayIdx := fightDisplayIdx + 2
-	courtEscalateIdx := fightDisplayIdx + 3
-	ovipositIdx := fightDisplayIdx + 4
-
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
+	fightEscalateIdx := cfg.BehaviorIdx(world.BehOffFightDefend)
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
+	courtEscalateIdx := cfg.BehaviorIdx(world.BehOffCourtEscalate)
+	ovipositIdx := cfg.BehaviorIdx(world.BehOffOviposit)
 	// --- Disable feeding if reserve is at max for that nutrient ---
 	if ref != nil {
 		for n := 0; n < cfg.NumResourceTypes && n < cfg.NumNutrients; n++ {
@@ -903,8 +901,7 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	if ref != nil && ref.RefractoryCombat > 0 {
 		memBase := idx * cfg.NumBehaviors
 		// Check last retreat and last win-fight memory.
-		// Retreat is at fightDisplayIdx+4 relative to behavior offset.
-		retreatBehavior := fightDisplayIdx + 4
+		retreatBehavior := cfg.BehaviorIdx(world.BehOffFightRetreat)
 		if retreatBehavior < cfg.NumBehaviors {
 			lastRetreat := a.MemoryLastBehavior[memBase+retreatBehavior]
 			if lastRetreat >= 0 && lastRetreat < int32(ref.RefractoryCombat) {

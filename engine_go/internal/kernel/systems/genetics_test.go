@@ -487,7 +487,7 @@ func TestOvipositTriggeredByDecision(t *testing.T) {
 	cfg := testCfg()
 	w := world.New(cfg)
 	genoSize := cfg.NumLoci * 2
-	ovipositIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 4 // = 8 here
+	ovipositIdx := cfg.BehaviorIdx(world.BehOffOviposit)
 
 	female := w.AddAgent()
 	w.Agents.Sex[female] = world.SexFemale

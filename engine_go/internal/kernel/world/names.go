@@ -42,24 +42,17 @@ type Names struct {
 }
 
 // BuildBehaviorNames constructs the canonical behavior names from nutrient names.
-// The behavior order is: Move, Rest, Feed_<nutrient1>, Feed_<nutrient2>, ...,
-// Fight_Attack, Fight_Defend, Fight_Retreat,
-// Court_Display, Court_Accept, Court_Reject,
-// Oviposit.
-// The final two behaviors, Egg_Survive and Egg_Die, are not agent actions:
-// they are the columns an egg reads from its carrier's interaction matrix to
-// decide, each tick, whether it stays viable or dies (mirrors the legacy egg
-// viability that read the carrier's interaction matrix). They live at the end
-// of the behavior axis so the agent-action indices (Fight/Court/Oviposit) are
-// unaffected.
+// The order is defined in behavior_index.go: Move, Rest, Feed_<nutrient>...,
+// then Fight_Attack, Fight_Defend, Fight_Retreat, Court_Display, Court_Escalate,
+// Court_Accept, Court_Reject, Oviposit, Egg_Survive, Egg_Die.
+// Egg_Survive and Egg_Die are not agent actions: they are the columns an egg
+// reads from its carrier's interaction matrix to decide, each tick, whether it
+// stays viable or dies (mirrors the legacy egg viability).
 func BuildBehaviorNames(nutrientNames []string) []string {
 	names := []string{"Move", "Rest"}
 	for _, n := range nutrientNames {
 		names = append(names, "Feed_"+n)
 	}
-	names = append(names, "Fight_Attack", "Fight_Defend", "Fight_Retreat")
-	names = append(names, "Court_Display", "Court_Accept", "Court_Reject")
-	names = append(names, "Oviposit")
-	names = append(names, "Egg_Survive", "Egg_Die")
+	names = append(names, behaviorTailNames[:]...)
 	return names
 }

@@ -19,7 +19,7 @@ func testCfg() world.Config {
 		NumPrototypes:    3, // 1 stage + 1M + 1F
 		NumResourceTypes: 2,
 		NumSubstrates:    3,
-		NumBehaviors:     12,
+		NumBehaviors:     world.NumBehaviorsFor(2),
 		NumDirections:    8,
 		GridWidth:        50,
 		GridHeight:       50,
@@ -140,7 +140,7 @@ func TestDetectionBoostRequiresBaseWeight(t *testing.T) {
 	idx := w.AddAgent()
 	w.Agents.Sex[idx] = world.SexMale
 	vdBase := idx * cfg.NumBehaviors
-	fightDisplayIdx := 2 + cfg.NumResourceTypes
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
 
 	// Case 1: no base fight weight -> detection adds nothing.
 	for b := 0; b < cfg.NumBehaviors; b++ {
@@ -197,7 +197,7 @@ func TestPerceiveAgentDetectsContender(t *testing.T) {
 	// With no configured combat tendency, detecting a contender must NOT
 	// inject fight weight (fix for the "enchanted" bug).
 	vdBase := idx0 * cfg.NumBehaviors
-	fightDisplayIdx := 2 + cfg.NumResourceTypes // = 4
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
 	if w.Agents.VDecision[vdBase+fightDisplayIdx] != 0 {
 		t.Fatalf("expected zero fight_display weight without config, got %d", w.Agents.VDecision[vdBase+fightDisplayIdx])
 	}
@@ -239,7 +239,7 @@ func TestPerceiveAgentDetectsMate(t *testing.T) {
 	// With no configured courtship tendency, detecting a mate must NOT inject
 	// courtship weight (fix for the "enchanted" bug — applies to courtship too).
 	vdBase := idx0 * cfg.NumBehaviors
-	courtDisplayIdx := 2 + cfg.NumResourceTypes + 2 // = 6
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	if w.Agents.VDecision[vdBase+courtDisplayIdx] != 0 {
 		t.Fatalf("expected zero court_display weight without config, got %d", w.Agents.VDecision[vdBase+courtDisplayIdx])
 	}
@@ -326,7 +326,7 @@ func TestFilterDisablesOvipositForMale(t *testing.T) {
 	ctx := setupPerceptionContext(w)
 
 	// Manually set oviposit weight high.
-	ovipositIdx := 2 + cfg.NumResourceTypes + 4
+	ovipositIdx := cfg.BehaviorIdx(world.BehOffOviposit)
 	vdBase := idx * cfg.NumBehaviors
 	w.Agents.VDecision[vdBase+ovipositIdx] = 100
 
@@ -490,7 +490,7 @@ func TestInteractionAgentMatrixModulatesVDecision(t *testing.T) {
 
 	// Configure the agent-interaction matrix: observed 0, perceiver 0, behavior
 	// Fight_Attack contributes 10. fightAttack index = 2 + NumResourceTypes.
-	fightAttack := behaviorOffsetFeed + cfg.NumResourceTypes
+	fightAttack := cfg.BehaviorIdx(world.BehOffFightAttack)
 	if err := ctx.Formulas.Compile(
 		InteractionKeyAgent(0, 0, fightAttack), "10"); err != nil {
 		t.Fatalf("compile agent interaction: %v", err)
@@ -531,7 +531,7 @@ func TestInteractionMatrixUsesContenderVars(t *testing.T) {
 	ctx := setupPerceptionContext(w)
 
 	// Formula: attack weight 20 if the observed agent is male, else 0.
-	fightAttack := behaviorOffsetFeed + cfg.NumResourceTypes
+	fightAttack := cfg.BehaviorIdx(world.BehOffFightAttack)
 	if err := ctx.Formulas.Compile(
 		InteractionKeyAgent(0, 0, fightAttack), "If(ContenderIsMale, 20, 0)"); err != nil {
 		t.Fatalf("compile: %v", err)
@@ -565,7 +565,7 @@ func TestCourtshipRefractoryTriggeredByCopulation(t *testing.T) {
 	w.Agents.Reserves[idx*cfg.NumNutrients+0] = 50
 	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 50
 
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 
 	ctx := setupPerceptionContext(w)
 	ref := NewAgentRef(cfg.NumNutrients, cfg.NumBehaviors)

@@ -61,7 +61,7 @@ class InteractionsPanel extends ConsumerWidget {
 /// a human-readable label. This mirrors the Go engine's world.BuildBehaviorNames
 /// layout exactly, so the behaviorIndex stored here is the same index the engine
 /// reads: Move=0, Rest=1, then a Feed behavior per nutrient, then
-/// Fight/Court/Oviposit after the feed block. Feeding is one behavior PER
+/// Fight/Court/Oviposit/Egg columns after the feed block. Feeding is one behavior PER
 /// nutrient (nutrients are dynamic in the new design; in the legacy they were a
 /// fixed set).
 typedef _BehaviorColumn = ({int index, String label});
@@ -80,15 +80,16 @@ List<_BehaviorColumn> _behaviorColumns(List<Nutrient> nutrients) {
   cols.add((index: fightBase + 1, label: 'Fight — Defend'));
   cols.add((index: fightBase + 2, label: 'Fight — Retreat'));
   cols.add((index: fightBase + 3, label: 'Court — Display'));
-  cols.add((index: fightBase + 4, label: 'Court — Accept'));
-  cols.add((index: fightBase + 5, label: 'Court — Reject'));
-  cols.add((index: fightBase + 6, label: 'Oviposit'));
+  cols.add((index: fightBase + 4, label: 'Court — Escalate'));
+  cols.add((index: fightBase + 5, label: 'Court — Accept'));
+  cols.add((index: fightBase + 6, label: 'Court — Reject'));
+  cols.add((index: fightBase + 7, label: 'Oviposit'));
   // Egg viability columns: weights an egg reads from its carrier's matrix to
   // decide survive vs die each tick. Mainly meaningful in the Agent matrix
   // (the carrier is an agent). Kept on the shared behavior axis for parity
   // with the engine's world.BuildBehaviorNames layout.
-  cols.add((index: fightBase + 7, label: 'Egg — Survive'));
-  cols.add((index: fightBase + 8, label: 'Egg — Die'));
+  cols.add((index: fightBase + 8, label: 'Egg — Survive'));
+  cols.add((index: fightBase + 9, label: 'Egg — Die'));
   return cols;
 }
 

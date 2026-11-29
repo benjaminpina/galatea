@@ -153,12 +153,8 @@ func loadConfig(db *storage.DB, environmentID int64) (Config, error) {
 	cfg.GridWidth = env.Width
 	cfg.GridHeight = env.Height
 
-	// Behaviors (see world.BuildBehaviorNames):
-	//   Move, Rest, Feed×NumResourceTypes,
-	//   Fight_Attack/Defend/Retreat, Court_Display/Accept/Reject, Oviposit,
-	//   Egg_Survive, Egg_Die.
-	// = 2 + N + 3 + 3 + 1 + 2. (Names are populated below; count uses N here.)
-	cfg.NumBehaviors = 2 + cfg.NumResourceTypes + 3 + 3 + 1 + 2
+	// Behavior axis size (layout in behavior_index.go).
+	cfg.NumBehaviors = NumBehaviorsFor(cfg.NumResourceTypes)
 
 	// --- Populate user-defined names ---
 	cfg.Names.NutrientNames = make([]string, len(nutrients))

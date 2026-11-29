@@ -154,8 +154,7 @@ func markInteracted(a *world.AgentArrays, idx, slot int, cfg world.Config) {
 func actCombatSignal(w *world.World, idx int) {
 	a := w.Agents
 	cfg := w.Config
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-
+	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
 	interactant := a.InteractantIdx[idx]
 	if interactant < 0 || int(interactant) >= a.Count {
 		// Opponent gone — win by default.
@@ -164,8 +163,7 @@ func actCombatSignal(w *world.World, idx int) {
 	}
 
 	decision := int(a.Decision[idx])
-	retreatIdx := fightDisplayIdx + 4
-
+	retreatIdx := cfg.BehaviorIdx(world.BehOffFightRetreat)
 	if decision == retreatIdx {
 		// Retreat: opponent wins, self returns to regular.
 		winCombat(a, int(interactant))
@@ -186,8 +184,7 @@ func actCombatSignal(w *world.World, idx int) {
 func actCourtshipSignal(w *world.World, idx int) {
 	a := w.Agents
 	cfg := w.Config
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
-
+	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	interactant := a.InteractantIdx[idx]
 	if interactant < 0 || int(interactant) >= a.Count {
 		// Partner gone — rejected.
@@ -265,32 +262,34 @@ func updateBehaviorMemory(a *world.AgentArrays, idx, behavior, numBehaviors int)
 
 // --- Behavior index helpers ---
 
+// isCombatBehavior reports whether decision is a fight behavior (attack,
+// defend or retreat; contiguous on the behavior axis).
 func isCombatBehavior(decision int, cfg world.Config) bool {
-	fightDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes
-	retreatIdx := fightDisplayIdx + 4
-	return decision >= fightDisplayIdx && decision <= retreatIdx &&
-		decision < fightDisplayIdx+2 || decision == retreatIdx
+	return decision >= cfg.BehaviorIdx(world.BehOffFightAttack) &&
+		decision <= cfg.BehaviorIdx(world.BehOffFightRetreat)
 }
 
+// isCourtshipBehavior reports whether decision is a courtship behavior
+// (display, escalate, accept or reject; contiguous on the behavior axis).
 func isCourtshipBehavior(decision int, cfg world.Config) bool {
-	courtDisplayIdx := behaviorOffsetFeed + cfg.NumResourceTypes + 2
-	return decision >= courtDisplayIdx && decision < courtDisplayIdx+4
+	return decision >= cfg.BehaviorIdx(world.BehOffCourtDisplay) &&
+		decision <= cfg.BehaviorIdx(world.BehOffCourtReject)
 }
 
 func ovipositBehaviorIdx(cfg world.Config) int {
-	return behaviorOffsetFeed + cfg.NumResourceTypes + 4
+	return cfg.BehaviorIdx(world.BehOffOviposit)
 }
 
 // EggSurviveBehaviorIdx / EggDieBehaviorIdx return the behavior-axis indices of
-// the two egg-viability columns, which sit right after Oviposit. An egg reads
-// these two columns from its carrier's interaction matrix to decide, each tick,
-// whether it stays viable (survive) or dies.
+// the two egg-viability columns. An egg reads these two columns from its
+// carrier's interaction matrix to decide, each tick, whether it stays viable
+// (survive) or dies.
 func EggSurviveBehaviorIdx(cfg world.Config) int {
-	return behaviorOffsetFeed + cfg.NumResourceTypes + 5
+	return cfg.BehaviorIdx(world.BehOffEggSurvive)
 }
 
 func EggDieBehaviorIdx(cfg world.Config) int {
-	return behaviorOffsetFeed + cfg.NumResourceTypes + 6
+	return cfg.BehaviorIdx(world.BehOffEggDie)
 }
 
 // IsOvipositDecision reports whether the agent at idx decided to oviposit this
