@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 23, 25 a 27, 29 y 30 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 23 (los ítems 12 y 21 se
 hallaron al hacer el 11). El ítem 24 es opcional. El ítem 28 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 y 17 ya están hechos.
+Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 y 18 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -35,7 +35,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 15 | ~~Estado de combate y cortejo, y objetivos que ya decidieron~~ **HECHO** | Alta |
 | 16 | ~~Cortejo que no termina cuando la cópula no transfiere paquetes~~ **HECHO** | Alta |
 | 17 | ~~Muerte por inanición y conducta "Morir"~~ **HECHO** | Alta |
-| 18 | Distancia redondeada y filtros de contigüidad | Media |
+| 18 | ~~Distancia redondeada y filtros de contigüidad~~ **HECHO** | Media |
 | 19 | Fertilización, estadios, memoria y huevos | Media |
 | 20 | Costos faltantes, regeneración, CLI y JSON, comentarios de bugs | Baja |
 | 21 | Fórmulas `vdecision.*` que nadie compila | Baja |
@@ -737,7 +737,7 @@ registrada.
 
 ---
 
-## Ítem 18. Distancia redondeada y filtros de contigüidad
+## Ítem 18. Distancia redondeada y filtros de contigüidad (HECHO)
 
 **Prioridad:** media. **Depende de:** ítems 10, 11 y 14 (H6, H7).
 
@@ -757,6 +757,15 @@ registrada.
 > `courtBoost*` o documéntalos como decisión, previa consulta al usuario. Tests por cada punto.
 
 **Aceptación.** Con radio 1 se perciben las 8 vecinas; sin fuente contigua no se elige comer.
+**Resultado.** Distancia con redondeo bancario en percepción, campo precomputado y consultas
+espaciales (consulta ampliada en 0.5); contigüidad = distancia redondeada ≤ 1. Filtros de fuente,
+contrincante y pareja contiguos en `applyFilters`, reposo forzado (`forceRest`) en
+`EstablishInteraction` y nivel crítico con `<`. Decisión del usuario: se eliminaron los
+`fightBoost*`/`courtBoost*` (opción A, fiel al legacy). Además se resolvieron dos hallazgos
+derivados: el objetivo contiguo se elige por la prioridad de celda del legacy (misma celda, frente,
+NO, NE, O, E, SO, SE, atrás) con desempate al azar y descarte si el elegido ya no está indeciso
+(se corrige el bug del legacy que indexaba por ordinal), y el radio 0 percibe la misma celda
+(recursos, agentes y sustratos). Tests en `systems/contiguity_test.go`.
 
 ---
 

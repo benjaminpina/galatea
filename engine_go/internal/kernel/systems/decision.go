@@ -1,7 +1,6 @@
 package systems
 
 import (
-	"math"
 	"math/rand/v2"
 
 	"galatea/engine/internal/kernel/formulas"
@@ -295,7 +294,7 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 	// Feeding behaviors: find contiguous resource.
 	if decision >= behaviorOffsetFeed && decision < behaviorOffsetFeed+cfg.NumResourceTypes {
 		resourceType := int32(decision - behaviorOffsetFeed)
-		rIdx := findContiguousResource(w, ax, ay, resourceType, resourceGrid)
+		rIdx := findContiguousResource(w, ax, ay, a.Direction[idx], resourceType, resourceGrid)
 		a.InteractantIdx[idx] = rIdx
 		return
 	}
@@ -307,9 +306,11 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 		// Fight: find same-sex or any adult contiguous agent.
 		target := findContiguousAgent(w, idx, ax, ay, agentGrid, false)
 		a.InteractantIdx[idx] = target
-		if target >= 0 {
-			initiateCombat(a, idx, int(target), fightDisplayIdx)
+		if target < 0 {
+			forceRest(a, idx)
+			return
 		}
+		initiateCombat(a, idx, int(target), fightDisplayIdx)
 		return
 	}
 
@@ -317,9 +318,11 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 		// Courtship: find opposite-sex contiguous agent.
 		target := findContiguousAgent(w, idx, ax, ay, agentGrid, true)
 		a.InteractantIdx[idx] = target
-		if target >= 0 {
-			initiateCourtship(a, idx, int(target), courtDisplayIdx)
+		if target < 0 {
+			forceRest(a, idx)
+			return
 		}
+		initiateCourtship(a, idx, int(target), courtDisplayIdx)
 		return
 	}
 
@@ -328,7 +331,7 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 	// onto a contiguous adult agent (carried eggs / Acarreados). If neither is
 	// available, clear the interaction so no eggs are laid this tick.
 	if decision == ovipositBehaviorIdx(cfg) {
-		if site := findContiguousOvipositionSite(w, ax, ay, resourceGrid); site >= 0 {
+		if site := findContiguousOvipositionSite(w, ax, ay, a.Direction[idx], resourceGrid); site >= 0 {
 			a.InteractantIdx[idx] = site
 			a.OvipositCarrierIsAgent[idx] = false
 			return
@@ -338,6 +341,9 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 		carrier := findContiguousAgent(w, idx, ax, ay, agentGrid, false)
 		a.InteractantIdx[idx] = carrier
 		a.OvipositCarrierIsAgent[idx] = carrier >= 0
+		if carrier < 0 {
+			forceRest(a, idx)
+		}
 		return
 	}
 
@@ -345,100 +351,139 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 	a.InteractantIdx[idx] = -1
 }
 
-// findContiguousOvipositionSite returns the index of the nearest contiguous
-// oviposition site that still has free capacity (Level < MaxLevel), or -1 if
-// none is available.
-func findContiguousOvipositionSite(w *world.World, ax, ay float64, grid *spatial.Grid) int32 {
+// forceRest is the legacy ForzarReposo: when the interaction target required by
+// the decision is missing, the agent rests instead. The decision becomes rest,
+// the agent counts as decided, and an adult returns to the regular situation.
+func forceRest(a *world.AgentArrays, idx int) {
+	a.Decision[idx] = behaviorRest
+	a.State[idx] = world.StateDecided
+	a.InteractantIdx[idx] = -1
+	a.OvipositCarrierIsAgent[idx] = false
+	if a.StageID[idx] == -1 {
+		a.Situation[idx] = world.SituationRegular
+	}
+}
+
+// priorityByRelativeDir is the legacy target priority (lower wins) per relative
+// direction DirNW..DirSE, as coded in DinamicoContiguo / AgenteAdultoContiguo:
+// same cell 1, front (N) 2, NW 3, NE 4, W 5, E 6, SW 7, SE 8, back (S) 9.
+var priorityByRelativeDir = [8]int{
+	DirNW: 3, DirN: 2, DirNE: 4, DirW: 5, DirE: 6, DirSW: 7, DirS: 9, DirSE: 8,
+}
+
+const prioritySameCell = 1
+
+// contiguousPriority returns the legacy priority of a target at (tx,ty) for an
+// agent at (ax,ay) facing agentDir.
+func contiguousPriority(agentDir uint8, ax, ay, tx, ty float64) int {
+	rel := relativeDirection(agentDir, ax, ay, tx, ty)
+	if rel < 0 || rel >= len(priorityByRelativeDir) {
+		return prioritySameCell
+	}
+	return priorityByRelativeDir[rel]
+}
+
+// priorityPicker keeps the best-priority candidate and breaks ties uniformly at
+// random (reservoir sampling; the legacy draws Dado(nEmpatados+1) among the
+// candidates sharing the best priority). It does not allocate.
+type priorityPicker struct {
+	prio, ties int
+	chosen     int32
+}
+
+func newPriorityPicker() priorityPicker { return priorityPicker{prio: 1 << 30, chosen: -1} }
+
+func (p *priorityPicker) offer(candidate int32, prio int) {
+	switch {
+	case prio < p.prio:
+		p.prio, p.ties, p.chosen = prio, 1, candidate
+	case prio == p.prio:
+		p.ties++
+		if rand.IntN(p.ties) == 0 {
+			p.chosen = candidate
+		}
+	}
+}
+
+// contiguousSource returns a contiguous resource of the given type (and, when
+// freeOnly, with free capacity), chosen by the legacy cell priority with a
+// random tie-break. With existsOnly it returns the first match and draws no
+// random numbers (used by the perception filters). -1 when there is none.
+func contiguousSource(w *world.World, ax, ay float64, dir uint8, typ int32, freeOnly, existsOnly bool, grid *spatial.Grid) int32 {
 	r := w.Resources
-	candidates := grid.QueryRadiusExact(ax, ay, contiguousDistance, r.PosX, r.PosY)
-
-	bestIdx := int32(-1)
-	bestDist := math.MaxFloat64
-
-	for _, rIdx := range candidates {
-		if r.TypeID[rIdx] != world.ResourceTypeOvipositionSite {
+	pick := newPriorityPicker()
+	for _, rIdx := range grid.QueryRadiusExact(ax, ay, contiguousQueryRadius, r.PosX, r.PosY) {
+		if r.TypeID[rIdx] != typ {
 			continue
 		}
-		if r.Level[rIdx] >= r.MaxLevel[rIdx] {
+		if freeOnly && r.Level[rIdx] >= r.MaxLevel[rIdx] {
 			continue // Site is full.
 		}
-		dist := distance(ax, ay, r.PosX[rIdx], r.PosY[rIdx])
-		if dist < bestDist {
-			bestDist = dist
-			bestIdx = rIdx
-		}
-	}
-	return bestIdx
-}
-
-// findContiguousResource returns the index of the nearest resource of the given type
-// within contiguous distance, or -1 if none found.
-func findContiguousResource(w *world.World, ax, ay float64, resourceType int32, grid *spatial.Grid) int32 {
-	r := w.Resources
-	candidates := grid.QueryRadiusExact(ax, ay, contiguousDistance, r.PosX, r.PosY)
-
-	bestIdx := int32(-1)
-	bestDist := math.MaxFloat64
-
-	for _, rIdx := range candidates {
-		if r.TypeID[rIdx] != resourceType {
+		if distance(ax, ay, r.PosX[rIdx], r.PosY[rIdx]) > contiguousDistance {
 			continue
 		}
-		dist := distance(ax, ay, r.PosX[rIdx], r.PosY[rIdx])
-		if dist < bestDist {
-			bestDist = dist
-			bestIdx = rIdx
+		if existsOnly {
+			return rIdx
 		}
+		pick.offer(rIdx, contiguousPriority(dir, ax, ay, r.PosX[rIdx], r.PosY[rIdx]))
 	}
-	return bestIdx
+	return pick.chosen
 }
 
-// findContiguousAgent returns the index of the nearest contiguous adult agent
-// suitable for interaction. The target must be a Regular adult.
+// findContiguousOvipositionSite returns a contiguous oviposition site that
+// still has free capacity (Level < MaxLevel), or -1 if none is available.
+func findContiguousOvipositionSite(w *world.World, ax, ay float64, dir uint8, grid *spatial.Grid) int32 {
+	return contiguousSource(w, ax, ay, dir, world.ResourceTypeOvipositionSite, true, false, grid)
+}
+
+// findContiguousResource returns a contiguous resource of the given type, or -1.
+func findContiguousResource(w *world.World, ax, ay float64, dir uint8, resourceType int32, grid *spatial.Grid) int32 {
+	return contiguousSource(w, ax, ay, dir, resourceType, false, false, grid)
+}
+
+// findContiguousAgent mirrors the legacy AgenteAdultoContiguo /
+// AgenteAdultoSexoOpuestoContiguo: among the contiguous adults it picks one by
+// cell priority (random tie-break) and ONLY THEN checks that the pick is still
+// undecided and regular; if not, there is no target (-1) and the caller forces
+// rest, exactly as the legacy returns nil.
 //
-// Sex rules mirror the legacy engine:
-//   - Combat (requireOppositeSex=false): ANY adult, regardless of sex. Agents
-//     can fight both same-sex and opposite-sex neighbors (AgenteAdultoContiguo).
-//   - Courtship (requireOppositeSex=true): ONLY opposite-sex adults
-//     (AgenteAdultoSexoOpuestoContiguo).
+// Sex rules:
+//   - Combat / oviposition carrier (requireOppositeSex=false): ANY adult.
+//   - Courtship (requireOppositeSex=true): ONLY opposite-sex adults.
+//
+// Note: the legacy indexes the priority list with the candidate's ordinal
+// instead of its list index in two of the three functions (an evident bug);
+// here the picked candidate is always the one that won the priority draw.
 func findContiguousAgent(w *world.World, selfIdx int, ax, ay float64, grid *spatial.Grid, requireOppositeSex bool) int32 {
 	a := w.Agents
-	candidates := grid.QueryRadiusExact(ax, ay, contiguousDistance, a.PosX, a.PosY)
+	dir := a.Direction[selfIdx]
 	selfSex := a.Sex[selfIdx]
-
-	bestIdx := int32(-1)
-	bestDist := math.MaxFloat64
-
-	for _, cIdx := range candidates {
+	pick := newPriorityPicker()
+	for _, cIdx := range grid.QueryRadiusExact(ax, ay, contiguousQueryRadius, a.PosX, a.PosY) {
 		if cIdx == int32(selfIdx) || int(cIdx) >= a.Count {
-			continue
-		}
-		if a.Situation[cIdx] != world.SituationRegular {
-			continue
-		}
-		// Legacy: a target that is not esIndeciso (already decided or acted
-		// this tick) cannot be drawn in. Undecided targets are captured and
-		// will decide later with the combat/courtship strategy matrix.
-		if a.State[cIdx] != world.StateUndecided {
 			continue
 		}
 		// Only adults can fight or court (they must have a prototype/sex).
 		if a.StageID[cIdx] != -1 {
 			continue
 		}
-
-		// Courtship requires opposite sex; combat accepts any sex.
 		if requireOppositeSex && !isOppositeSex(selfSex, a.Sex[cIdx]) {
 			continue
 		}
-
-		dist := distance(ax, ay, a.PosX[cIdx], a.PosY[cIdx])
-		if dist < bestDist {
-			bestDist = dist
-			bestIdx = cIdx
+		if distance(ax, ay, a.PosX[cIdx], a.PosY[cIdx]) > contiguousDistance {
+			continue
 		}
+		pick.offer(cIdx, contiguousPriority(dir, ax, ay, a.PosX[cIdx], a.PosY[cIdx]))
 	}
-	return bestIdx
+	c := pick.chosen
+	if c < 0 {
+		return -1
+	}
+	// Legacy: a pick that is not esIndeciso or not stRegular is discarded.
+	if a.State[c] != world.StateUndecided || a.Situation[c] != world.SituationRegular {
+		return -1
+	}
+	return c
 }
 
 // initiateCombat puts both agents into combat situation. Like the legacy Reto,

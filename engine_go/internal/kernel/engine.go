@@ -1470,10 +1470,12 @@ func buildSubstrateAttractiveness(
 			continue
 		}
 		radius := row.radius
-		// A row must have a positive radius to perceive anything, and must
-		// contribute EITHER attractiveness (tendency) OR a constant interaction
-		// vector; otherwise it adds nothing and the sweep is pure cost.
-		if radius <= 0 || (row.attr == 0 && row.interVec == nil) {
+		// A row must have a non-negative radius to perceive anything (radius 0
+		// perceives the agent's own cell, as in the legacy Dist <= Rad), and
+		// must contribute EITHER attractiveness (tendency) OR a constant
+		// interaction vector; otherwise it adds nothing and the sweep is pure
+		// cost.
+		if radius < 0 || (row.attr == 0 && row.interVec == nil) {
 			continue
 		}
 		r := int(math.Ceil(radius))
@@ -1492,7 +1494,7 @@ func buildSubstrateAttractiveness(
 // effectiveSubstrateRow reports whether a row adds anything to the field (the
 // same condition buildSubstrateAttractiveness uses to skip a row).
 func effectiveSubstrateRow(row substrateAttrRow) bool {
-	return row.radius > 0 && (row.attr != 0 || row.interVec != nil)
+	return row.radius >= 0 && (row.attr != 0 || row.interVec != nil)
 }
 
 // groupSubstrateRows assigns storage slots to perceivers. Two perceivers get

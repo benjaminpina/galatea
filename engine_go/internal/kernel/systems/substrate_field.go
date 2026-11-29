@@ -1,7 +1,6 @@
 package systems
 
 import (
-	"math"
 	"math/bits"
 )
 
@@ -252,10 +251,9 @@ func AbsoluteAngleOf(ax, ay, tx, ty float64) int {
 	return dirAngleTable[absDir]
 }
 
-// SubstrateEuclid is the distance helper used by the precompute (kept separate
-// from the hot-path distance for clarity).
+// SubstrateEuclid is the distance helper used by the precompute. It is the same
+// rounded legacy Distancia the hot path uses, so the precomputed field and the
+// per-agent sweep agree.
 func SubstrateEuclid(x1, y1, x2, y2 int) float64 {
-	dx := float64(x2 - x1)
-	dy := float64(y2 - y1)
-	return math.Sqrt(dx*dx + dy*dy)
+	return distance(float64(x1), float64(y1), float64(x2), float64(y2))
 }

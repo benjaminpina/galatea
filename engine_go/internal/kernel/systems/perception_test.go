@@ -80,7 +80,7 @@ func TestPerceiveResourceAccumulatesTendency(t *testing.T) {
 
 	// Place a resource to the north of the agent (25, 20).
 	w.Resources.PosX[0] = 25
-	w.Resources.PosY[0] = 20
+	w.Resources.PosY[0] = 24
 	w.Resources.TypeID[0] = 0
 	w.Resources.Level[0] = 50
 	w.Resources.Quality[0] = 10
@@ -126,38 +126,6 @@ func TestPerceiveResourceAccumulatesTendency(t *testing.T) {
 	feedWeight := w.Agents.VDecision[vdBase+feedBehavior]
 	if feedWeight != 7 {
 		t.Fatalf("expected feed VDecision = 7 (zero substrate ignored, source 7), got %d", feedWeight)
-	}
-}
-
-// TestDetectionBoostRequiresBaseWeight verifies the fix for "the game of the
-// enchanted": detecting a contiguous contender adds fight weight ONLY when the
-// agent already has a positive configured fight weight. With no configured
-// combat tendency (the default), detection adds nothing, so agents never enter
-// spontaneous combat on contact.
-func TestDetectionBoostRequiresBaseWeight(t *testing.T) {
-	cfg := testCfg()
-	w := world.New(cfg)
-	idx := w.AddAgent()
-	w.Agents.Sex[idx] = world.SexMale
-	vdBase := idx * cfg.NumBehaviors
-	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
-
-	// Case 1: no base fight weight -> detection adds nothing.
-	for b := 0; b < cfg.NumBehaviors; b++ {
-		w.Agents.VDecision[vdBase+b] = 0
-	}
-	applyAgentDetectionBoosts(w.Agents, idx, cfg, true /*hasContender*/, false)
-	if w.Agents.VDecision[vdBase+fightDisplayIdx] != 0 {
-		t.Fatalf("expected no fight weight without base config, got %d",
-			w.Agents.VDecision[vdBase+fightDisplayIdx])
-	}
-
-	// Case 2: a positive base fight weight -> detection reinforces it.
-	w.Agents.VDecision[vdBase+fightDisplayIdx] = 2
-	applyAgentDetectionBoosts(w.Agents, idx, cfg, true /*hasContender*/, false)
-	if w.Agents.VDecision[vdBase+fightDisplayIdx] <= 2 {
-		t.Fatalf("expected fight weight reinforced above base, got %d",
-			w.Agents.VDecision[vdBase+fightDisplayIdx])
 	}
 }
 
@@ -471,20 +439,23 @@ func TestInteractionAgentMatrixModulatesVDecision(t *testing.T) {
 	cfg := testCfg()
 	w := world.New(cfg)
 
-	// Perceiver at (25,25), adult stage index 0.
+	// Perceiver at (25,25), adult male.
 	self := w.AddAgent()
 	w.Agents.PosX[self] = 25
 	w.Agents.PosY[self] = 25
 	w.Agents.Direction[self] = 2
-	w.Agents.StageID[self] = 0
+	w.Agents.StageID[self] = -1
+	w.Agents.Sex[self] = world.SexMale
 	w.Agents.Reserves[self*cfg.NumNutrients+0] = 50
 	w.Agents.Reserves[self*cfg.NumNutrients+1] = 50
 
-	// Observed agent nearby, also stage index 0.
+	// Observed contiguous adult male (fighting needs a contiguous adult).
 	other := w.AddAgent()
 	w.Agents.PosX[other] = 26
 	w.Agents.PosY[other] = 25
-	w.Agents.StageID[other] = 0
+	w.Agents.StageID[other] = -1
+	w.Agents.Sex[other] = world.SexMale
+	pidx := getPerceiverIndex(w.Agents, self, cfg)
 
 	ctx := setupPerceptionContext(w)
 
@@ -492,7 +463,7 @@ func TestInteractionAgentMatrixModulatesVDecision(t *testing.T) {
 	// Fight_Attack contributes 10. fightAttack index = 2 + NumResourceTypes.
 	fightAttack := cfg.BehaviorIdx(world.BehOffFightAttack)
 	if err := ctx.Formulas.Compile(
-		InteractionKeyAgent(0, 0, fightAttack), "10"); err != nil {
+		InteractionKeyAgent(pidx, pidx, fightAttack), "10"); err != nil {
 		t.Fatalf("compile agent interaction: %v", err)
 	}
 
@@ -518,7 +489,8 @@ func TestInteractionMatrixUsesContenderVars(t *testing.T) {
 	self := w.AddAgent()
 	w.Agents.PosX[self] = 25
 	w.Agents.PosY[self] = 25
-	w.Agents.StageID[self] = 0
+	w.Agents.StageID[self] = -1
+	w.Agents.Sex[self] = world.SexMale
 	w.Agents.Reserves[self*cfg.NumNutrients+0] = 50
 	w.Agents.Reserves[self*cfg.NumNutrients+1] = 50
 
@@ -526,7 +498,8 @@ func TestInteractionMatrixUsesContenderVars(t *testing.T) {
 	other := w.AddAgent()
 	w.Agents.PosX[other] = 26
 	w.Agents.PosY[other] = 25
-	w.Agents.StageID[other] = 0
+	w.Agents.StageID[other] = -1
+	pidx := getPerceiverIndex(w.Agents, self, cfg)
 	w.Agents.Sex[other] = world.SexMale
 
 	ctx := setupPerceptionContext(w)
@@ -534,7 +507,7 @@ func TestInteractionMatrixUsesContenderVars(t *testing.T) {
 	// Formula: attack weight 20 if the observed agent is male, else 0.
 	fightAttack := cfg.BehaviorIdx(world.BehOffFightAttack)
 	if err := ctx.Formulas.Compile(
-		InteractionKeyAgent(0, 0, fightAttack), "If(ContenderIsMale, 20, 0)"); err != nil {
+		InteractionKeyAgent(pidx, pidx, fightAttack), "If(ContenderIsMale, 20, 0)"); err != nil {
 		t.Fatalf("compile: %v", err)
 	}
 
@@ -567,6 +540,7 @@ func TestCourtshipRefractoryTriggeredByCopulation(t *testing.T) {
 	w.Agents.Reserves[idx*cfg.NumNutrients+1] = 50
 
 	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
+	addContAdult(w, 26, 25, world.SexFemale) // contiguous mate (courtship needs one)
 
 	ctx := setupPerceptionContext(w)
 	ref := NewAgentRef(cfg.NumNutrients, cfg.NumBehaviors)
@@ -614,7 +588,7 @@ func TestPerceptionMemoryUpdates(t *testing.T) {
 
 	// One resource of type 0 near the agent.
 	w.Resources.PosX[0] = 25
-	w.Resources.PosY[0] = 20
+	w.Resources.PosY[0] = 24
 	w.Resources.TypeID[0] = 0
 	w.Resources.Level[0] = 50
 	w.Resources.Count = 1
@@ -698,7 +672,7 @@ func TestMemoryModulatesBehaviorViaFormula(t *testing.T) {
 	w := world.New(cfg)
 
 	w.Resources.PosX[0] = 25
-	w.Resources.PosY[0] = 20
+	w.Resources.PosY[0] = 24
 	w.Resources.TypeID[0] = 0
 	w.Resources.Level[0] = 50
 	w.Resources.Count = 1

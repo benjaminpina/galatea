@@ -27,14 +27,14 @@ const (
 
 // Behavioral tuning constants.
 const (
-	contiguousDistance   = 1.5 // Max distance to consider elements "adjacent".
-	fightBoostDisplay    = 5   // VDecision boost for fight when contender detected.
-	fightBoostEscalate   = 3   // VDecision boost for escalate when contender detected.
-	courtBoostDisplay    = 5   // VDecision boost for courtship when mate detected.
-	courtBoostEscalate   = 3   // VDecision boost for courtship escalate.
-	criticalReserveLevel = 5   // Reserve level below which agent is in critical state.
-	behaviorOffsetFeed   = 2   // First feed behavior index (0=move, 1=rest, 2+=feed).
-	contiguousBoost      = 1   // Extra VDecision weight for contiguous resources.
+	// contiguousDistance is the largest ROUNDED distance (legacy Distancia) at
+	// which two elements are contiguous: the 8 neighbours plus the same cell.
+	contiguousDistance = 1
+	// contiguousQueryRadius is the exact radius that safely covers every
+	// element whose rounded distance is <= contiguousDistance (sqrt(2) < 1.5).
+	contiguousQueryRadius = 1.5
+	criticalReserveLevel  = 5 // Reserve level below which agent is in critical state.
+	behaviorOffsetFeed    = 2 // First feed behavior index (0=move, 1=rest, 2+=feed).
 )
 
 // --- Interaction-matrix registry keys ---
@@ -293,7 +293,7 @@ func Perceive(ctx *PerceptionContext, idx int) {
 
 	perceiveSubstrate(ctx, idx)
 	perceiveResources(ctx, idx)
-	hasContender, hasMate := perceiveAgents(ctx, idx)
+	perceiveAgents(ctx, idx)
 
 	// Convert the accumulated interaction weights and attractivenesses into
 	// VDecision and Tendencies using the legacy TPromediador model (average of
@@ -302,12 +302,6 @@ func Perceive(ctx *PerceptionContext, idx int) {
 	applyTendencyAverages(ctx, idx)
 
 	applyBaseTendencies(ctx, idx)
-	// Detection boosts are applied AFTER base tendencies and only reinforce
-	// combat/courtship weights the agent already has configured (> 0). This
-	// mirrors the legacy default where an unconfigured prototype never fights
-	// or courts, so agents just wander past each other instead of getting
-	// locked into combat on contact.
-	applyAgentDetectionBoosts(a, idx, cfg, hasContender, hasMate)
 	applyFilters(ctx, idx)
 	applyBoundaryAvoidance(ctx, idx)
 	ensureNonZeroDecision(ctx, idx)
@@ -562,7 +556,7 @@ func perceiveSubstrateDynamic(ctx *PerceptionContext, idx, perceiverIdx, sx, sy 
 			maxR = r
 		}
 	}
-	if maxR <= 0 {
+	if maxR < 0 {
 		return
 	}
 
@@ -659,11 +653,11 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 	perceiverIdx := getPerceiverIndex(a, idx, cfg)
 
 	maxRadius := ctx.ResourceDynamic.queryRadius(perceiverIdx, ctx.ResourceRadii)
-	if maxRadius <= 0 {
+	if maxRadius < 0 {
 		return
 	}
 
-	candidates := ctx.ResourceGrid.QueryRadiusExact(ax, ay, maxRadius, r.PosX, r.PosY)
+	candidates := ctx.ResourceGrid.QueryRadiusExact(ax, ay, maxRadius+roundingMargin, r.PosX, r.PosY)
 	vdBase := idx * cfg.NumBehaviors
 
 	for _, rIdx := range candidates {
@@ -723,10 +717,9 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 }
 
 // perceiveAgents queries the agent grid and accumulates attractiveness-driven
-// tendencies. It returns whether a contiguous contender/mate was detected, so
-// the caller can conditionally reinforce combat/courtship weights AFTER base
-// tendencies are applied. It does NOT itself inject any behavior weight.
-func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool) {
+// tendencies and interaction weights. Contiguity (contender/mate/source
+// available) is NOT decided here: see contiguousAdults and applyFilters.
+func perceiveAgents(ctx *PerceptionContext, idx int) {
 	w := ctx.World
 	a := w.Agents
 	cfg := w.Config
@@ -737,11 +730,11 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 	perceiverIdx := getPerceiverIndex(a, idx, cfg)
 
 	maxRadius := ctx.AgentDynamic.queryRadius(perceiverIdx, ctx.AgentRadii)
-	if maxRadius <= 0 {
-		return false, false
+	if maxRadius < 0 {
+		return
 	}
 
-	candidates := ctx.AgentGrid.QueryRadiusExact(ax, ay, maxRadius, a.PosX, a.PosY)
+	candidates := ctx.AgentGrid.QueryRadiusExact(ax, ay, maxRadius+roundingMargin, a.PosX, a.PosY)
 
 	for _, cIdx := range candidates {
 		if cIdx == int32(idx) || int(cIdx) >= a.Count {
@@ -795,70 +788,41 @@ func perceiveAgents(ctx *PerceptionContext, idx int) (hasContender, hasMate bool
 		accumulateInteraction(ctx, func(b int) string {
 			return InteractionKeyAgent(observedIdx, perceiverIdx, b)
 		}, cfg.NumBehaviors)
-
-		if dist <= contiguousDistance {
-			c, m := classifyNeighbor(a.Sex[idx], a.Sex[cIdx], a.Situation[cIdx])
-			hasContender = hasContender || c
-			hasMate = hasMate || m
-		}
 	}
 
-	return hasContender, hasMate
 }
 
-// classifyNeighbor determines if a contiguous neighbor is a contender, a mate,
-// or neither, following the legacy sex rules:
-//   - A contender (for combat) is ANY adult, regardless of sex.
-//   - A mate (for courtship) is an OPPOSITE-SEX adult only.
+// Decision (item 18, user): the former fight/court "detection boosts" were not
+// part of the legacy and were removed; fight/court weights come only from the
+// interaction matrices and vdecision formulas, gated by contiguity filters.
 //
-// Only adults (SituationRegular, with a defined sex) qualify; immature agents
-// and eggs never trigger combat or courtship.
-func classifyNeighbor(agentSex, otherSex, otherSituation uint8) (contender, mate bool) {
-	if otherSituation != world.SituationRegular {
+// contiguousAdults reports whether a contiguous adult (rounded distance <= 1,
+// any situation, like the legacy HayMachos/HayHembras) is a contender and
+// whether one is a potential mate (opposite sex). It is independent of the
+// perception radius, as in the legacy, where contiguity is tracked in the same
+// loop but not gated by the radius. The perceiver must itself be sexed.
+func contiguousAdults(w *world.World, idx int, grid *spatial.Grid) (hasContender, hasMate bool) {
+	a := w.Agents
+	if grid == nil || (a.Sex[idx] != world.SexMale && a.Sex[idx] != world.SexFemale) {
 		return false, false
 	}
-	// The perceiver itself must be a sexed adult to fight or court.
-	if agentSex != world.SexMale && agentSex != world.SexFemale {
-		return false, false
-	}
-	if otherSex != world.SexMale && otherSex != world.SexFemale {
-		return false, false
-	}
-	contender = true // Any adult neighbor is a potential combat opponent.
-	mate = (agentSex == world.SexMale && otherSex == world.SexFemale) ||
-		(agentSex == world.SexFemale && otherSex == world.SexMale)
-	return contender, mate
-}
-
-// applyAgentDetectionBoosts reinforces fight/court weights when a contender or
-// mate is contiguous — but ONLY for behaviors the agent already has a positive
-// configured weight for. If a prototype has no combat/courtship tendency
-// (the default), detecting a neighbor adds nothing, so agents wander past each
-// other instead of getting locked into spontaneous combat ("the game of the
-// enchanted"). This must run AFTER applyBaseTendencies so the base weights
-// (from the user's VDecision formulas) are already present.
-func applyAgentDetectionBoosts(a *world.AgentArrays, idx int, cfg world.Config, hasContender, hasMate bool) {
-	vdBase := idx * cfg.NumBehaviors
-	fightDisplayIdx := cfg.BehaviorIdx(world.BehOffFightAttack)
-	fightEscalateIdx := cfg.BehaviorIdx(world.BehOffFightDefend)
-	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
-	courtEscalateIdx := cfg.BehaviorIdx(world.BehOffCourtEscalate)
-	// boostIfConfigured adds `boost` to slot only if the slot already has a
-	// positive base weight (i.e. the user enabled that behavior).
-	boostIfConfigured := func(slot int, boost int32) {
-		if slot < cfg.NumBehaviors && a.VDecision[vdBase+slot] > 0 {
-			a.VDecision[vdBase+slot] += boost
+	ax, ay := a.PosX[idx], a.PosY[idx]
+	for _, cIdx := range grid.QueryRadiusExact(ax, ay, contiguousQueryRadius, a.PosX, a.PosY) {
+		if cIdx == int32(idx) || int(cIdx) >= a.Count || a.StageID[cIdx] != -1 {
+			continue
+		}
+		if a.Sex[cIdx] != world.SexMale && a.Sex[cIdx] != world.SexFemale {
+			continue
+		}
+		if distance(ax, ay, a.PosX[cIdx], a.PosY[cIdx]) > contiguousDistance {
+			continue
+		}
+		hasContender = true
+		if isOppositeSex(a.Sex[idx], a.Sex[cIdx]) {
+			hasMate = true
 		}
 	}
-
-	if hasContender {
-		boostIfConfigured(fightDisplayIdx, fightBoostDisplay)
-		boostIfConfigured(fightEscalateIdx, fightBoostEscalate)
-	}
-	if hasMate {
-		boostIfConfigured(courtDisplayIdx, courtBoostDisplay)
-		boostIfConfigured(courtEscalateIdx, courtBoostEscalate)
-	}
+	return hasContender, hasMate
 }
 
 // applyBaseTendencies evaluates the base tendency formulas for the agent's prototype/stage.
@@ -910,17 +874,32 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	courtDisplayIdx := cfg.BehaviorIdx(world.BehOffCourtDisplay)
 	courtEscalateIdx := cfg.BehaviorIdx(world.BehOffCourtEscalate)
 	ovipositIdx := cfg.BehaviorIdx(world.BehOffOviposit)
-	// --- Disable feeding if reserve is at max for that nutrient ---
-	if ref != nil {
-		for n := 0; n < cfg.NumResourceTypes && n < cfg.NumNutrients; n++ {
-			feedIdx := behaviorOffsetFeed + n
-			if feedIdx < cfg.NumBehaviors {
-				reserveBase := idx * cfg.NumNutrients
-				if n < len(ref.MaxReserves) && a.Reserves[reserveBase+n] >= ref.MaxReserves[n] {
-					a.VDecision[vdBase+feedIdx] = 0
-				}
-			}
+	// --- Disable feeding without a contiguous source of that type, or if the
+	// reserve is at max (legacy: not HayDinamicos[n] or reserve = maximum) ---
+	for n := 0; n < cfg.NumResourceTypes && n < cfg.NumNutrients; n++ {
+		feedIdx := behaviorOffsetFeed + n
+		if feedIdx >= cfg.NumBehaviors {
+			continue
 		}
+		noSource := ctx.ResourceGrid == nil ||
+			contiguousSource(w, a.PosX[idx], a.PosY[idx], a.Direction[idx], int32(n), false, true, ctx.ResourceGrid) < 0
+		atMax := ref != nil && n < len(ref.MaxReserves) &&
+			a.Reserves[idx*cfg.NumNutrients+n] >= ref.MaxReserves[n]
+		if noSource || atMax {
+			a.VDecision[vdBase+feedIdx] = 0
+		}
+	}
+
+	// --- Disable fight/courtship without a contiguous contender/mate (legacy
+	// HayContrincante / HayPareja) ---
+	hasContender, hasMate := contiguousAdults(w, idx, ctx.AgentGrid)
+	if !hasContender {
+		zeroIfValid(a.VDecision, vdBase+fightDisplayIdx, cfg.NumBehaviors)
+		zeroIfValid(a.VDecision, vdBase+fightEscalateIdx, cfg.NumBehaviors)
+	}
+	if !hasMate {
+		zeroIfValid(a.VDecision, vdBase+courtDisplayIdx, cfg.NumBehaviors)
+		zeroIfValid(a.VDecision, vdBase+courtEscalateIdx, cfg.NumBehaviors)
 	}
 
 	// --- Disable fight if in refractory period ---
@@ -962,14 +941,9 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	// oviposition site OR onto a contiguous adult agent (carried eggs), so
 	// oviposition is only vetoed when NEITHER carrier is available. ---
 	if ovipositIdx < cfg.NumBehaviors {
-		hasCarrier := false
-		if ctx.ResourceGrid != nil &&
-			findContiguousOvipositionSite(w, a.PosX[idx], a.PosY[idx], ctx.ResourceGrid) >= 0 {
-			hasCarrier = true
-		} else if ctx.AgentGrid != nil &&
-			findContiguousAgent(w, idx, a.PosX[idx], a.PosY[idx], ctx.AgentGrid, false) >= 0 {
-			hasCarrier = true
-		}
+		hasCarrier := hasContender || (ctx.ResourceGrid != nil &&
+			contiguousSource(w, a.PosX[idx], a.PosY[idx], a.Direction[idx],
+				world.ResourceTypeOvipositionSite, true, true, ctx.ResourceGrid) >= 0)
 		if a.Sex[idx] == world.SexMale || a.FertilizedCount(idx) == 0 || !hasCarrier {
 			a.VDecision[vdBase+ovipositIdx] = 0
 		}
@@ -980,7 +954,7 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 		isCritical := false
 		reserveBase := idx * cfg.NumNutrients
 		for n := 0; n < cfg.NumNutrients; n++ {
-			if n < len(ref.CriticalReserves) && a.Reserves[reserveBase+n] <= ref.CriticalReserves[n] {
+			if n < len(ref.CriticalReserves) && a.Reserves[reserveBase+n] < ref.CriticalReserves[n] {
 				isCritical = true
 				break
 			}
@@ -1131,10 +1105,19 @@ func absoluteDirection(agentDir uint8, relDir uint8) uint8 {
 
 // --- Small helpers to reduce cognitive complexity ---
 
+// roundingMargin widens exact spatial queries so that every element whose
+// ROUNDED distance is <= R is returned: round(d) <= R holds for d < R+0.5.
+const roundingMargin = 0.5
+
+// distance is the legacy Distancia: Round(Sqrt(dx²+dy²)) with banker's
+// rounding (Pascal Round). It is an integer-valued float64. With integer
+// positions the square root is never exactly x.5, so ties cannot occur.
+// Perception radii, attractiveness falloff and contiguity (<= 1) all use it,
+// so radius 1 sees the 8 neighbours and radius 3 sees the legacy disc.
 func distance(x1, y1, x2, y2 float64) float64 {
 	dx := x2 - x1
 	dy := y2 - y1
-	return math.Sqrt(dx*dx + dy*dy)
+	return math.RoundToEven(math.Sqrt(dx*dx + dy*dy))
 }
 
 func maxFloat64(s []float64) float64 {
@@ -1204,7 +1187,7 @@ func clampPositive(v int32) int32 {
 
 func isReserveCritical(a *world.AgentArrays, idx int, cfg world.Config) bool {
 	for n := 0; n < cfg.NumNutrients; n++ {
-		if a.Reserves[idx*cfg.NumNutrients+n] <= criticalReserveLevel {
+		if a.Reserves[idx*cfg.NumNutrients+n] < criticalReserveLevel {
 			return true
 		}
 	}

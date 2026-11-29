@@ -13,8 +13,8 @@ func TestGroupSubstrateRowsSharesIdenticalPerceivers(t *testing.T) {
 		{substrateIdx: 1, perceiverIdx: 3, attr: 10, radius: 5, interVec: vec},
 		// Perceiver 2 differs in radius.
 		{substrateIdx: 1, perceiverIdx: 2, attr: 10, radius: 7, interVec: vec},
-		// Perceiver 4 only has a row that adds nothing (radius 0).
-		{substrateIdx: 1, perceiverIdx: 4, attr: 10, radius: 0, interVec: vec},
+		// Perceiver 4 only has a row that adds nothing (negative radius).
+		{substrateIdx: 1, perceiverIdx: 4, attr: 10, radius: -1, interVec: vec},
 		// Perceiver 5 has no row at all.
 	}
 	slotOf, numSlots, reps := groupSubstrateRows(rows, 6)
@@ -35,5 +35,17 @@ func TestGroupSubstrateRowsSharesIdenticalPerceivers(t *testing.T) {
 		if reps[p] != w {
 			t.Errorf("reps[%d] = %v, want %v", p, reps[p], w)
 		}
+	}
+}
+
+// A row with radius 0 perceives the agent's own cell (legacy Dist <= Rad), so
+// it is effective; only a negative radius adds nothing.
+func TestSubstrateRadiusZeroIsEffective(t *testing.T) {
+	vec := []int32{0, 0, 5}
+	if !effectiveSubstrateRow(substrateAttrRow{substrateIdx: 1, radius: 0, interVec: vec}) {
+		t.Error("radius 0 with an interaction vector must be effective")
+	}
+	if effectiveSubstrateRow(substrateAttrRow{substrateIdx: 1, radius: -1, interVec: vec}) {
+		t.Error("negative radius must not be effective")
 	}
 }
