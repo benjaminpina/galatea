@@ -302,7 +302,13 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			if err := velRows.Scan(&subID, &velF); err != nil {
 				continue
 			}
-			registry.Compile(fmt.Sprintf("substrate_velocity.%d", subID), velF)
+			// Key by 0-based substrate index, the same index the world map
+			// and substrateVelocity use.
+			subIdx, ok := w.Config.SubstrateIndex(subID)
+			if !ok {
+				continue
+			}
+			registry.Compile(fmt.Sprintf("substrate_velocity.%d", subIdx), velF)
 		}
 	}
 
@@ -1284,8 +1290,8 @@ func loadSubstrateAttr(
 		if err := dbRows.Scan(&substrateID, &perStage, &perProto, &formula, &radiusFormula); err != nil {
 			continue
 		}
-		substrateIdx := int(substrateID - 1)
-		if substrateIdx < 0 || substrateIdx >= cfg.NumSubstrates {
+		substrateIdx, ok := cfg.SubstrateIndex(substrateID)
+		if !ok {
 			continue
 		}
 
@@ -1413,8 +1419,8 @@ func buildConstantSubstrateInteraction(
 		if err := rows.Scan(&substrateID, &perStage, &perProto, &behaviorIdx, &formula); err != nil {
 			continue
 		}
-		substrateIdx := int(substrateID - 1)
-		if substrateIdx < 0 || behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
+		substrateIdx, ok := cfg.SubstrateIndex(substrateID)
+		if !ok || behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
 			continue
 		}
 		isConst := registry.IsConstantFormula(formula)
@@ -1769,8 +1775,8 @@ func compileInteractionSubstrates(db *storage.DB, registry *formulas.Registry, c
 		if err := rows.Scan(&substrateID, &perStage, &perProto, &behaviorIdx, &formula); err != nil {
 			continue
 		}
-		substrateIdx := int(substrateID - 1)
-		if substrateIdx < 0 || behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
+		substrateIdx, ok := cfg.SubstrateIndex(substrateID)
+		if !ok || behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
 			continue
 		}
 		for _, p := range resolveIdxOrAll(perStage, perProto, protoMap, all) {

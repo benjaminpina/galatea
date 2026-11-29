@@ -67,6 +67,18 @@ type Config struct {
 	// resolves a mixed cell into its components at runtime instead of treating
 	// it as an opaque id. Indexed by 0-based substrate index.
 	SubstrateComposition [][]SubstrateComponent
+	// SubstrateIDToIdx maps a substrate's database ID to its 0-based index
+	// (position in the sort_order-ordered list). It is the ONLY way to convert
+	// a substrate ID read from any table (map, velocities, attractiveness,
+	// interaction, compositions) into an index; IDs need not be contiguous.
+	SubstrateIDToIdx map[int64]int
+}
+
+// SubstrateIndex returns the 0-based index of the substrate with the given
+// database ID, and false if no such substrate exists.
+func (cfg Config) SubstrateIndex(id int64) (int, bool) {
+	idx, ok := cfg.SubstrateIDToIdx[id]
+	return idx, ok
 }
 
 // SubstrateComponent is one simple-substrate share of a mixed substrate:

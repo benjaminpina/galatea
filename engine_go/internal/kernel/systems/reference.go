@@ -58,7 +58,7 @@ func NewAgentRef(numNutrients, numBehaviors int) *AgentRef {
 //   - "behavior_cost.<behaviorIdx>.<nutrientIdx>"
 //   - "gamete_cost.<M|F>.<nutrientIdx>"
 //   - "reproduction.max_gametes"
-//   - "substrate_velocity.<substrateId>"
+//   - "substrate_velocity.<substrateIdx>" (0-based index)
 func EvalRefValues(
 	w *world.World,
 	idx int,

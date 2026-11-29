@@ -73,16 +73,10 @@ func insertAttr(t *testing.T, db *storage.DB, substrate int64, stage, proto *int
 }
 
 // cellValueFor returns the value stored in substrate_map_rows for a cell that
-// the engine must see as the given 0-based substrate index.
-//
-// KNOWN ISSUE (see docs/PENDIENTES.md proposal): the editor stores 1-based
-// substrate IDs (0 = empty cell, enforced by validateSubstrateMap), but the
-// engine reads the stored value directly as a 0-based index
-// (perception.go, engine.go buildSubstrateAttractiveness, reference.go). Until
-// that is fixed the stored value equals the index, so substrate index 0 cannot
-// be placed on a map. If the engine is fixed to use value-1, change ONLY this
-// function to `return idx + 1`.
-func cellValueFor(idx int) int { return idx }
+// the engine must see as the given 0-based substrate index. The editor stores
+// 1-based substrate IDs (0 = empty cell) and loadSubstrateMap converts them to
+// 0-based indices in one place.
+func cellValueFor(idx int) int { return idx + 1 }
 
 // setSubstrateMap overwrites the 30x30 map with fn(x,y) = 0-based substrate index.
 func setSubstrateMap(t *testing.T, db *storage.DB, fn func(x, y int) int) {
@@ -394,8 +388,8 @@ func TestSubstrateFieldEquivalentToPerAgentSweep(t *testing.T) {
 	insertAttr(t, db, idSand, nil, nil, "5", "4")
 	insertAttr(t, db, idRock, i64(1), nil, "-6", "2")
 	insertAttr(t, db, idMud, nil, i64(protoFemaleID), "7", "3")
-	// Indices 1..3 only (see cellValueFor): Sand, Rock, Mud.
-	setSubstrateMap(t, db, func(x, y int) int { return 1 + (x/3+y/2)%3 })
+	// All four substrates, including index 0 (Grass): Grass, Sand, Rock, Mud.
+	setSubstrateMap(t, db, func(x, y int) int { return (x/3 + y/2) % 4 })
 
 	e, err := Build(db, DefaultEngineConfig(1))
 	if err != nil {
@@ -514,6 +508,145 @@ func compileAttrForSweep(t *testing.T, db *storage.DB, e *Engine, substrateIdx, 
 					t.Fatal(err)
 				}
 			}
+		}
+	}
+}
+
+// Each map ID must produce the velocity and interaction of its OWN substrate
+// (ID 1 is not treated as ID 2) and the last ID must be in range.
+func TestSubstrateMapIDsMapToOwnSubstrate(t *testing.T) {
+	db := substrateFixture(t)
+	defer db.Close()
+	for id, v := range map[int64]string{idGrass: "2", idSand: "3", idRock: "5"} {
+		if _, err := db.Conn.Exec(
+			"INSERT OR REPLACE INTO substrate_velocities (substrate_id, velocity_formula) VALUES (?, ?)", id, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insertInter(t, db, idGrass, nil, nil, 0, "10")
+	insertInter(t, db, idSand, nil, nil, 0, "20")
+	insertInter(t, db, idRock, nil, nil, 0, "30")
+	// Stored IDs 1..4 by column (x%4 + 1); ID 4 is the last substrate (Mud).
+	rawMap := func(x, y int) int { return x % 4 }
+	setSubstrateMap(t, db, rawMap)
+	e, err := Build(db, DefaultEngineConfig(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := e.World.Config
+	for x := 0; x < 4; x++ {
+		if got := int(e.World.Substrates.Get(x, 10)); got != x {
+			t.Fatalf("cell x=%d: loaded index %d, want %d (stored ID %d)", x, got, x, x+1)
+		}
+	}
+	// Grass 2, Sand 3, Rock 5, Mud = round(0.5*2 + 0.5*3) = 3.
+	wantSpeed := []int32{2, 3, 5, 3}
+	// Interaction beh0: Grass 10, Sand 20, Rock 30, Mud = round(0.5*10+0.5*20) = 15.
+	wantInter := []int32{10, 20, 30, 15}
+	for x := 0; x < 4; x++ {
+		isolateAgents(e)
+		a := e.World.Agents
+		a.PosX[0], a.PosY[0] = float64(x), 10
+		a.StageID[0] = 0
+		a.Direction[0] = 2
+		ref := systems.NewAgentRef(cfg.NumNutrients, cfg.NumBehaviors)
+		systems.EvalRefValues(e.World, 0, e.Registry, e.Eval, e.EnvBuilder, ref)
+		if ref.Speed != wantSpeed[x] {
+			t.Errorf("ID %d: speed = %d, want %d", x+1, ref.Speed, wantSpeed[x])
+		}
+		for i := range a.VDecision {
+			a.VDecision[i] = 0
+		}
+		systems.Perceive(e.testPerceptionContext(e.substrateField, e.dynamicSubstrates), 0)
+		if got := a.VDecision[0]; got != wantInter[x] {
+			t.Errorf("ID %d: interaction beh0 = %d, want %d", x+1, got, wantInter[x])
+		}
+	}
+}
+
+// A stored ID that is 0 or above the substrate count is rejected at load.
+func TestSubstrateMapRejectsOutOfRangeID(t *testing.T) {
+	for _, bad := range []int{0, 5} { // 4 substrates: valid IDs are 1..4
+		db := substrateFixture(t)
+		setSubstrateMap(t, db, func(x, y int) int { return 0 })
+		if _, err := db.Conn.Exec(
+			"UPDATE substrate_map_rows SET map_data = REPLACE(map_data, '1', ?) WHERE environment_id = 1 AND y_coord = 0",
+			string(rune('0'+bad))); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Build(db, DefaultEngineConfig(1)); err == nil {
+			t.Errorf("stored ID %d: expected a validation error", bad)
+		}
+		db.Close()
+	}
+}
+
+// Substrate IDs need not be contiguous: after deleting Rock (ID 3) the IDs are
+// 1, 2, 4 and Mud (ID 4) is index 2. Map, velocity, interaction and the mixed
+// composition must all resolve through the same ID -> index mapping.
+func TestSubstrateNonContiguousIDs(t *testing.T) {
+	db := substrateFixture(t)
+	defer db.Close()
+	if _, err := db.Conn.Exec("DELETE FROM substrates WHERE id = ?", idRock); err != nil {
+		t.Fatal(err)
+	}
+	for id, v := range map[int64]string{idGrass: "2", idSand: "3", idMud: "9"} {
+		if _, err := db.Conn.Exec(
+			"INSERT OR REPLACE INTO substrate_velocities (substrate_id, velocity_formula) VALUES (?, ?)", id, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insertInter(t, db, idGrass, nil, nil, 0, "10")
+	insertInter(t, db, idSand, nil, nil, 0, "20")
+	// Stored IDs by column: 1 (Grass), 2 (Sand), 4 (Mud).
+	ids := []int{1, 2, 4}
+	for y := 0; y < 30; y++ {
+		row := ""
+		for x := 0; x < 30; x++ {
+			if x > 0 {
+				row += ","
+			}
+			row += string(rune('0' + ids[x%3]))
+		}
+		if _, err := db.Conn.Exec(
+			"UPDATE substrate_map_rows SET map_data = ? WHERE environment_id = 1 AND y_coord = ?", row, y); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e, err := Build(db, DefaultEngineConfig(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := e.World.Config
+	if cfg.NumSubstrates != 3 {
+		t.Fatalf("NumSubstrates = %d, want 3", cfg.NumSubstrates)
+	}
+	if !cfg.IsMixedSubstrate(2) {
+		t.Fatal("Mud must be the mixed substrate at index 2")
+	}
+	// Mud velocity is the weighted combination of Grass and Sand (not its own row).
+	wantSpeed := []int32{2, 3, 3}
+	wantInter := []int32{10, 20, 15}
+	for x := 0; x < 3; x++ {
+		if got := int(e.World.Substrates.Get(x, 10)); got != x {
+			t.Fatalf("cell x=%d: index %d, want %d", x, got, x)
+		}
+		isolateAgents(e)
+		a := e.World.Agents
+		a.PosX[0], a.PosY[0] = float64(x), 10
+		a.StageID[0] = 0
+		a.Direction[0] = 2
+		ref := systems.NewAgentRef(cfg.NumNutrients, cfg.NumBehaviors)
+		systems.EvalRefValues(e.World, 0, e.Registry, e.Eval, e.EnvBuilder, ref)
+		if ref.Speed != wantSpeed[x] {
+			t.Errorf("index %d: speed = %d, want %d", x, ref.Speed, wantSpeed[x])
+		}
+		for i := range a.VDecision {
+			a.VDecision[i] = 0
+		}
+		systems.Perceive(e.testPerceptionContext(e.substrateField, e.dynamicSubstrates), 0)
+		if got := a.VDecision[0]; got != wantInter[x] {
+			t.Errorf("index %d: interaction beh0 = %d, want %d", x, got, wantInter[x])
 		}
 	}
 }

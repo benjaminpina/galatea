@@ -120,11 +120,15 @@ func loadConfig(db *storage.DB, environmentID int64) (Config, error) {
 		return cfg, err
 	}
 	cfg.NumSubstrates = len(substrates)
+	cfg.SubstrateIDToIdx = make(map[int64]int, len(substrates))
+	for i, sub := range substrates {
+		cfg.SubstrateIDToIdx[sub.ID] = i
+	}
 
 	// Mixed-substrate compositions: resolve each mixed substrate into its
 	// simple-substrate components (as 0-based indices + fractions), so the
 	// kernel can combine their velocity and interaction contributions.
-	cfg.SubstrateComposition = loadSubstrateCompositions(subRepo, substrates)
+	cfg.SubstrateComposition = loadSubstrateCompositions(subRepo, substrates, cfg.SubstrateIDToIdx)
 
 	// Environment dimensions.
 	envRepo := storage.NewEnvironmentRepo(db)
@@ -176,7 +180,17 @@ func loadConfig(db *storage.DB, environmentID int64) (Config, error) {
 	return cfg, nil
 }
 
+// emptySubstrateCell marks a map cell with no substrate assigned (stored 0) or
+// with an ID outside the defined substrates. validateSubstrateMap rejects it.
+const emptySubstrateCell int32 = -1
+
 // loadSubstrateMap reads the substrate map rows from the DB and fills the grid.
+//
+// substrate_map_rows stores substrate database IDs (0 = empty cell), as written
+// by the editor. This is the ONLY place where they are converted: the grid in
+// memory holds 0-based substrate indices (resolved through
+// Config.SubstrateIDToIdx, like every other substrate table), so no consumer
+// (perception, reference, substrate field, GUI) adds or subtracts on its own.
 func loadSubstrateMap(db *storage.DB, w *World, environmentID int64) error {
 	rows, err := db.Conn.Query(
 		"SELECT y_coord, map_data FROM substrate_map_rows WHERE environment_id = ? ORDER BY y_coord",
@@ -193,13 +207,22 @@ func loadSubstrateMap(db *storage.DB, w *World, environmentID int64) error {
 		if err := rows.Scan(&y, &data); err != nil {
 			return err
 		}
-		// Parse comma-separated substrate IDs.
+		// Parse comma-separated substrate IDs into 0-based indices.
+		toIdx := func(id int32) int32 {
+			if idx, ok := w.Config.SubstrateIndex(int64(id)); ok {
+				return int32(idx)
+			}
+			if w.Config.NumSubstrates == 0 {
+				return 0 // No substrates defined: nothing to index, keep a safe value.
+			}
+			return emptySubstrateCell
+		}
 		x := 0
 		num := int32(0)
 		for _, ch := range data {
 			if ch == ',' {
 				if x < w.Substrates.Width {
-					w.Substrates.Set(x, y, num)
+					w.Substrates.Set(x, y, toIdx(num))
 				}
 				x++
 				num = 0
@@ -209,20 +232,21 @@ func loadSubstrateMap(db *storage.DB, w *World, environmentID int64) error {
 		}
 		// Handle last value (no trailing comma).
 		if x < w.Substrates.Width {
-			w.Substrates.Set(x, y, num)
+			w.Substrates.Set(x, y, toIdx(num))
 		}
 	}
 	return rows.Err()
 }
 
-// validateSubstrateMap checks that no cells are empty (value 0) when substrates exist.
+// validateSubstrateMap checks that every cell holds a valid substrate when
+// substrates exist (stored 0 or an ID above the substrate count is rejected).
 func validateSubstrateMap(w *World) error {
 	if w.Config.NumSubstrates == 0 {
 		return nil // No substrates defined yet, nothing to validate.
 	}
 	for y := 0; y < w.Substrates.Height; y++ {
 		for x := 0; x < w.Substrates.Width; x++ {
-			if w.Substrates.Get(x, y) == 0 {
+			if v := w.Substrates.Get(x, y); v < 0 || int(v) >= w.Config.NumSubstrates {
 				return fmt.Errorf(
 					"substrate map has empty cell at (%d, %d); all cells must have a substrate assigned before running simulation",
 					x, y,
@@ -436,13 +460,7 @@ func parseInt32(s string, defaultVal int32) int32 {
 // components of each mixed substrate. `substrates` is the sort_order-ordered
 // list (so its position is the 0-based substrate index used by SubstrateMap).
 // Percentages are converted to fractions in [0,1].
-func loadSubstrateCompositions(subRepo *storage.SubstrateRepo, substrates []storage.Substrate) [][]SubstrateComponent {
-	// Map substrate DB id -> 0-based index (position in the ordered list).
-	idToIdx := make(map[int64]int, len(substrates))
-	for i, s := range substrates {
-		idToIdx[s.ID] = i
-	}
-
+func loadSubstrateCompositions(subRepo *storage.SubstrateRepo, substrates []storage.Substrate, idToIdx map[int64]int) [][]SubstrateComponent {
 	comp := make([][]SubstrateComponent, len(substrates))
 	for i, s := range substrates {
 		if !s.IsMixed {

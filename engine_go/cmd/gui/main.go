@@ -219,9 +219,11 @@ func (g *Game) drawSubstrates(screen *ebiten.Image) {
 	for y := 0; y < g.gridHeight; y++ {
 		for x := 0; x < g.gridWidth; x++ {
 			subID := w.Substrates.Get(x, y)
+			// The grid holds 0-based substrate indices; colors[0] is the
+			// empty-cell color and colors[i+1] belongs to substrate index i.
 			clr := g.substrateColors[0]
-			if int(subID) < len(g.substrateColors) {
-				clr = g.substrateColors[subID]
+			if int(subID)+1 > 0 && int(subID)+1 < len(g.substrateColors) {
+				clr = g.substrateColors[subID+1]
 			}
 
 			px := ox + float32(x)*cs
@@ -542,29 +544,29 @@ func loadNutrientColors(db *storage.DB, numNutrients int) []color.RGBA {
 	return colors
 }
 
-// Index 0 = empty/default (black), indices 1..N correspond to substrate IDs.
+// Index 0 = empty/default (black); index i+1 is the color of the substrate at
+// 0-based index i (position in the sort_order list, as the world map uses).
 func loadSubstrateColors(db *storage.DB, numSubstrates int) []color.RGBA {
 	colors := make([]color.RGBA, numSubstrates+1)
 	colors[0] = color.RGBA{20, 20, 25, 255} // Empty cell.
-
-	rows, err := db.Conn.Query("SELECT id, color FROM substrates ORDER BY sort_order")
+	rows, err := db.Conn.Query("SELECT color FROM substrates ORDER BY sort_order")
 	if err != nil {
 		return colors
 	}
 	defer rows.Close()
-
+	idx := 0
 	for rows.Next() {
-		var id int64
 		var colorVal int
-		if err := rows.Scan(&id, &colorVal); err != nil {
+		if err := rows.Scan(&colorVal); err != nil {
 			continue
 		}
-		if int(id) <= numSubstrates {
+		if idx < numSubstrates {
 			r := uint8((colorVal >> 16) & 0xFF)
 			g := uint8((colorVal >> 8) & 0xFF)
 			b := uint8(colorVal & 0xFF)
-			colors[id] = color.RGBA{r, g, b, 255}
+			colors[idx+1] = color.RGBA{r, g, b, 255}
 		}
+		idx++
 	}
 	return colors
 }

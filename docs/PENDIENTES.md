@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 12 y 13 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 es un repaso sistemático para encontrar lo que esta lista no conoce. El ítem 11 es opcional.
 El ítem 14 cierra con la documentación.
-El ítem 1 ya está hecho.
+Los ítems 1 y 2 ya están hechos.
 
 **Después del ítem 10** pueden aparecer hallazgos nuevos. Insértalos en este documento según
 su severidad y renumera, para que el número siga coincidiendo con el orden de atención.
@@ -20,7 +20,7 @@ su severidad y renumera, para que el número siga coincidiendo con el orden de a
 | Orden | Ítem | Prioridad |
 |---|---|---|
 | 1 | ~~Consistencia de la carga de interacción de sustratos y tests con base de datos~~ **HECHO** | Alta |
-| 2 | Índice de sustrato del mapa desfasado en uno | Alta |
+| 2 | ~~Índice de sustrato del mapa desfasado en uno~~ **HECHO** | Alta |
 | 3 | Medir el rendimiento real y revisar costos del campo de sustratos | Alta |
 | 4 | Clasificación constante/dinámica en atractividad de agentes y fuentes | Alta |
 | 5 | Filas "cualquiera" y específicas duplicadas en atractividad de sustratos | Media |
@@ -131,7 +131,17 @@ queda en falso sin necesidad. Los builders nuevos (`loadSubstrateAttr`,
 
 ---
 
-## Ítem 2. Índice de sustrato del mapa desfasado en uno
+## Ítem 2. Índice de sustrato del mapa desfasado en uno (HECHO)
+
+**Estado:** hecho. `loadSubstrateMap` convierte el ID guardado a índice 0-based en un solo
+punto. Se agregó `Config.SubstrateIDToIdx` y `Config.SubstrateIndex(id)` (posición según
+`sort_order`, sin suponer IDs contiguos) y todas las tablas de sustratos lo usan: mapa,
+velocidades (`substrate_velocity.<idx>`), atractividad, interacción y composiciones. Un ID 0
+o inexistente en el mapa se rechaza en `validateSubstrateMap`. El visualizador
+(`cmd/gui`) indexa colores por posición. Tests nuevos en
+`kernel/substrate_interaction_test.go`: `TestSubstrateMapIDsMapToOwnSubstrate`,
+`TestSubstrateMapRejectsOutOfRangeID` y `TestSubstrateNonContiguousIDs`; el test de
+equivalencia incluye el índice 0. No se probó el editor Flutter con un proyecto real.
 
 **Prioridad:** alta. **Depende de:** ítem 1.
 **Por qué va en este lugar.** Cambia los resultados de velocidad, interacción y atractividad
