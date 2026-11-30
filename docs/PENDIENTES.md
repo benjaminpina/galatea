@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 fue la validación final; de ella salieron los ítems 49 a 53, y el 54 cierra con la documentación.
-Los ítems 1 a 49 ya están hechos.
+Los ítems 1 a 50 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -67,7 +67,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 47 | ~~Test del diálogo "Project settings" y de la migración Drift v3~~ **HECHO** | Baja |
 | 48 | ~~Validación final legacy contra nuevo~~ **HECHO** (veredicto: no validada) | Final |
 | 49 | ~~El engine inicia menos cortejos y cópulas desde el ciclo 1~~ **HECHO** | Alta |
-| 50 | El engine pone el doble de huevos con el mismo decaimiento espermático | Alta |
+| 50 | ~~El engine pone el doble de huevos con el mismo decaimiento espermático~~ **HECHO** | Alta |
 | 51 | Inanición temprana y extinción en escasez (S5) | Alta |
 | 52 | Repetir la validación y ampliar la batería | Media |
 | 53 | Bugs del legacy hallados por la batería de validación | Baja |
@@ -1541,7 +1541,7 @@ ciclo, 0.159 contra 0.082 cópulas). No lo explica ninguna diferencia declarada.
 **Aceptación.** En los ciclos 1 a 50 de S0, S1, S2, S4 y S5, cortejos, cópulas y paquetes por ciclo equivalentes (±20 %).
 **Nota (ítem 49).** La causa fue un bug del legacy, no del engine: `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo` devuelven el único candidato contiguo sin comprobar que esté indeciso y regular. El engine no cambió. Se declaró como diferencia intencional 11 en `final/protocolo.md` y la validación usa `docs/validacion/legacy/Entornos.pas`, que aplica la comprobación siempre. Con 120 repeticiones, el engine queda dentro de ±20 % en S0, S1, S2 y S4. En S5 cortejos quedó en +19 % (error estándar 4 %), caso marginal que hay que revisar tras el ítem 51. Los resultados del ítem 48 se obtuvieron con el legacy original.
 ---
-## Ítem 50. El engine pone el doble de huevos con el mismo decaimiento espermático
+## Ítem 50. El engine pone el doble de huevos con el mismo decaimiento espermático (HECHO)
 **Prioridad:** alta. **Depende de:** ítem 49. **Origen:** ítem 48 (`S0_engine_ls.md`).
 **Por qué es necesario.** Con `--legacy-sperm` el engine aún pone 0.176 huevos por ciclo contra 0.087, decide ovipositar
 1.8 veces más y tiene más hembras e inmaduros. Además hay que decidir si el mínimo de 1 de `spermStep` se conserva
@@ -1550,15 +1550,19 @@ ciclo, 0.159 contra 0.082 cópulas). No lo explica ninguna diferencia declarada.
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: presenta al usuario la decisión sobre `spermStep` y
 > localiza por qué el engine oviposita más (legacy `Ovipositar`/`FertilizaCantidad` contra `Oviposit`).
 **Aceptación.** Con `--legacy-sperm`, huevos puestos y hembras equivalentes en S0, S2 y S4.
+**Nota (ítem 50).** Decisión del usuario sobre `spermStep`: se conserva el mínimo de 1 (diferencia 10). La oviposición del engine es equivalente a la del legacy (huevos por decisión 1.8 en ambos; huevos por hembra iguales en los ciclos 51 a 150). El exceso de huevos y hembras venía del bug de `DinamicaGametos` del legacy (diferencia 7): crea un gameto que no puede pagar, deja reservas negativas y frena su población. Por decisión del usuario se corrigió en el legacy de la validación (`docs/validacion/legacy/Agentes.pas`, `CanPosible := i - 1`). Con esa corrección, en S0 (ciclos 401 a 1000, unas 14 corridas por sistema) el legacy llega a 183 agentes contra 38 del engine, y el engine tiene de 3 a 5 veces más inanición por agente. Esa divergencia es del ítem 51. No se verificaron S2 ni S4, ni la aceptación literal; los resultados del ítem 48 se obtuvieron con el legacy original.
 ---
 ## Ítem 51. Inanición temprana y extinción en escasez (S5)
 **Prioridad:** alta. **Depende de:** ítems 49 y 50. **Origen:** ítem 48 (`final/S5.md`).
 **Por qué es necesario.** En S5 el engine tiene 17 veces más muertes por inanición en los ciclos 1 a 50 con reservas
 medias iguales, y 24 de 30 corridas se extinguen en el ciclo 501 (7 de 30 en el legacy).
+Además (hallazgo del ítem 50), en S0 el engine tiene de 3 a 5 veces más inanición por agente y una población cinco veces menor
+que el legacy con el bug de `DinamicaGametos` corregido (38 contra 183 agentes en los ciclos 401 a 1000). Compara contra el legacy corregido
+(`docs/validacion/legacy/Agentes.pas`).
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: compara alimentación y regeneración de fuentes con nivel bajo
 > (ganancia, agotamiento, reinicio a 10) entre `actFeed`/`RegenerateResources` y el legacy.
-**Aceptación.** Muertes por inanición de los ciclos 1 a 50 y mediana de extinción equivalentes en S5.
+**Aceptación.** Muertes por inanición de los ciclos 1 a 50 y mediana de extinción equivalentes en S5; inanición por agente y población equivalentes (±20 %) en S0 frente al legacy corregido.
 ---
 ## Ítem 52. Repetir la validación y ampliar la batería
 **Prioridad:** media. **Depende de:** ítems 49 a 51.

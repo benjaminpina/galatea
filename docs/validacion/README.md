@@ -19,6 +19,7 @@ Dos validaciones, en orden:
 | `escenario.py` | Define los escenarios S0 a S5 (y S6a, S6, S6b para rendimiento) y los genera en los dos formatos: `legacy/escenario.ngl` y `nuevo/escenario.db`. Uso: `python3 escenario.py S3 DIR`. |
 | `legacy/galateac_val.lpr` | Arnés del legacy. Escribe un CSV por ciclo con conteos, reservas, contadores de eventos, ocupación espacial, distancia a la fuente y alelos. Acepta la semilla como 4.º argumento. |
 | `legacy/ValContadores.pas`, `legacy/Agentes.pas`, `legacy/Proyectos.pas` | Copias de las unidades del legacy con contadores de eventos (marcados `VALIDACION`) y las guardas de punteros liberados. `legacy_pascal/` no se modifica. |
+| `legacy/Agentes.pas` (ítem 50) | Además de los contadores, corrige `DinamicaGametos`: `CanPosible := i - 1`. El legacy original produce un gameto que no puede pagar y deja reservas negativas (diferencia intencional 7 en `final/protocolo.md`). |
 | `legacy/Entornos.pas` | Copia de `legacy_pascal/Entornos.pas` con una sola diferencia (ítem 49): `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo` comprueban siempre que el candidato esté indeciso y regular, también cuando es el único. Ver diferencia intencional 11 en `final/protocolo.md`. |
 | `../../engine_go/cmd/validate` | Arnés del engine. Mismas columnas. Banderas `--seed`, `--sites-only` y `--legacy-sperm`. |
 | `setup_root.sh` | Compila los dos arneses, genera los escenarios y registra el entorno. |
@@ -37,7 +38,7 @@ y muertes por inanición, vejez, decisión de morir y huevo inviable), `occ_cell
 
 ## Bugs del legacy que afectan a la batería
 
-Además de los dos del ítem 32 (anexo) y del candidato único sin comprobar en `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo` (ítem 49, corregido en `legacy/Entornos.pas`): `Combate[i, 0]` fuera de rango en el
+Además de los dos del ítem 32 (anexo) y del candidato único sin comprobar en `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo` (ítem 49, corregido en `legacy/Entornos.pas`) y del gameto de más en `DinamicaGametos` (ítem 50, corregido en `legacy/Agentes.pas`): `Combate[i, 0]` fuera de rango en el
 iniciador de un combate, fórmulas con espacios en las celdas de las matrices
 (`CommaText`), transición entre estadios no ligados con prototipo 0 y
 `Coordenadas fuera de intervalo` con muchos agentes. Detalle en

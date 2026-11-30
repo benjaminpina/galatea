@@ -49,8 +49,13 @@ Una diferencia explicada por esta lista no cuenta como falla.
 6. **Fuga energética en la oviposición** y paquetes espermáticos que nutren a la
    hembra: reglas de dominio ya decididas (ítems 7 y 22).
 7. **Gasto de un gameto de más en `DinamicaGametos`** (legacy, deja reservas
-   negativas): el engine lo corrige. Efecto esperado: algo más de reservas o de
-   huevos en el engine.
+    negativas). El engine lo corrige. **Desde el ítem 50 también se corrige en
+    el legacy de la validación** (`legacy/Agentes.pas`: `CanPosible := i - 1`),
+    de modo que la diferencia ya no cuenta en las comparaciones. Motivo: con el
+    bug, el legacy produce un gameto aunque no pueda pagarlo, las reservas
+    quedan negativas y la población se frena (S0, ciclos 401 a 1000: 38
+    agentes con el bug, 183 sin él; inanición por agente y ciclo 0.0015 contra
+    0.0011). Los resultados del ítem 48 se obtuvieron con el legacy original.
 8. **Fertilización bajo demanda al ovipositar** (ítem 19.1): el engine puede
    fertilizar huevos al ovipositar; el legacy solo en la cópula. Efecto
    esperado: más huevos fertilizados en el engine.
@@ -58,8 +63,10 @@ Una diferencia explicada por esta lista no cuenta como falla.
    espera efecto.
 
 10. **Mínimo de 1 en `spermStep`** (decaimiento de los paquetes espermáticos).
-    Añadida tras la validación (ver `informe.md`, hallazgo 2); su decisión
-    sigue abierta en el ítem 50.
+    **Decisión del ítem 50: se conserva.** En el legacy un paquete cuyo resto
+    cumple `x·tasa < 0.5` no se agota nunca y ocupa su lugar en la espermateca;
+    es un bug evidente y se corrige. La bandera `--legacy-sperm` queda solo
+    para diagnóstico, no para el veredicto.
 11. **Candidato único sin comprobar en el legacy** (añadida en el ítem 49).
     `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo`
     (`legacy_pascal/Entornos.pas`) devuelven el único candidato contiguo sin

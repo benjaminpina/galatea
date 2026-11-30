@@ -1094,7 +1094,7 @@ begin
                 and (CostosGameto.Proteina * i <= NutDisponibles[4])
                   and (i <= MaxGametos) do
       Inc(i);
-  CanPosible := i;
+  CanPosible := i - 1; //VALIDACION: el ciclo sale en el primer i que no alcanza (item 50)
   CanHuevos := Gonada.Contador + Fertilizados.Contador;
   if Gonada.Contador + Fertilizados.Contador + CanPosible
       > Referencia.MaxGametos then
