@@ -57,6 +57,20 @@ Una diferencia explicada por esta lista no cuenta como falla.
 9. **Redondeo y tipos de las fórmulas enteras** (ítem 41): ya alineados; no se
    espera efecto.
 
+10. **Mínimo de 1 en `spermStep`** (decaimiento de los paquetes espermáticos).
+    Añadida tras la validación (ver `informe.md`, hallazgo 2); su decisión
+    sigue abierta en el ítem 50.
+11. **Candidato único sin comprobar en el legacy** (añadida en el ítem 49).
+    `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo`
+    (`legacy_pascal/Entornos.pas`) devuelven el único candidato contiguo sin
+    comprobar que esté indeciso y regular. Con dos o más sí lo comprueban, y el
+    comentario de la función dice que siempre debe hacerse. El engine lo
+    comprueba siempre. Efecto en el legacy original: cortejos y cópulas
+    inflados en los primeros ciclos (S0, ciclos 1 a 50: 0.749 cortejos por ciclo
+    contra 0.411 con la comprobación). La comparación de los ítems 49 y
+    posteriores usa `legacy/Entornos.pas` de este directorio, que aplica la
+    comprobación siempre; los resultados de la validación del ítem 48 se
+    obtuvieron con el legacy original.
 Si aparece una diferencia que ninguno de estos puntos explica, abre un ítem
 nuevo.
 
