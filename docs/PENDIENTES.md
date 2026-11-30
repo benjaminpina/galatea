@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 11 a 25, 27 a 29, 31 y 32 son hallazgos concretos con archivo y línea aproximada. El ítem 10
-fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 25 (los ítems 12 y 23 se
-hallaron al hacer el 11, y los ítems 20 y 21 al hacer el 19). El ítem 26 es opcional. El ítem 30 cierra con la documentación.
-Los ítems 1 a 23 ya están hechos.
+Los ítems 1 a 9, 11 a 26, 28 a 30, 32 y 33 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (los ítems 12 y 23 se
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 27 es opcional. El ítem 31 cierra con la documentación.
+Los ítems 1 a 24 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -41,17 +41,18 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 21 | ~~Viabilidad configurable del huevo en sitios de oviposición~~ **HECHO** | Baja |
 | 22 | ~~Costos faltantes, regeneración, CLI y JSON, comentarios de bugs~~ **HECHO** | Baja |
 | 23 | ~~Fórmulas `vdecision.*` que nadie compila~~ **HECHO** | Baja |
-| 24 | Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico | Baja |
-| 25 | Documentar el orden de fases | Baja |
-| 26 | Validación estadística legacy contra nuevo | Opcional |
-| 27 | Memoria de percepción de sustratos mixtos | Baja |
-| 28 | Semilla de azar opcional para depuración | Baja |
-| 29 | Orden total en la carga de interacción de agentes y fuentes | Baja |
-| 30 | Actualizar la documentación y las métricas | Final |
-| 31 | Genotipo de los agentes iniciales | Media |
-| 32 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
-| 33 | Exportar e importar matrices de interacción en JSON | Baja |
-| 34 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
+| 24 | ~~Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico~~ **HECHO** | Baja |
+| 25 | Tope configurable del radio dinámico de percepción | Baja |
+| 26 | Documentar el orden de fases | Baja |
+| 27 | Validación estadística legacy contra nuevo | Opcional |
+| 28 | Memoria de percepción de sustratos mixtos | Baja |
+| 29 | Semilla de azar opcional para depuración | Baja |
+| 30 | Orden total en la carga de interacción de agentes y fuentes | Baja |
+| 31 | Actualizar la documentación y las métricas | Final |
+| 32 | Genotipo de los agentes iniciales | Media |
+| 33 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
+| 34 | Exportar e importar matrices de interacción en JSON | Baja |
+| 35 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
 
 ---
 
@@ -210,7 +211,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 30 usa estas mediciones).
+documentando cifras (el ítem 31 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -524,7 +525,7 @@ corregidas, esquemas Go y Drift sin divergencias en las tablas que lee el engine
 ## Ítem 10. Repaso sistemático legacy contra engine (HECHO)
 
 **Estado:** hecho. Se recorrieron `TProyecto.Itera` y sus procedimientos y los métodos de `TAgente`/`THuevo`
-contra `Tick` y `systems/`. Sin cambios de código. Hallazgos H1 a H17 repartidos en los ítems 11 a 25
+contra `Tick` y `systems/`. Sin cambios de código. Hallazgos H1 a H17 repartidos en los ítems 11 a 24 y 26
 (con (a) las asignaciones de `Perceive` y (b) el radio dinámico en el ítem 24). Mediciones de (a): 54
 asignaciones y 340 B por llamada; 69 % por `Evaluator.SetInt` (boxing de enteros > 255 en
 `map[string]any`) y 30 % por `util.Itoa` en `applyBaseTendencies`. (b) no se midió. Los hallazgos se
@@ -892,8 +893,8 @@ no se probó a mano.
   estaba documentada (ítem 18). `gofmt` aplicado y comentario suelto de `combineLogic` retirado.
 - Tests: `systems/item22_test.go`, `TestRegenerateResources`, contrato de `behavior_index_test.go`.
 - No verificado: el código Dart de exportar/importar solo pasa `flutter analyze` (sin test ni prueba
-  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 33) y la ausencia de
-  test de ida y vuelta (ítem 34).
+  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 34) y la ausencia de
+  test de ida y vuelta (ítem 35).
 
 ---
 
@@ -917,7 +918,7 @@ origen. Parece código muerto, o una función de pesos base que nunca se conect�
 
 ---
 
-## Ítem 24. Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico
+## Ítem 24. Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico (HECHO)
 
 **Prioridad:** baja. **Depende de:** ítems 10 y 14 (H14, (a), (b)).
 
@@ -939,10 +940,46 @@ origen. Parece código muerto, o una función de pesos base que nunca se conect�
 > un radio dinámico y propón al usuario un tope configurable.
 
 **Aceptación.** `BenchmarkPerceiveFull` sin asignaciones; mediciones antes y después.
+**Resultado.**
+- `vdecision.*` ya se había quitado en el ítem 23. Las claves de `EvalRefValues` ya estaban en `refKeys`.
+- `Evaluator.SetInt` usa una tabla compartida de enteros ya convertidos a `any` (de -1024 a 65535) y
+  omite la escritura si el valor no cambió; `SetFloat` omite la escritura si el valor no cambió. Se
+  descartó guardar punteros en el entorno: las funciones propias (`Max`, `Round`, `Abs`) y `RunInt` los
+  leen como 0 sin avisar. `SetWorldVars` usa `SetInt`. `applyBaseTendencies` usa `TendencyKey` (tabla en
+  `keycache.go`). `BenchmarkPerceiveFull`: de 44 a 0 asignaciones (324 a 0 B) en las tres variantes.
+  Tests: `TestPerceiveZeroAllocs`, `TestSetIntSetFloatDoNotAllocate`.
+- `Engine.refreshRefs` evalúa un `AgentRef` por agente una vez por tick (`tickRefs`); percepción,
+  acción, oviposición, costos, fisiología, gametogénesis y consumo de esperma leen de ahí. El cortejo
+  sigue evaluando `e.agentRef` en el momento. `BenchmarkTick` (10 agentes): de ~121 µs a ~76 µs.
+- Radio dinámico (`radius_bench_test.go`, 200 agentes, por agente y tick): agentes 100×100, 3 µs
+  constante contra 65 µs dinámico; 500×500, 2 µs contra 284 µs (la consulta devuelve todos los
+  agentes y evalúa la fórmula de cada uno). Sustratos 500×500: 2,7 µs con radio 5, 6,7 µs con 15 y
+  38 µs con 50. Decisión del usuario: tope fijo configurable, que pasa al ítem 25.
+- No verificado: `BenchmarkTick` usa solo 10 agentes; ningún test comprueba directamente que cada
+  fase lea de `tickRefs`. Con fórmulas de referencia sin fila para un prototipo, el valor por defecto
+  es el que había en ese `AgentRef` (antes único y compartido, ahora uno por índice de agente).
+---
+## Ítem 25. Tope configurable del radio dinámico de percepción
+**Prioridad:** baja. **Depende de:** ítem 24 (mediciones).
+**Por qué es necesario.** Con un radio dinámico de agentes o fuentes, `pairBuilder.finish` fija la
+cota de consulta en la diagonal de la grilla. La consulta devuelve todos los agentes del mundo y evalúa
+la fórmula de radio de cada uno: 284 µs por agente y tick con 200 agentes en 500×500, contra 2 µs con
+radio constante. En sustratos el barrido cuesta (2r+1)² celdas con r el mayor radio devuelto por las
+fórmulas (38 µs con r = 50).
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: agrega un tope fijo en celdas,
+> `max_perception_radius`, como configuración del proyecto (valor por defecto: la diagonal de la
+> grilla, es decir, sin cambio de comportamiento). Aplícalo como cota de consulta en
+> `pairBuilder.finish` y como límite del radio devuelto por las fórmulas en el barrido de sustratos
+> y en la comparación por par. Agrega el campo al esquema (con migración), al loader y al editor, y
+> documenta que un radio mayor que el tope se recorta. Mide con
+> `BenchmarkDynamicRadiusAgents` y `BenchmarkDynamicRadiusSubstrates` antes y después.
+**Aceptación.** Con el tope por defecto, resultados idénticos a los actuales; con un tope menor, el
+radio efectivo se recorta (test); mediciones antes y después; el editor muestra y guarda el campo.
 
 ---
 
-## Ítem 25. Documentar el orden de fases
+## Ítem 26. Documentar el orden de fases
 
 **Prioridad:** baja. **Depende de:** ítem 10 (H15).
 
@@ -960,15 +997,15 @@ de fidelidad, pero no está documentado.
 
 ---
 
-## Ítem 26. Validación estadística legacy contra nuevo (opcional)
+## Ítem 27. Validación estadística legacy contra nuevo (opcional)
 
-**Prioridad:** opcional. **Depende de:** ítems 10 a 25 (necesita saber qué diferencias quedan
+**Prioridad:** opcional. **Depende de:** ítems 10 a 26 (necesita saber qué diferencias quedan
 abiertas para interpretar las discrepancias).
 
 **Por qué va en este lugar.** El criterio del usuario es que los resultados sean
 estadísticamente semejantes al legacy. Hasta ahora la fidelidad se ha verificado por lectura
 de código y tests unitarios, no por comparación de corridas. Comparar antes de cerrar los
-ítems 1 a 25 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
+ítems 1 a 26 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
 FreePascal) se puede compilar y ejecutar en esta máquina.
 
 **Prompt.**
@@ -988,7 +1025,7 @@ qué no es posible y una alternativa propuesta.
 
 ---
 
-## Ítem 27. Memoria de percepción de sustratos mixtos
+## Ítem 28. Memoria de percepción de sustratos mixtos
 
 **Prioridad:** baja. **Depende de:** decisión del usuario.
 
@@ -1020,7 +1057,7 @@ fija.
 
 ---
 
-## Ítem 28. Semilla de azar opcional para depuración
+## Ítem 29. Semilla de azar opcional para depuración
 
 **Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 10 para no tocar
 código de azar que el repaso vaya a modificar.
@@ -1043,7 +1080,7 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 29. Orden total en la carga de interacción de agentes y fuentes
+## Ítem 30. Orden total en la carga de interacción de agentes y fuentes
 **Prioridad:** baja. **Depende de:** ítem 5.
 **Por qué va en este lugar.** Hallado en el ítem 5. Solo afecta a configuraciones con filas
 duplicadas para el mismo par y conducta, que el editor normalmente no genera. No bloquea nada.
@@ -1058,10 +1095,10 @@ por `rowid`.
 > Agrega un test con dos filas específicas duplicadas para el mismo par y conducta.
 **Aceptación.** Con dos filas duplicadas, siempre gana la de mayor `id`.
 ---
-## Ítem 30. Actualizar la documentación y las métricas
+## Ítem 31. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). Idealmente también del 26 (validación estadística) si se hizo.
+fidelidad). Idealmente también del 27 (validación estadística) si se hizo.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -1074,7 +1111,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
 > y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados del ítem 26 en `docs/validacion/`. Cuenta los tests reales
+> existen, los resultados del ítem 27 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
@@ -1091,13 +1128,13 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 
 ---
 
-## Ítem 31. Genotipo de los agentes iniciales
+## Ítem 32. Genotipo de los agentes iniciales
 
 **Prioridad:** media. **Depende de:** ítem 8 (hallado allí).
 
 **Por qué va en este lugar.** Es una diferencia confirmada que afecta a los resultados de
 todo proyecto con loci, y las fórmulas de reservas iniciales (ítem 8), morfología y longevidad
-leen esas variables. Si el ítem 26 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
+leen esas variables. Si el ítem 27 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
 
 **Por qué es necesario.** `loadAgents` (`world/loader.go`) no asigna genotipo ni dominancia a
 los agentes iniciales: quedan en 0. El legacy fija cada locus continuo y discreto, paterno y
@@ -1118,7 +1155,7 @@ materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `Inserta
 
 ---
 
-## Ítem 32. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
+## Ítem 33. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
 
 **Prioridad:** baja. **Depende de:** ítem 10 (para decidir con el repaso completo) y decisión
 del usuario.
@@ -1148,7 +1185,7 @@ contiguos.
 
 ---
 
-## Ítem 33. Exportar e importar matrices de interacción en JSON
+## Ítem 34. Exportar e importar matrices de interacción en JSON
 
 **Prioridad:** baja. **Depende de:** ítem 22.
 
@@ -1169,9 +1206,9 @@ desconocidas se reportan.
 
 ---
 
-## Ítem 34. Test de ida y vuelta del intercambio JSON en el editor
+## Ítem 35. Test de ida y vuelta del intercambio JSON en el editor
 
-**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 33).
+**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 34).
 
 **Por qué es necesario.** El código Dart de exportar e importar del ítem 22 solo pasó
 `flutter analyze`; no hay test ni prueba manual.

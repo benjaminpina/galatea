@@ -75,7 +75,7 @@ func NewEnvBuilder(eval *Evaluator, cfg world.Config) *EnvBuilder {
 
 // SetWorldVars sets global simulation variables (tick, etc).
 func (b *EnvBuilder) SetWorldVars(w *world.World) {
-	b.eval.Set("Cycles", int(w.Tick))
+	b.eval.SetInt("Cycles", int(w.Tick))
 }
 
 // SetEggVars populates the env with the variables available to an egg (for

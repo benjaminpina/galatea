@@ -199,3 +199,23 @@ func TestPerceiveSubstrateDynamicZeroAllocs(t *testing.T) {
 		t.Fatalf("dynamic substrate sweep allocates %.1f times per agent, want 0", allocs)
 	}
 }
+
+// TestPerceiveZeroAllocs pins the Hot Path rule for the whole Perceive
+// pipeline (SetAgentVars, base tendencies, substrate and filters).
+func TestPerceiveZeroAllocs(t *testing.T) {
+	b := &testing.B{}
+	for _, mode := range []string{"field", "dynamic", "none"} {
+		w := benchWorld(100, 5)
+		ctx := benchContext(b, w, mode)
+		n := w.Agents.Count
+		i := 0
+		Perceive(ctx, 0) // warm up (first-use caches)
+		allocs := testing.AllocsPerRun(200, func() {
+			Perceive(ctx, i%n)
+			i++
+		})
+		if allocs != 0 {
+			t.Errorf("%s: Perceive allocates %.1f times per agent, want 0", mode, allocs)
+		}
+	}
+}

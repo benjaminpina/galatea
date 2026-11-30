@@ -9,7 +9,6 @@ import (
 
 	"galatea/engine/internal/kernel/formulas"
 	"galatea/engine/internal/kernel/spatial"
-	"galatea/engine/internal/kernel/util"
 	"galatea/engine/internal/kernel/world"
 )
 
@@ -836,12 +835,11 @@ func applyBaseTendencies(ctx *PerceptionContext, idx int) {
 	tendBase := idx * 8
 
 	perceiverIdx := getPerceiverIndex(a, idx, cfg)
-	prefix := "tendency." + util.Itoa(perceiverIdx) + "."
 
 	// Tendency keys use the 0-based engine slot (DirNW=0..DirSE=7), matching
 	// how compileTendencies registers them.
 	for d := 0; d < 8; d++ {
-		p := ctx.Formulas.Get(prefix + util.Itoa(d))
+		p := ctx.Formulas.Get(TendencyKey(perceiverIdx, d))
 		if p != nil {
 			val, err := ctx.Eval.RunProgramInt(p)
 			if err == nil {

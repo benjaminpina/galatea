@@ -75,6 +75,10 @@ type Engine struct {
 
 	// Per-agent reference values (reusable, evaluated per tick).
 	agentRef *systems.AgentRef
+	// tickRefs[i] holds agent i's reference values, evaluated once per tick by
+	// refreshRefs (legacy ProveeValoresReferencia runs once per tick). Grown on
+	// demand and never shrunk, so the Hot Path does not allocate once warm.
+	tickRefs []systems.AgentRef
 
 	// Tick callback (optional, called after each tick with tick number).
 	OnTick func(tick int64)
@@ -702,8 +706,11 @@ func (e *Engine) Tick() {
 	// 2. Generate random permutation for agent processing order.
 	perm := e.shuffleAgents(a.Count)
 
+	// 2b. Reference values: evaluated once per agent for the whole tick.
+	// Agent indices are stable until RemoveDeadAgents (step 13).
+	e.refreshRefs()
+
 	// 3. Perceive (in shuffled order).
-	ctx.Ref = e.agentRef
 	for _, idx := range perm {
 		if a.Situation[idx] == world.SituationCombat || a.Situation[idx] == world.SituationCourtship {
 			// Combat/courtship agents skip perception, but their memory must
@@ -711,9 +718,9 @@ func (e *Engine) Tick() {
 			systems.AgeMemory(w, idx)
 			continue
 		}
-		// Evaluate reference values for this agent (needed by filters + speed).
-		systems.EvalRefValues(w, idx, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-		a.Speed[idx] = e.agentRef.Speed
+		ref := &e.tickRefs[idx]
+		ctx.Ref = ref
+		a.Speed[idx] = ref.Speed
 		systems.Perceive(ctx, idx)
 	}
 
@@ -736,8 +743,7 @@ func (e *Engine) Tick() {
 	// 6. Act (all agents). Feeding needs per-agent reference values (feeding
 	// gains + reserve caps), so evaluate them just before acting.
 	for _, idx := range perm {
-		systems.EvalRefValues(w, idx, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-		systems.Act(w, idx, e.agentRef)
+		systems.Act(w, idx, &e.tickRefs[idx])
 	}
 
 	// 6b. Oviposition: females that decided to oviposit deposit their retained
@@ -746,32 +752,31 @@ func (e *Engine) Tick() {
 	// the same nutrient phase below.
 	for _, idx := range perm {
 		if systems.IsOvipositDecision(w, idx) {
-			systems.EvalRefValues(w, idx, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-			e.ReproCfg.MaxGametes = e.agentRef.MaxGametes
-			e.ReproCfg.GameteCosts = e.agentRef.GameteCosts
+			ref := &e.tickRefs[idx]
+			e.ReproCfg.MaxGametes = ref.MaxGametes
+			e.ReproCfg.GameteCosts = ref.GameteCosts
 			systems.Oviposit(w, idx, e.ReproCfg, e.GeneticsCfg)
 		}
 	}
 
 	// 7. Charge nutrient costs (using per-agent evaluated costs).
 	for i := 0; i < a.Count; i++ {
-		systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-		systems.ChargeNutrients(w, i, e.agentRef.BehaviorCosts)
+		systems.ChargeNutrients(w, i, e.tickRefs[i].BehaviorCosts)
 	}
 
 	// 8. Physiological update (age, starvation, old age with dynamic longevity).
 	for i := 0; i < a.Count; i++ {
-		systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-		systems.UpdateAgent(w, i, e.agentRef.Longevity, e.agentRef.MinReserves, e.agentRef.OptimalReserves)
+		ref := &e.tickRefs[i]
+		systems.UpdateAgent(w, i, ref.Longevity, ref.MinReserves, ref.OptimalReserves)
 	}
 
 	// 9. Reproduction: gametogenesis for adults at optimal reserves.
 	for i := 0; i < a.Count; i++ {
 		if a.StageID[i] == -1 {
-			systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-			if systems.IsOptimalForReproduction(a, i, w.Config.NumNutrients, e.agentRef.OptimalReserves) {
-				e.ReproCfg.MaxGametes = e.agentRef.MaxGametes
-				e.ReproCfg.GameteCosts = e.agentRef.GameteCosts
+			ref := &e.tickRefs[i]
+			if systems.IsOptimalForReproduction(a, i, w.Config.NumNutrients, ref.OptimalReserves) {
+				e.ReproCfg.MaxGametes = ref.MaxGametes
+				e.ReproCfg.GameteCosts = ref.GameteCosts
 				systems.Gametogenesis(w, i, e.ReproCfg)
 			}
 		}
@@ -780,8 +785,7 @@ func (e *Engine) Tick() {
 	// 10. Sperm consumption for females.
 	for i := 0; i < a.Count; i++ {
 		if a.Sex[i] == world.SexFemale && a.StageID[i] == -1 {
-			systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
-			systems.SpermConsumption(w, i, e.ReproCfg, e.agentRef)
+			systems.SpermConsumption(w, i, e.ReproCfg, &e.tickRefs[i])
 		}
 	}
 
@@ -826,6 +830,20 @@ func (e *Engine) Tick() {
 	// 17. Callback.
 	if e.OnTick != nil {
 		e.OnTick(w.Tick)
+	}
+}
+
+// refreshRefs evaluates the reference values of every live agent into
+// tickRefs, once per tick.
+func (e *Engine) refreshRefs() {
+	w := e.World
+	n := w.Agents.Count
+	cfg := w.Config
+	for len(e.tickRefs) < n {
+		e.tickRefs = append(e.tickRefs, *systems.NewAgentRef(cfg.NumNutrients, cfg.NumBehaviors))
+	}
+	for i := 0; i < n; i++ {
+		systems.EvalRefValues(w, i, e.Registry, e.Eval, e.EnvBuilder, &e.tickRefs[i])
 	}
 }
 

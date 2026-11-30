@@ -23,6 +23,7 @@ type keyTable struct {
 	observed, perceivers, behaviors int
 	agent, source, substrate        []string // [(o*perceivers+p)*behaviors+b]
 	attract, radius                 []string // [s*perceivers+p]
+	tendency                        []string // [p*8+d], "tendency.<p>.<d>"
 }
 
 var keys atomic.Pointer[keyTable]
@@ -46,6 +47,12 @@ func PrecomputeKeys(observed, perceivers, behaviors int) {
 		observed: observed, perceivers: perceivers, behaviors: behaviors,
 		agent: make([]string, n3), source: make([]string, n3), substrate: make([]string, n3),
 		attract: make([]string, n2), radius: make([]string, n2),
+		tendency: make([]string, perceivers*8),
+	}
+	for p := 0; p < perceivers; p++ {
+		for d := 0; d < 8; d++ {
+			t.tendency[p*8+d] = fmt.Sprintf("tendency.%d.%d", p, d)
+		}
 	}
 	for o := 0; o < observed; o++ {
 		for p := 0; p < perceivers; p++ {
@@ -75,6 +82,15 @@ func (t *keyTable) idx2(s, p int) int {
 		return -1
 	}
 	return s*t.perceivers + p
+}
+
+// TendencyKey returns the registry key of the base tendency formula of a
+// perceiver for the 0-based direction slot d ("tendency.<p>.<d>").
+func TendencyKey(perceiverIdx, d int) string {
+	if t := keys.Load(); t != nil && perceiverIdx >= 0 && d >= 0 && d < 8 && perceiverIdx < t.perceivers {
+		return t.tendency[perceiverIdx*8+d]
+	}
+	return fmt.Sprintf("tendency.%d.%d", perceiverIdx, d)
 }
 
 func maxInt(a, b int) int {

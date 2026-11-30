@@ -346,3 +346,28 @@ func TestPerformance(t *testing.T) {
 		t.Logf("WARNING: performance below 1M ops/sec: %.0f", opsPerSec)
 	}
 }
+
+func TestSetIntSetFloatDoNotAllocate(t *testing.T) {
+	eval := NewEvaluator(8)
+	vals := []int{-1, 0, 255, 256, 5000, 65535}
+	for _, v := range vals {
+		eval.SetInt("X", v)
+		if got, _ := eval.Env()["X"].(int); got != v {
+			t.Fatalf("SetInt(%d) stored %v", v, eval.Env()["X"])
+		}
+	}
+	i := 0
+	allocs := testing.AllocsPerRun(100, func() {
+		eval.SetInt("X", vals[i%len(vals)])
+		eval.SetInt("Big", 1<<20) // outside the table: same value is skipped
+		eval.SetFloat("F", 0.37)
+		i++
+	})
+	if allocs != 0 {
+		t.Fatalf("SetInt/SetFloat allocate %.1f times, want 0", allocs)
+	}
+	eval.SetFloat("F", 0.5)
+	if eval.Env()["F"] != 0.5 {
+		t.Fatalf("SetFloat did not update a changed value")
+	}
+}

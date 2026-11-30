@@ -39,13 +39,46 @@ func (e *Evaluator) Set(name string, value any) {
 	e.env[name] = value
 }
 
-// SetInt sets an integer variable.
+// The shared table of pre-boxed integers covers [boxedIntMin, boxedIntMax).
+// Negatives matter: "never" memory values are -1.
+const (
+	boxedIntMin = -1024
+	boxedIntMax = 1 << 16
+)
+
+// boxedInts[v-boxedIntMin] holds v already converted to an interface. Storing
+// an int > 255 in a map[string]any allocates (Go boxes it on the heap); reusing
+// these shared, read-only values makes SetInt allocation-free inside the range.
+// Built once at start-up (about 1.5 MB) and never written afterwards, so it is
+// safe for concurrent readers.
+var boxedInts = func() []any {
+	t := make([]any, boxedIntMax-boxedIntMin)
+	for i := range t {
+		t[i] = i + boxedIntMin
+	}
+	return t
+}()
+
+// SetInt sets an integer variable. It does not allocate for values in
+// [-1024, 65536) or when the variable already holds the same value.
 func (e *Evaluator) SetInt(name string, value int) {
+	if value >= boxedIntMin && value < boxedIntMax {
+		e.env[name] = boxedInts[value-boxedIntMin]
+		return
+	}
+	if old, ok := e.env[name].(int); ok && old == value {
+		return
+	}
 	e.env[name] = value
 }
 
-// SetFloat sets a float64 variable.
+// SetFloat sets a float64 variable. It skips the write (and the allocation
+// that boxing a float64 costs) when the variable already holds the same value,
+// the usual case for genotype and fixed morphology across ticks.
 func (e *Evaluator) SetFloat(name string, value float64) {
+	if old, ok := e.env[name].(float64); ok && old == value {
+		return
+	}
 	e.env[name] = value
 }
 
