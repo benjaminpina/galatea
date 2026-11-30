@@ -1,6 +1,7 @@
 package systems
 
 import (
+	"math"
 	"math/rand/v2"
 
 	"galatea/engine/internal/kernel/world"
@@ -108,6 +109,11 @@ func CrossoverDisc(
 
 // MutateCont applies mutations to a continuous genotype in-place.
 // Each allele has an independent chance of mutating based on its dominance.
+// As in the legacy (Cruzadores.CalculaMutacionContinua), a mutating allele
+// moves by exactly +Range or -Range (a coin flip picks the sign); it is not a
+// uniform draw inside [-Range, +Range]. The rate and range used are the
+// dominant ones when the inherited allele is dominant, the recessive ones
+// otherwise.
 func MutateCont(r *rand.Rand, genotype []float64, dominance []uint8, numLoci int, lociCfg []LocusConfig) {
 	for locus := 0; locus < numLoci; locus++ {
 		cfg := lociCfg[locus]
@@ -125,15 +131,20 @@ func MutateCont(r *rand.Rand, genotype []float64, dominance []uint8, numLoci int
 			}
 
 			if rate > 0 && r.Float64() < rate {
-				// Apply mutation: value ± random within range.
-				delta := (r.Float64()*2 - 1) * rng
-				genotype[idx] += delta
+				// Legacy: Valor + Rango or Valor - Rango, by coin flip.
+				if r.IntN(2) == 0 {
+					genotype[idx] += rng
+				} else {
+					genotype[idx] -= rng
+				}
 			}
 		}
 	}
 }
 
-// MutateDisc applies mutations to a discrete genotype in-place.
+// MutateDisc applies mutations to a discrete genotype in-place. Like the
+// legacy (CalculaMutacionDiscreta) the step is exactly +Range or -Range, with
+// the range rounded to an integer.
 func MutateDisc(r *rand.Rand, genotype []int32, dominance []uint8, numLoci int, lociCfg []LocusConfig) {
 	for locus := 0; locus < numLoci; locus++ {
 		cfg := lociCfg[locus]
@@ -152,9 +163,12 @@ func MutateDisc(r *rand.Rand, genotype []int32, dominance []uint8, numLoci int, 
 			}
 
 			if rate > 0 && r.Float64() < rate {
-				// Apply discrete mutation: ± random int within range.
-				delta := r.IntN(int(rng)*2+1) - int(rng)
-				genotype[idx] += int32(delta)
+				step := int32(math.Round(rng))
+				if r.IntN(2) == 0 {
+					genotype[idx] += step
+				} else {
+					genotype[idx] -= step
+				}
 			}
 		}
 	}

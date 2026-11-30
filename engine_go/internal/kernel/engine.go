@@ -595,12 +595,12 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		EnvBuilder:          envBuilder,
 	}
 
-	// Genetics config (defaults: no mutation).
-	genCfg := systems.GeneticsConfig{
-		NumLoci:  w.Config.NumLoci,
-		LociCont: make([]systems.LocusConfig, w.Config.NumLoci),
-		LociDisc: make([]systems.LocusConfig, w.Config.NumLoci),
+	// Genetics config: mutation rates and ranges come from the loci table.
+	lociDefs, err := storage.NewLocusRepo(db).List()
+	if err != nil {
+		return nil, fmt.Errorf("engine build: load loci: %w", err)
 	}
+	genCfg := buildGeneticsConfig(w.Config.NumLoci, lociDefs)
 
 	// Pre-allocate permutation slice.
 	permutation := make([]int, w.Agents.Cap)
@@ -2457,4 +2457,35 @@ func buildAssignmentCriteria(
 	})
 
 	return priority, criteria, nil
+}
+
+// buildGeneticsConfig fills the per-locus mutation parameters from the loci
+// table. `loci` must be in the order used to size the world
+// (storage.LocusRepo.List). The legacy keeps continuous and discrete loci in
+// separate tables, each with its own mutation parameters; here a locus carries
+// one is_continuous flag, so its parameters go to LociCont when continuous and
+// to LociDisc when discrete. The other table keeps zero rates, so the shadow
+// array of that locus (the engine exposes every locus as both CL* and DL*) is
+// inherited without mutation.
+func buildGeneticsConfig(numLoci int, loci []storage.Locus) systems.GeneticsConfig {
+	cfg := systems.GeneticsConfig{
+		NumLoci:  numLoci,
+		LociCont: make([]systems.LocusConfig, numLoci),
+		LociDisc: make([]systems.LocusConfig, numLoci),
+	}
+	for i := 0; i < numLoci && i < len(loci); i++ {
+		l := loci[i]
+		lc := systems.LocusConfig{
+			MutationRateDom:  l.MutationRateDom,
+			MutationRateRec:  l.MutationRateRec,
+			MutationRangeDom: l.MutationRangeDom,
+			MutationRangeRec: l.MutationRangeRec,
+		}
+		if l.IsContinuous {
+			cfg.LociCont[i] = lc
+		} else {
+			cfg.LociDisc[i] = lc
+		}
+	}
+	return cfg
 }
