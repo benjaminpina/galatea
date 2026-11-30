@@ -228,24 +228,24 @@ func FertilizeGametes(w *world.World, femaleIdx int, count int32, cfg Reproducti
 		for i := range packs {
 			weights[i] = packs[i].Paternity
 		}
-		p := Roulette(weights)
+		p := Roulette(w.Rng, weights)
 		pack := packs[p]
 
 		// Cross mother × pack (father). The child receives one allele from each.
 		childCont := make([]float64, genoSize)
 		childContDom := make([]uint8, genoSize)
-		CrossoverCont(pack.GenotypeCont, motherContGeno, pack.DominanceCont, motherContDom, childCont, childContDom, numLoci)
+		CrossoverCont(w.Rng, pack.GenotypeCont, motherContGeno, pack.DominanceCont, motherContDom, childCont, childContDom, numLoci)
 
 		childDisc := make([]int32, genoSize)
 		childDiscDom := make([]uint8, genoSize)
-		CrossoverDisc(pack.GenotypeDisc, motherDiscGeno, pack.DominanceDisc, motherDiscDom, childDisc, childDiscDom, numLoci)
+		CrossoverDisc(w.Rng, pack.GenotypeDisc, motherDiscGeno, pack.DominanceDisc, motherDiscDom, childDisc, childDiscDom, numLoci)
 
 		// Apply mutations.
 		if len(genCfg.LociCont) >= numLoci {
-			MutateCont(childCont, childContDom, numLoci, genCfg.LociCont)
+			MutateCont(w.Rng, childCont, childContDom, numLoci, genCfg.LociCont)
 		}
 		if len(genCfg.LociDisc) >= numLoci {
-			MutateDisc(childDisc, childDiscDom, numLoci, genCfg.LociDisc)
+			MutateDisc(w.Rng, childDisc, childDiscDom, numLoci, genCfg.LociDisc)
 		}
 
 		// The egg's nutrient endowment comes from the maternal ovum's per-gamete
@@ -267,7 +267,7 @@ func FertilizeGametes(w *world.World, femaleIdx int, count int32, cfg Reproducti
 			DominanceCont: childContDom,
 			DominanceDisc: childDiscDom,
 			Reserves:      eggReserves,
-			Sex:           DetermineSex(cfg.MaleRatio, cfg.FemaleRatio),
+			Sex:           DetermineSex(w.Rng, cfg.MaleRatio, cfg.FemaleRatio),
 			Donor:         pack.Donor,
 		}
 		a.AddFertilizedEgg(femaleIdx, egg)

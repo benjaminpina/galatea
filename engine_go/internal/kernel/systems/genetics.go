@@ -64,6 +64,7 @@ func ExpressLocusDisc(genotype []int32, dominance []uint8, agentIdx, locus, numL
 // parentA/parentB are flat genotype arrays: [locus*2 + allele]
 // childOut must be pre-allocated with the same length.
 func CrossoverCont(
+	r *rand.Rand,
 	parentAGeno, parentBGeno []float64,
 	parentADom, parentBDom []uint8,
 	childGenoOut []float64, childDomOut []uint8,
@@ -73,12 +74,12 @@ func CrossoverCont(
 		base := locus * 2
 
 		// From parent A: randomly select paternal (0) or maternal (1) allele.
-		alleleA := rand.IntN(2)
+		alleleA := r.IntN(2)
 		childGenoOut[base] = parentAGeno[base+alleleA]
 		childDomOut[base] = parentADom[base+alleleA]
 
 		// From parent B: randomly select paternal (0) or maternal (1) allele.
-		alleleB := rand.IntN(2)
+		alleleB := r.IntN(2)
 		childGenoOut[base+1] = parentBGeno[base+alleleB]
 		childDomOut[base+1] = parentBDom[base+alleleB]
 	}
@@ -86,6 +87,7 @@ func CrossoverCont(
 
 // CrossoverDisc performs meiotic recombination for discrete loci.
 func CrossoverDisc(
+	r *rand.Rand,
 	parentAGeno, parentBGeno []int32,
 	parentADom, parentBDom []uint8,
 	childGenoOut []int32, childDomOut []uint8,
@@ -94,11 +96,11 @@ func CrossoverDisc(
 	for locus := 0; locus < numLoci; locus++ {
 		base := locus * 2
 
-		alleleA := rand.IntN(2)
+		alleleA := r.IntN(2)
 		childGenoOut[base] = parentAGeno[base+alleleA]
 		childDomOut[base] = parentADom[base+alleleA]
 
-		alleleB := rand.IntN(2)
+		alleleB := r.IntN(2)
 		childGenoOut[base+1] = parentBGeno[base+alleleB]
 		childDomOut[base+1] = parentBDom[base+alleleB]
 	}
@@ -106,7 +108,7 @@ func CrossoverDisc(
 
 // MutateCont applies mutations to a continuous genotype in-place.
 // Each allele has an independent chance of mutating based on its dominance.
-func MutateCont(genotype []float64, dominance []uint8, numLoci int, lociCfg []LocusConfig) {
+func MutateCont(r *rand.Rand, genotype []float64, dominance []uint8, numLoci int, lociCfg []LocusConfig) {
 	for locus := 0; locus < numLoci; locus++ {
 		cfg := lociCfg[locus]
 		base := locus * 2
@@ -122,9 +124,9 @@ func MutateCont(genotype []float64, dominance []uint8, numLoci int, lociCfg []Lo
 				rng = cfg.MutationRangeRec
 			}
 
-			if rate > 0 && rand.Float64() < rate {
+			if rate > 0 && r.Float64() < rate {
 				// Apply mutation: value ± random within range.
-				delta := (rand.Float64()*2 - 1) * rng
+				delta := (r.Float64()*2 - 1) * rng
 				genotype[idx] += delta
 			}
 		}
@@ -132,7 +134,7 @@ func MutateCont(genotype []float64, dominance []uint8, numLoci int, lociCfg []Lo
 }
 
 // MutateDisc applies mutations to a discrete genotype in-place.
-func MutateDisc(genotype []int32, dominance []uint8, numLoci int, lociCfg []LocusConfig) {
+func MutateDisc(r *rand.Rand, genotype []int32, dominance []uint8, numLoci int, lociCfg []LocusConfig) {
 	for locus := 0; locus < numLoci; locus++ {
 		cfg := lociCfg[locus]
 		base := locus * 2
@@ -149,9 +151,9 @@ func MutateDisc(genotype []int32, dominance []uint8, numLoci int, lociCfg []Locu
 				rng = cfg.MutationRangeRec
 			}
 
-			if rate > 0 && rand.Float64() < rate {
+			if rate > 0 && r.Float64() < rate {
 				// Apply discrete mutation: ± random int within range.
-				delta := rand.IntN(int(rng)*2+1) - int(rng)
+				delta := r.IntN(int(rng)*2+1) - int(rng)
 				genotype[idx] += int32(delta)
 			}
 		}
@@ -208,15 +210,15 @@ func WriteDominance(dst []uint8, agentIdx, numLoci int, src []uint8) {
 }
 
 // DetermineSex returns SexMale or SexFemale based on proportional probability.
-func DetermineSex(maleRatio, femaleRatio int) uint8 {
+func DetermineSex(r *rand.Rand, maleRatio, femaleRatio int) uint8 {
 	total := maleRatio + femaleRatio
 	if total <= 0 {
-		if rand.IntN(2) == 0 {
+		if r.IntN(2) == 0 {
 			return world.SexMale
 		}
 		return world.SexFemale
 	}
-	if rand.IntN(total) < maleRatio {
+	if r.IntN(total) < maleRatio {
 		return world.SexMale
 	}
 	return world.SexFemale

@@ -2,7 +2,6 @@ package systems
 
 import (
 	"fmt"
-	"math/rand/v2"
 
 	"galatea/engine/internal/kernel/formulas"
 	"galatea/engine/internal/kernel/world"
@@ -160,7 +159,7 @@ func EvaluateEggViability(
 			continue
 		}
 		weights := []int32{survive, die}
-		if Roulette(weights) == 1 { // index 1 = die
+		if Roulette(w.Rng, weights) == 1 { // index 1 = die
 			removeEgg(w, i)
 			died++
 		}
@@ -277,7 +276,7 @@ func ecloseEgg(w *world.World, eggIdx int, ontCfg OntogenyConfig, genCfg Genetic
 	a.Sex[agentIdx] = eggs.Sex[eggIdx]
 	a.Age[agentIdx] = 0
 	a.Situation[agentIdx] = world.SituationImmature
-	a.Direction[agentIdx] = uint8(1 + rand.IntN(8)) // Random direction (egg age is deterministic, so it cannot seed it).
+	a.Direction[agentIdx] = uint8(1 + w.Rng.IntN(8)) // Random direction (egg age is deterministic, so it cannot seed it).
 	a.Speed[agentIdx] = 1
 
 	// Transfer reserves (minus eclosion costs).

@@ -574,14 +574,14 @@ func TestDieNeverInUniformFallback(t *testing.T) {
 	}
 	for i := 0; i < 2000; i++ {
 		weights := make([]int32, cfg.NumBehaviors)
-		if got := rouletteRegular(weights, cfg); got == die {
+		if got := rouletteRegular(testRng(), weights, cfg); got == die {
 			t.Fatal("uniform fallback chose Die")
 		}
 	}
 	weights := make([]int32, cfg.NumBehaviors)
 	weights[die] = 10
 	for i := 0; i < 50; i++ {
-		if got := rouletteRegular(weights, cfg); got != die {
+		if got := rouletteRegular(testRng(), weights, cfg); got != die {
 			t.Fatalf("positive Die weight not chosen: got %d", got)
 		}
 	}

@@ -36,7 +36,7 @@ const (
 // It returns the 0-based index of the selected element.
 // If all weights are zero, all are set to 1 (uniform) before selection.
 // Negative weights are clamped to 0.
-func Roulette(weights []int32) int {
+func Roulette(r *rand.Rand, weights []int32) int {
 	sum := int32(0)
 	for i := range weights {
 		if weights[i] < 0 {
@@ -47,10 +47,10 @@ func Roulette(weights []int32) int {
 
 	if sum == 0 {
 		// All zero: uniform distribution.
-		return rand.IntN(len(weights))
+		return r.IntN(len(weights))
 	}
 
-	target := rand.Int32N(sum) + 1
+	target := r.Int32N(sum) + 1
 	cumulative := int32(0)
 	for i, w := range weights {
 		cumulative += w
@@ -82,7 +82,7 @@ func Decide(w *world.World, idx int, dctx *DecisionContext) {
 
 	switch a.Situation[idx] {
 	case world.SituationImmature, world.SituationRegular:
-		decideRegular(a, idx, cfg, vdBase)
+		decideRegular(w, idx, cfg, vdBase)
 	case world.SituationCombat:
 		decideCombat(w, idx, cfg, vdBase, dctx)
 	case world.SituationCourtship:
@@ -122,15 +122,16 @@ func strategyWeight(dctx *DecisionContext, key string, fallback int32) int32 {
 // Only behaviors for which cfg.IsRegularBehavior holds take part in the
 // roulette: retreat, accept, reject and the egg-viability columns are matrix
 // columns, not decisions an agent can take on its own.
-func decideRegular(a *world.AgentArrays, idx int, cfg world.Config, vdBase int) {
+func decideRegular(w *world.World, idx int, cfg world.Config, vdBase int) {
+	a := w.Agents
 	weights := a.VDecision[vdBase : vdBase+cfg.NumBehaviors]
-	a.Decision[idx] = uint8(rouletteRegular(weights, cfg))
+	a.Decision[idx] = uint8(rouletteRegular(w.Rng, weights, cfg))
 }
 
 // rouletteRegular is Roulette restricted to the behaviors an agent can pick in
 // the regular situation. If every eligible weight is zero the choice is
 // uniform among the eligible behaviors. It does not allocate.
-func rouletteRegular(weights []int32, cfg world.Config) int {
+func rouletteRegular(r *rand.Rand, weights []int32, cfg world.Config) int {
 	sum := int32(0)
 	eligible := 0
 	dieIdx := cfg.BehaviorIdx(world.BehOffDie)
@@ -147,7 +148,7 @@ func rouletteRegular(weights []int32, cfg world.Config) int {
 		}
 	}
 	if sum == 0 {
-		k := rand.IntN(eligible)
+		k := r.IntN(eligible)
 		for b := range weights {
 			if !cfg.IsRegularBehavior(b) || b == dieIdx {
 				continue
@@ -158,7 +159,7 @@ func rouletteRegular(weights []int32, cfg world.Config) int {
 			k--
 		}
 	}
-	target := rand.Int32N(sum) + 1
+	target := r.Int32N(sum) + 1
 	cumulative := int32(0)
 	for b := range weights {
 		if !cfg.IsRegularBehavior(b) || weights[b] <= 0 {
@@ -211,7 +212,7 @@ func decideCombat(w *world.World, idx int, cfg world.Config, vdBase int, dctx *D
 	combatWeights[combatEscalate] = clampPositive(strategyWeight(dctx, CombatStrategyKey(protoIdx, 2, oppAction), fbEscalate))
 	combatWeights[combatRetreat] = clampPositive(strategyWeight(dctx, CombatStrategyKey(protoIdx, 3, oppAction), 1))
 
-	chosen := Roulette(combatWeights[:])
+	chosen := Roulette(w.Rng, combatWeights[:])
 	switch chosen {
 	case combatDisplay:
 		a.Decision[idx] = uint8(fightDisplayIdx)
@@ -262,7 +263,7 @@ func decideCourtship(w *world.World, idx int, cfg world.Config, vdBase int, dctx
 	courtWeights[courtshipAccept] = clampPositive(strategyWeight(dctx, CourtshipStrategyKey(protoIdx, 3, oppAction), 1))
 	courtWeights[courtshipReject] = clampPositive(strategyWeight(dctx, CourtshipStrategyKey(protoIdx, 4, oppAction), 1))
 
-	chosen := Roulette(courtWeights[:])
+	chosen := Roulette(w.Rng, courtWeights[:])
 	a.Decision[idx] = uint8(courtDisplayIdx + chosen)
 }
 
@@ -387,11 +388,14 @@ func contiguousPriority(agentDir uint8, ax, ay, tx, ty float64) int {
 // random (reservoir sampling; the legacy draws Dado(nEmpatados+1) among the
 // candidates sharing the best priority). It does not allocate.
 type priorityPicker struct {
+	rng        *rand.Rand
 	prio, ties int
 	chosen     int32
 }
 
-func newPriorityPicker() priorityPicker { return priorityPicker{prio: 1 << 30, chosen: -1} }
+func newPriorityPicker(r *rand.Rand) priorityPicker {
+	return priorityPicker{rng: r, prio: 1 << 30, chosen: -1}
+}
 
 func (p *priorityPicker) offer(candidate int32, prio int) {
 	switch {
@@ -399,7 +403,7 @@ func (p *priorityPicker) offer(candidate int32, prio int) {
 		p.prio, p.ties, p.chosen = prio, 1, candidate
 	case prio == p.prio:
 		p.ties++
-		if rand.IntN(p.ties) == 0 {
+		if p.rng.IntN(p.ties) == 0 {
 			p.chosen = candidate
 		}
 	}
@@ -411,7 +415,7 @@ func (p *priorityPicker) offer(candidate int32, prio int) {
 // random numbers (used by the perception filters). -1 when there is none.
 func contiguousSource(w *world.World, ax, ay float64, dir uint8, typ int32, freeOnly, existsOnly bool, grid *spatial.Grid) int32 {
 	r := w.Resources
-	pick := newPriorityPicker()
+	pick := newPriorityPicker(w.Rng)
 	for _, rIdx := range grid.QueryRadiusExact(ax, ay, contiguousQueryRadius, r.PosX, r.PosY) {
 		if r.TypeID[rIdx] != typ {
 			continue
@@ -458,7 +462,7 @@ func findContiguousAgent(w *world.World, selfIdx int, ax, ay float64, grid *spat
 	a := w.Agents
 	dir := a.Direction[selfIdx]
 	selfSex := a.Sex[selfIdx]
-	pick := newPriorityPicker()
+	pick := newPriorityPicker(w.Rng)
 	for _, cIdx := range grid.QueryRadiusExact(ax, ay, contiguousQueryRadius, a.PosX, a.PosY) {
 		if cIdx == int32(selfIdx) || int(cIdx) >= a.Count {
 			continue

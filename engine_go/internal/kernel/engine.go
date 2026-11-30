@@ -7,12 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"sort"
 	"strings"
 
 	"galatea/engine/internal/adapters/storage"
 	"galatea/engine/internal/kernel/formulas"
+	"galatea/engine/internal/kernel/rng"
 	"galatea/engine/internal/kernel/spatial"
 	"galatea/engine/internal/kernel/systems"
 	"galatea/engine/internal/kernel/world"
@@ -99,6 +99,9 @@ type EngineConfig struct {
 	CombatTimeout  int32 // Max ticks in combat. Default: 20.
 	CourtTimeout   int32 // Max ticks in courtship. Default: 30.
 	WriteBufferCfg storage.WriteBufferConfig
+	// Seed, when non-nil, makes the run reproducible: the same seed and project
+	// give the same series of counts. Nil (the default) seeds from entropy.
+	Seed *uint64
 }
 
 // DefaultEngineConfig returns sensible defaults.
@@ -121,6 +124,9 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("engine build: load world: %w", err)
 	}
+	// One generator per engine, shared by the world, the formula registry and
+	// the evaluator. A configured seed makes every draw reproducible.
+	w.Rng = rng.New(cfg.Seed)
 
 	// Build spatial grids.
 	cellSize := cfg.CellSize
@@ -140,6 +146,7 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 
 	// Formula registry: load custom functions from DB, then compile formulas.
 	registry := formulas.NewRegistry()
+	registry.SetRand(w.Rng)
 
 	// Load user-defined custom functions.
 	customFuncRows, err := db.Conn.Query(
@@ -164,6 +171,7 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 	}
 
 	eval := formulas.NewEvaluator(128)
+	eval.SetRand(w.Rng)
 	envBuilder := formulas.NewEnvBuilder(eval, w.Config)
 	// Registry keys are built from indices; precompute them once so the Hot
 	// Path does not format strings per lookup.
@@ -961,7 +969,7 @@ func (e *Engine) shuffleAgents(count int) []int {
 	for i := range perm {
 		perm[i] = i
 	}
-	rand.Shuffle(count, func(i, j int) {
+	e.World.Rng.Shuffle(count, func(i, j int) {
 		perm[i], perm[j] = perm[j], perm[i]
 	})
 	return perm
@@ -1224,6 +1232,9 @@ func resolvePerceiverIdx(stageID, protoID *int64, protoMap map[int64]int) int {
 // like attractiveness weights (typically constants).
 func evalConstFormula(eval *formulas.Evaluator, formula string, defaultVal int32) int32 {
 	reg := formulas.NewRegistry()
+	if g := eval.Rand(); g != nil {
+		reg.SetRand(g) // Same stream as the engine, so a seed also fixes build-time draws.
+	}
 	if err := reg.Compile("_tmp", formula); err != nil {
 		return defaultVal
 	}
@@ -1242,6 +1253,9 @@ func evalConstFormula(eval *formulas.Evaluator, formula string, defaultVal int32
 // fractional config values (fertilization fraction, degradation rate, etc.).
 func evalConstFloatFormula(eval *formulas.Evaluator, formula string, defaultVal float64) float64 {
 	reg := formulas.NewRegistry()
+	if g := eval.Rand(); g != nil {
+		reg.SetRand(g) // Same stream as the engine, so a seed also fixes build-time draws.
+	}
 	if err := reg.Compile("_tmp", formula); err != nil {
 		return defaultVal
 	}

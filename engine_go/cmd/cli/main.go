@@ -4,7 +4,7 @@
 //
 // Usage:
 //
-//	galateac --file project.db [--env NAME] [--cycles N] [--report-interval N] [--quiet]
+//	galateac --file project.db [--env NAME] [--cycles N] [--report-interval N] [--seed N] [--quiet]
 //	galateac --help
 //	galateac --version
 package main
@@ -36,6 +36,7 @@ func run() error {
 	envID := flag.Int64("env-id", 0, "Environment ID to simulate (alternative to --env)")
 	cycles := flag.Int("cycles", 1000, "Number of simulation cycles to run")
 	reportInterval := flag.Int("report-interval", 100, "Report status every N cycles (0 = disable)")
+	seed := flag.Uint64("seed", 0, "Random seed for a reproducible run (same seed and project give the same counts; omit for a random run)")
 	quiet := flag.Bool("quiet", false, "Suppress periodic reports (only show start/end)")
 	showVersion := flag.Bool("version", false, "Show version and exit")
 
@@ -51,6 +52,12 @@ func run() error {
 	}
 
 	flag.Parse()
+	seedSet := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "seed" {
+			seedSet = true
+		}
+	})
 
 	if *showVersion {
 		fmt.Printf("galateac v%s (%s/%s)\n", version, runtime.GOOS, runtime.GOARCH)
@@ -87,6 +94,9 @@ func run() error {
 	fmt.Printf("Project:     %s\n", *filePath)
 	fmt.Printf("Environment: %s (id=%d)\n", resolvedName, resolvedID)
 	fmt.Printf("Cycles:      %d\n", *cycles)
+	if seedSet {
+		fmt.Printf("Seed:        %d\n", *seed)
+	}
 	fmt.Printf("Platform:    %s/%s, CPUs: %d\n\n", runtime.GOOS, runtime.GOARCH, runtime.NumCPU())
 
 	// --- Build engine ---
@@ -96,6 +106,9 @@ func run() error {
 		TickInterval: 500,
 	}
 
+	if seedSet {
+		engineCfg.Seed = seed
+	}
 	engine, err := kernel.Build(db, engineCfg)
 	if err != nil {
 		return fmt.Errorf("build engine: %w", err)

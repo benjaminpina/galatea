@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 11 a 31 y 33 a 40 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+Los ítems 1 a 9, 11 a 31 y 33 a 41 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33. El ítem 32 es opcional. El ítem 44 es la validación final y el 45 cierra con la documentación.
-Los ítems 1 a 36 ya están hechos.
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 41 salió al hacer el 37. El ítem 32 es opcional. El ítem 45 es la validación final y el 46 cierra con la documentación.
+Los ítems 1 a 37 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -54,15 +54,16 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 34 | ~~Copulación con pareja muerta en el mismo ciclo~~ **HECHO** | Baja |
 | 35 | ~~Revisar helpers con índices absolutos en arreglos planos por agente~~ **HECHO** | Baja |
 | 36 | ~~Memoria de percepción de sustratos mixtos~~ **HECHO** | Baja |
-| 37 | Semilla de azar opcional para depuración | Baja |
+| 37 | ~~Semilla de azar opcional para depuración~~ **HECHO** | Baja |
 | 38 | Orden total en la carga de interacción de agentes y fuentes | Baja |
 | 39 | Genotipo de los agentes iniciales | Media |
 | 40 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
-| 41 | Exportar e importar matrices de interacción en JSON | Baja |
-| 42 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
-| 43 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
-| 44 | Validación final legacy contra nuevo | Final |
-| 45 | Actualizar la documentación y las métricas | Final |
+| 41 | Semilla de azar guardada en el proyecto y en el editor | Baja |
+| 42 | Exportar e importar matrices de interacción en JSON | Baja |
+| 43 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
+| 44 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 45 | Validación final legacy contra nuevo | Final |
+| 46 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -221,7 +222,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 45 usa estas mediciones).
+documentando cifras (el ítem 46 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -903,8 +904,8 @@ no se probó a mano.
   estaba documentada (ítem 18). `gofmt` aplicado y comentario suelto de `combineLogic` retirado.
 - Tests: `systems/item22_test.go`, `TestRegenerateResources`, contrato de `behavior_index_test.go`.
 - No verificado: el código Dart de exportar/importar solo pasa `flutter analyze` (sin test ni prueba
-  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 41) y la ausencia de
-  test de ida y vuelta (ítem 42).
+  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 42) y la ausencia de
+  test de ida y vuelta (ítem 43).
 
 ---
 
@@ -1069,7 +1070,7 @@ hay que revisar.
 **Aceptación.** Se pueden editar y guardar las dos matrices desde el editor, el engine las lee, y
 `flutter analyze lib/src` pasa.
 **Estado:** hecho, sin la parte JSON. Decisión del usuario: el intercambio JSON de los sitios se hace en el
-ítem 41, porque el exchange no tiene ninguna matriz de interacción. Drift v4 (`InteractionOvipositionSites`,
+ítem 42, porque el exchange no tiene ninguna matriz de interacción. Drift v4 (`InteractionOvipositionSites`,
 `AttractivenessOvipositionSites`) con `onUpgrade` que crea las tablas solo si faltan (el engine pudo crearlas).
 Fila "Oviposition sites" en las grillas "Source Interactions" y "Source Attractiveness" de
 `interactions_panel.dart`. Se corrigió el comentario de `oviposition_site_config` en el esquema. Tests en
@@ -1142,7 +1143,7 @@ legacy solo decide ovipositar con un sitio contiguo; el engine también con cual
 (huevos en portador, ítem 19), lo que duplica puestas y eclosiones. Con solo la causa 1 corregida la
 validación da 51 de 80 pruebas KS significativas (antes 55); restringir además a sitios acercaba el
 engine al legacy en 8 corridas de 300 ciclos (experimento no conservado). Detalle en
-`docs/validacion/README.md`. La diferencia aceptada se arrastra al ítem 44.
+`docs/validacion/README.md`. La diferencia aceptada se arrastra al ítem 45.
 **Por qué va en este lugar.** Hallado al hacer el ítem 32. Es una discrepancia de fidelidad
 funcional en el tamaño de la población, el resultado principal que el criterio del usuario exige
 que sea semejante.
@@ -1235,7 +1236,7 @@ fija.
 
 ---
 
-## Ítem 37. Semilla de azar opcional para depuración
+## Ítem 37. Semilla de azar opcional para depuración (HECHO)
 
 **Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 10 para no tocar
 código de azar que el repaso vaya a modificar.
@@ -1330,7 +1331,20 @@ contiguos.
 
 ---
 
-## Ítem 41. Exportar e importar matrices de interacción en JSON
+## Ítem 41. Semilla de azar guardada en el proyecto y en el editor
+**Prioridad:** baja. **Depende de:** ítem 37.
+**Por qué va en este lugar.** El ítem 37 dejó la semilla como opción de CLI y campo de
+`EngineConfig.Seed`. No se guarda en el proyecto, el editor no la muestra y `cmd/gui` no la usa.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: guardar una semilla opcional en
+> `project_info` (columna nula = aleatorio; migración SQLite y migración Drift), exponerla en el
+> diálogo "Project settings" del editor y en el intercambio JSON, y hacer que `kernel.Build` y
+> `cmd/gui` la usen cuando exista. El flag `--seed` del CLI tiene prioridad sobre la del proyecto.
+> No cambies el comportamiento sin semilla. Agrega tests de la migración y del ida y vuelta.
+**Aceptación.** Un proyecto con semilla da la misma serie en dos corridas desde el CLI y la GUI;
+sin semilla, no. `go test` y `flutter analyze lib/src` pasan.
+---
+## Ítem 42. Exportar e importar matrices de interacción en JSON
 
 **Prioridad:** baja. **Depende de:** ítem 22.
 
@@ -1354,7 +1368,7 @@ referencias desconocidas se reportan.
 
 ---
 
-## Ítem 42. Test de ida y vuelta del intercambio JSON en el editor
+## Ítem 43. Test de ida y vuelta del intercambio JSON en el editor
 
 **Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 40).
 
@@ -1369,7 +1383,7 @@ referencias desconocidas se reportan.
 
 **Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.
 ---
-## Ítem 43. Test del diálogo "Project settings" y de la migración Drift v3
+## Ítem 44. Test del diálogo "Project settings" y de la migración Drift v3
 **Prioridad:** baja. **Depende de:** ítem 25.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de
@@ -1378,12 +1392,12 @@ referencias desconocidas se reportan.
 **Aceptación.** Los tests fallan si el diálogo no guarda o si la migración no agrega la columna.
 ---
 
-## Ítem 44. Validación final legacy contra nuevo
+## Ítem 45. Validación final legacy contra nuevo
 **Nota (ítem 33).** La comparación arrastra una diferencia aceptada: el engine permite ovipositar
 sobre un agente portador contiguo y el legacy solo con un sitio contiguo. Hay que contarla al
 interpretar discrepancias de población, o decidir si la batería restringe temporalmente el engine a
 sitios.
-**Prioridad:** final. **Depende de:** todos los ítems pendientes anteriores (33 a 42). Se corre una sola vez, con el engine en su estado final.
+**Prioridad:** final. **Depende de:** todos los ítems pendientes anteriores (33 a 44). Se corre una sola vez, con el engine en su estado final.
 **Por qué va en este lugar.** El ítem 32 fue una validación rápida (un escenario, N=16, 1000
 ciclos, solo conteos) para detectar diferencias gruesas. Esta es la validación que respalda la
 migración: sin escatimar tiempo de máquina, con varios escenarios y con criterios que distingan
@@ -1407,7 +1421,7 @@ independientes. Y los conteos agregados no dicen en qué fase está una diferenc
    descarta un periodo inicial (por ejemplo, 200 ciclos) antes de resumir el estado
    estacionario. El N final se elige por potencia: debe detectar una diferencia del margen de
    equivalencia (criterio 5) con probabilidad 0.8 o mayor, estimada con la varianza de una tanda
-   piloto. La semilla de cada corrida se registra.
+   piloto. La semilla de cada corrida se registra, y las corridas del engine usan `--seed` (ítem 37), de modo que cualquier resultado se pueda repetir.
 4. **Métricas.** Primarias: población total, adultos por sexo, inmaduros, huevos y reserva media
    por nutriente. Secundarias, con contadores por ciclo en los dos arneses: frecuencia de cada
    conducta decidida, cortejos iniciados, cópulas, paquetes transferidos, huevos fertilizados y
@@ -1438,7 +1452,7 @@ independientes. Y los conteos agregados no dicen en qué fase está una diferenc
    `docs/validacion/final/` quedan los escenarios, los resúmenes y el informe.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: validación final legacy contra
-> nuevo según los criterios del ítem 44. Antes de correr nada, presenta al usuario la batería de
+> nuevo según los criterios del ítem 45. Antes de correr nada, presenta al usuario la batería de
 > escenarios, la lista de diferencias intencionales, los márgenes de equivalencia, la ventana
 > estacionaria y la estimación de tiempo de máquina, y espera su aprobación. Extiende los
 > arneses (`docs/validacion/legacy/galateac_val.lpr`, `engine_go/cmd/validate`) con los
@@ -1449,10 +1463,10 @@ controles del criterio 6 equivalentes, cada diferencia explicada o convertida en
 cifras de rendimiento.
 ---
 
-## Ítem 45. Actualizar la documentación y las métricas
+## Ítem 46. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). También de los ítems 32 y 44 (validación rápida y validación final, en `docs/validacion/`).
+fidelidad). También de los ítems 32 y 45 (validación rápida y validación final, en `docs/validacion/`).
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -1465,7 +1479,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
 > y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados de los ítems 32 y 44 en `docs/validacion/`. Cuenta los tests reales
+> existen, los resultados de los ítems 32 y 45 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta

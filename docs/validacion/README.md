@@ -142,7 +142,7 @@ se compararon por fase con 8 corridas de 300 ciclos. Hallazgos:
    no conservado), a 300 ciclos: machos 40.5 contra 50.4, hembras 26.0 contra 24.4,
    reserva media 137.6 contra 138.1, eclosiones totales unas 80 contra 80.
    No se corrigió por decisión del usuario: queda como diferencia conocida para
-   el ítem 44. Comentario en `applyFilters`.
+   el ítem 45. Comentario en `applyFilters`.
 3. Descartado: el bug del legacy en `DinamicaGametos` (gasta un gameto de más y
    deja reservas negativas, que el engine corrige a propósito). Reintroducirlo
    hacía colapsar a las hembras, no reproducía lo observado.

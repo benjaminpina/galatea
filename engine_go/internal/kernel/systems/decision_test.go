@@ -15,7 +15,7 @@ func TestRouletteBasicDistribution(t *testing.T) {
 	const iterations = 100000
 
 	for i := 0; i < iterations; i++ {
-		idx := Roulette(weights)
+		idx := Roulette(testRng(), weights)
 		counts[idx]++
 	}
 
@@ -38,7 +38,7 @@ func TestRouletteAllZero(t *testing.T) {
 	const iterations = 40000
 
 	for i := 0; i < iterations; i++ {
-		idx := Roulette(weights)
+		idx := Roulette(testRng(), weights)
 		counts[idx]++
 	}
 
@@ -55,7 +55,7 @@ func TestRouletteNegativesClamped(t *testing.T) {
 	weights := []int32{-5, 10, -3}
 	// After clamping: {0, 10, 0} → always selects index 1.
 	for i := 0; i < 100; i++ {
-		idx := Roulette(weights)
+		idx := Roulette(testRng(), weights)
 		if idx != 1 {
 			t.Fatalf("expected index 1 (only positive weight), got %d", idx)
 		}
@@ -65,7 +65,7 @@ func TestRouletteNegativesClamped(t *testing.T) {
 func TestRouletteSingleWeight(t *testing.T) {
 	weights := []int32{0, 0, 100, 0}
 	for i := 0; i < 50; i++ {
-		idx := Roulette(weights)
+		idx := Roulette(testRng(), weights)
 		if idx != 2 {
 			t.Fatalf("expected index 2 (only nonzero), got %d", idx)
 		}

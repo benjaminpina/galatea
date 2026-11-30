@@ -1,8 +1,6 @@
 package systems
 
 import (
-	"math/rand/v2"
-
 	"galatea/engine/internal/kernel/world"
 )
 
@@ -50,7 +48,7 @@ func actMove(w *world.World, idx int) {
 	tendencies := a.Tendencies[tendBase : tendBase+8]
 
 	// Select direction via roulette on tendencies.
-	chosenDir := Roulette(tendencies)
+	chosenDir := Roulette(w.Rng, tendencies)
 
 	// Convert relative direction to absolute.
 	absDir := absoluteDirection(a.Direction[idx], uint8(chosenDir+1))
@@ -335,9 +333,9 @@ func MovementDirection(w *world.World, idx int) uint8 {
 		}
 	}
 	if allZero {
-		return angleDirTable[rand.IntN(8)]
+		return angleDirTable[w.Rng.IntN(8)]
 	}
 
-	chosenDir := Roulette(tendencies)
+	chosenDir := Roulette(w.Rng, tendencies)
 	return absoluteDirection(a.Direction[idx], uint8(chosenDir+1))
 }

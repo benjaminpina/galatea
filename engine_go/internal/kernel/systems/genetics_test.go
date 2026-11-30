@@ -55,7 +55,7 @@ func TestCrossoverCont(t *testing.T) {
 	child := make([]float64, size)
 	childDom := make([]uint8, size)
 
-	CrossoverCont(parentA, parentB, domA, domB, child, childDom, numLoci)
+	CrossoverCont(testRng(), parentA, parentB, domA, domB, child, childDom, numLoci)
 
 	// Each locus: allele 0 comes from A, allele 1 comes from B.
 	for locus := 0; locus < numLoci; locus++ {
@@ -83,7 +83,7 @@ func TestCrossoverDisc(t *testing.T) {
 	child := make([]int32, size)
 	childDom := make([]uint8, size)
 
-	CrossoverDisc(parentA, parentB, domA, domB, child, childDom, numLoci)
+	CrossoverDisc(testRng(), parentA, parentB, domA, domB, child, childDom, numLoci)
 
 	for locus := 0; locus < numLoci; locus++ {
 		base := locus * 2
@@ -108,7 +108,7 @@ func TestMutateCont_HighRate(t *testing.T) {
 	original := make([]float64, len(genotype))
 	copy(original, genotype)
 
-	MutateCont(genotype, dominance, numLoci, cfg)
+	MutateCont(testRng(), genotype, dominance, numLoci, cfg)
 
 	// With rate=1.0, all should mutate.
 	mutated := 0
@@ -134,7 +134,7 @@ func TestMutateCont_ZeroRate(t *testing.T) {
 	original := make([]float64, len(genotype))
 	copy(original, genotype)
 
-	MutateCont(genotype, dominance, numLoci, cfg)
+	MutateCont(testRng(), genotype, dominance, numLoci, cfg)
 
 	// No mutations.
 	for i := range genotype {
@@ -148,7 +148,7 @@ func TestDetermineSex(t *testing.T) {
 	maleCount := 0
 	const iterations = 10000
 	for i := 0; i < iterations; i++ {
-		if DetermineSex(50, 50) == world.SexMale {
+		if DetermineSex(testRng(), 50, 50) == world.SexMale {
 			maleCount++
 		}
 	}
@@ -162,7 +162,7 @@ func TestDetermineSex_Biased(t *testing.T) {
 	maleCount := 0
 	const iterations = 10000
 	for i := 0; i < iterations; i++ {
-		if DetermineSex(80, 20) == world.SexMale {
+		if DetermineSex(testRng(), 80, 20) == world.SexMale {
 			maleCount++
 		}
 	}

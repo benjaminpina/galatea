@@ -2,6 +2,7 @@ package formulas
 
 import (
 	"fmt"
+	"math/rand/v2"
 
 	"github.com/expr-lang/expr/vm"
 )
@@ -16,6 +17,9 @@ import (
 type Evaluator struct {
 	env map[string]any
 	vm  vm.VM
+	// rng is the engine generator, kept here so build-time helpers that compile
+	// a throwaway Registry (see NewRegistryWithRand) draw from the same stream.
+	rng *rand.Rand
 }
 
 // NewEvaluator creates an Evaluator with a pre-allocated environment map.
@@ -27,6 +31,12 @@ func NewEvaluator(initialCapacity int) *Evaluator {
 		env: make(map[string]any, initialCapacity),
 	}
 }
+
+// SetRand records the engine generator (nil keeps the registry default).
+func (e *Evaluator) SetRand(g *rand.Rand) { e.rng = g }
+
+// Rand returns the generator recorded with SetRand, or nil.
+func (e *Evaluator) Rand() *rand.Rand { return e.rng }
 
 // Env returns the internal environment map for direct manipulation.
 // Callers should set variable values here before calling Run/RunInt/RunFloat.
