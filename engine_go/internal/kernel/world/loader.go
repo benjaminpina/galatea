@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"math"
 
 	"galatea/engine/internal/adapters/storage"
 )
@@ -353,8 +354,13 @@ func loadAgents(db *storage.DB, w *World, environmentID int64) error {
 		return fmt.Errorf("prototypes: %w", err)
 	}
 
+	loci, err := storage.NewLocusRepo(db).List()
+	if err != nil {
+		return fmt.Errorf("loci: %w", err)
+	}
 	for _, a := range agents {
 		idx := w.AddAgent()
+		setFounderGenotype(w, idx, loci)
 
 		w.Agents.PosX[idx] = float64(a.PosX)
 		w.Agents.PosY[idx] = float64(a.PosY)
@@ -379,6 +385,28 @@ func loadAgents(db *storage.DB, w *World, environmentID int64) error {
 	}
 
 	return nil
+}
+
+// setFounderGenotype gives an initial agent the genotype the legacy assigns in
+// EditorEntornos.InsertaAgente: both alleles (paternal and maternal) of every
+// locus take the locus' dominant value. Both are marked dominant, so the
+// expressed value (codominance average) equals that value. The engine exposes
+// every locus as both CL* (continuous) and DL* (discrete), so both arrays are
+// filled; the discrete one rounds to the nearest integer. `loci` must be in the
+// order used to size the world (storage.LocusRepo.List).
+func setFounderGenotype(w *World, idx int, loci []storage.Locus) {
+	numLoci := w.Config.NumLoci
+	a := w.Agents
+	for l := 0; l < numLoci && l < len(loci); l++ {
+		v := loci[l].DominantValue
+		for allele := 0; allele < 2; allele++ {
+			k := idx*numLoci*2 + l*2 + allele
+			a.GenotypeCont[k] = v
+			a.GenotypeDisc[k] = int32(math.Round(v))
+			a.DominanceCont[k] = 1
+			a.DominanceDisc[k] = 1
+		}
+	}
 }
 
 // loadPrototypeSexMap returns a map from prototype DB id to its Sex constant.
