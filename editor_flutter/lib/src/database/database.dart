@@ -43,6 +43,8 @@ part 'database.g.dart';
     AttractivenessSubstrates,
     InteractionSources,
     AttractivenessSources,
+    InteractionOvipositionSites,
+    AttractivenessOvipositionSites,
     InteractionAgents,
     AttractivenessAgents,
     MemoryInfluence,
@@ -65,6 +67,8 @@ class AppDatabase extends _$AppDatabase {
 
   // For testing with in-memory database.
   AppDatabase.memory() : super(NativeDatabase.memory());
+  // For tests that open a prepared database (e.g. a migration from an older version).
+  AppDatabase.forTesting(super.executor);
 
   // DEVELOPMENT POLICY: the schema is NOT versioned during development.
   // It stays at version 1 and every structural change is treated as a brand
@@ -72,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
   // simply delete the old project files and create new ones. Proper version
   // control and migrations will be added once the schema stabilizes for release.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -95,6 +99,13 @@ class AppDatabase extends _$AppDatabase {
         // Project-wide cap on perception radii (0 = none).
         await m.addColumn(projectInfo, projectInfo.maxPerceptionRadius);
       }
+      if (from < 4) {
+        // Oviposition-site rows of the interaction matrices. The engine may
+        // have created these tables already (storage.ensureTables), so create
+        // them only when missing.
+        await _createIfMissing(m, interactionOvipositionSites);
+        await _createIfMissing(m, attractivenessOvipositionSites);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -102,6 +113,14 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA synchronous = NORMAL');
     },
   );
+
+  Future<void> _createIfMissing(Migrator m, TableInfo table) async {
+    final exists = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(table.actualTableName)],
+    ).get();
+    if (exists.isEmpty) await m.createTable(table);
+  }
 }
 
 LazyDatabase _openConnection(String dbPath) {

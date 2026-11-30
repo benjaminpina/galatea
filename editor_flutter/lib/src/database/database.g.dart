@@ -14005,6 +14005,809 @@ class AttractivenessSourcesCompanion
   }
 }
 
+class $InteractionOvipositionSitesTable extends InteractionOvipositionSites
+    with
+        TableInfo<
+          $InteractionOvipositionSitesTable,
+          InteractionOvipositionSite
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InteractionOvipositionSitesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
+    'perceiverStageId',
+  );
+  @override
+  late final GeneratedColumn<int> perceiverStageId = GeneratedColumn<int>(
+    'perceiver_stage_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES stages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _perceiverPrototypeIdMeta =
+      const VerificationMeta('perceiverPrototypeId');
+  @override
+  late final GeneratedColumn<int> perceiverPrototypeId = GeneratedColumn<int>(
+    'perceiver_prototype_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _behaviorIndexMeta = const VerificationMeta(
+    'behaviorIndex',
+  );
+  @override
+  late final GeneratedColumn<int> behaviorIndex = GeneratedColumn<int>(
+    'behavior_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _formulaMeta = const VerificationMeta(
+    'formula',
+  );
+  @override
+  late final GeneratedColumn<String> formula = GeneratedColumn<String>(
+    'formula',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('0'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    perceiverStageId,
+    perceiverPrototypeId,
+    behaviorIndex,
+    formula,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'interaction_oviposition_sites';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InteractionOvipositionSite> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('perceiver_stage_id')) {
+      context.handle(
+        _perceiverStageIdMeta,
+        perceiverStageId.isAcceptableOrUnknown(
+          data['perceiver_stage_id']!,
+          _perceiverStageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('perceiver_prototype_id')) {
+      context.handle(
+        _perceiverPrototypeIdMeta,
+        perceiverPrototypeId.isAcceptableOrUnknown(
+          data['perceiver_prototype_id']!,
+          _perceiverPrototypeIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('behavior_index')) {
+      context.handle(
+        _behaviorIndexMeta,
+        behaviorIndex.isAcceptableOrUnknown(
+          data['behavior_index']!,
+          _behaviorIndexMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_behaviorIndexMeta);
+    }
+    if (data.containsKey('formula')) {
+      context.handle(
+        _formulaMeta,
+        formula.isAcceptableOrUnknown(data['formula']!, _formulaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InteractionOvipositionSite map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InteractionOvipositionSite(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      perceiverStageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}perceiver_stage_id'],
+      ),
+      perceiverPrototypeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}perceiver_prototype_id'],
+      ),
+      behaviorIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}behavior_index'],
+      )!,
+      formula: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}formula'],
+      )!,
+    );
+  }
+
+  @override
+  $InteractionOvipositionSitesTable createAlias(String alias) {
+    return $InteractionOvipositionSitesTable(attachedDatabase, alias);
+  }
+}
+
+class InteractionOvipositionSite extends DataClass
+    implements Insertable<InteractionOvipositionSite> {
+  final int id;
+  final int? perceiverStageId;
+  final int? perceiverPrototypeId;
+  final int behaviorIndex;
+  final String formula;
+  const InteractionOvipositionSite({
+    required this.id,
+    this.perceiverStageId,
+    this.perceiverPrototypeId,
+    required this.behaviorIndex,
+    required this.formula,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || perceiverStageId != null) {
+      map['perceiver_stage_id'] = Variable<int>(perceiverStageId);
+    }
+    if (!nullToAbsent || perceiverPrototypeId != null) {
+      map['perceiver_prototype_id'] = Variable<int>(perceiverPrototypeId);
+    }
+    map['behavior_index'] = Variable<int>(behaviorIndex);
+    map['formula'] = Variable<String>(formula);
+    return map;
+  }
+
+  InteractionOvipositionSitesCompanion toCompanion(bool nullToAbsent) {
+    return InteractionOvipositionSitesCompanion(
+      id: Value(id),
+      perceiverStageId: perceiverStageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(perceiverStageId),
+      perceiverPrototypeId: perceiverPrototypeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(perceiverPrototypeId),
+      behaviorIndex: Value(behaviorIndex),
+      formula: Value(formula),
+    );
+  }
+
+  factory InteractionOvipositionSite.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InteractionOvipositionSite(
+      id: serializer.fromJson<int>(json['id']),
+      perceiverStageId: serializer.fromJson<int?>(json['perceiverStageId']),
+      perceiverPrototypeId: serializer.fromJson<int?>(
+        json['perceiverPrototypeId'],
+      ),
+      behaviorIndex: serializer.fromJson<int>(json['behaviorIndex']),
+      formula: serializer.fromJson<String>(json['formula']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'perceiverStageId': serializer.toJson<int?>(perceiverStageId),
+      'perceiverPrototypeId': serializer.toJson<int?>(perceiverPrototypeId),
+      'behaviorIndex': serializer.toJson<int>(behaviorIndex),
+      'formula': serializer.toJson<String>(formula),
+    };
+  }
+
+  InteractionOvipositionSite copyWith({
+    int? id,
+    Value<int?> perceiverStageId = const Value.absent(),
+    Value<int?> perceiverPrototypeId = const Value.absent(),
+    int? behaviorIndex,
+    String? formula,
+  }) => InteractionOvipositionSite(
+    id: id ?? this.id,
+    perceiverStageId: perceiverStageId.present
+        ? perceiverStageId.value
+        : this.perceiverStageId,
+    perceiverPrototypeId: perceiverPrototypeId.present
+        ? perceiverPrototypeId.value
+        : this.perceiverPrototypeId,
+    behaviorIndex: behaviorIndex ?? this.behaviorIndex,
+    formula: formula ?? this.formula,
+  );
+  InteractionOvipositionSite copyWithCompanion(
+    InteractionOvipositionSitesCompanion data,
+  ) {
+    return InteractionOvipositionSite(
+      id: data.id.present ? data.id.value : this.id,
+      perceiverStageId: data.perceiverStageId.present
+          ? data.perceiverStageId.value
+          : this.perceiverStageId,
+      perceiverPrototypeId: data.perceiverPrototypeId.present
+          ? data.perceiverPrototypeId.value
+          : this.perceiverPrototypeId,
+      behaviorIndex: data.behaviorIndex.present
+          ? data.behaviorIndex.value
+          : this.behaviorIndex,
+      formula: data.formula.present ? data.formula.value : this.formula,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InteractionOvipositionSite(')
+          ..write('id: $id, ')
+          ..write('perceiverStageId: $perceiverStageId, ')
+          ..write('perceiverPrototypeId: $perceiverPrototypeId, ')
+          ..write('behaviorIndex: $behaviorIndex, ')
+          ..write('formula: $formula')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    perceiverStageId,
+    perceiverPrototypeId,
+    behaviorIndex,
+    formula,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InteractionOvipositionSite &&
+          other.id == this.id &&
+          other.perceiverStageId == this.perceiverStageId &&
+          other.perceiverPrototypeId == this.perceiverPrototypeId &&
+          other.behaviorIndex == this.behaviorIndex &&
+          other.formula == this.formula);
+}
+
+class InteractionOvipositionSitesCompanion
+    extends UpdateCompanion<InteractionOvipositionSite> {
+  final Value<int> id;
+  final Value<int?> perceiverStageId;
+  final Value<int?> perceiverPrototypeId;
+  final Value<int> behaviorIndex;
+  final Value<String> formula;
+  const InteractionOvipositionSitesCompanion({
+    this.id = const Value.absent(),
+    this.perceiverStageId = const Value.absent(),
+    this.perceiverPrototypeId = const Value.absent(),
+    this.behaviorIndex = const Value.absent(),
+    this.formula = const Value.absent(),
+  });
+  InteractionOvipositionSitesCompanion.insert({
+    this.id = const Value.absent(),
+    this.perceiverStageId = const Value.absent(),
+    this.perceiverPrototypeId = const Value.absent(),
+    required int behaviorIndex,
+    this.formula = const Value.absent(),
+  }) : behaviorIndex = Value(behaviorIndex);
+  static Insertable<InteractionOvipositionSite> custom({
+    Expression<int>? id,
+    Expression<int>? perceiverStageId,
+    Expression<int>? perceiverPrototypeId,
+    Expression<int>? behaviorIndex,
+    Expression<String>? formula,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (perceiverStageId != null) 'perceiver_stage_id': perceiverStageId,
+      if (perceiverPrototypeId != null)
+        'perceiver_prototype_id': perceiverPrototypeId,
+      if (behaviorIndex != null) 'behavior_index': behaviorIndex,
+      if (formula != null) 'formula': formula,
+    });
+  }
+
+  InteractionOvipositionSitesCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? perceiverStageId,
+    Value<int?>? perceiverPrototypeId,
+    Value<int>? behaviorIndex,
+    Value<String>? formula,
+  }) {
+    return InteractionOvipositionSitesCompanion(
+      id: id ?? this.id,
+      perceiverStageId: perceiverStageId ?? this.perceiverStageId,
+      perceiverPrototypeId: perceiverPrototypeId ?? this.perceiverPrototypeId,
+      behaviorIndex: behaviorIndex ?? this.behaviorIndex,
+      formula: formula ?? this.formula,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (perceiverStageId.present) {
+      map['perceiver_stage_id'] = Variable<int>(perceiverStageId.value);
+    }
+    if (perceiverPrototypeId.present) {
+      map['perceiver_prototype_id'] = Variable<int>(perceiverPrototypeId.value);
+    }
+    if (behaviorIndex.present) {
+      map['behavior_index'] = Variable<int>(behaviorIndex.value);
+    }
+    if (formula.present) {
+      map['formula'] = Variable<String>(formula.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InteractionOvipositionSitesCompanion(')
+          ..write('id: $id, ')
+          ..write('perceiverStageId: $perceiverStageId, ')
+          ..write('perceiverPrototypeId: $perceiverPrototypeId, ')
+          ..write('behaviorIndex: $behaviorIndex, ')
+          ..write('formula: $formula')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AttractivenessOvipositionSitesTable
+    extends AttractivenessOvipositionSites
+    with
+        TableInfo<
+          $AttractivenessOvipositionSitesTable,
+          AttractivenessOvipositionSite
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AttractivenessOvipositionSitesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _perceiverStageIdMeta = const VerificationMeta(
+    'perceiverStageId',
+  );
+  @override
+  late final GeneratedColumn<int> perceiverStageId = GeneratedColumn<int>(
+    'perceiver_stage_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES stages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _perceiverPrototypeIdMeta =
+      const VerificationMeta('perceiverPrototypeId');
+  @override
+  late final GeneratedColumn<int> perceiverPrototypeId = GeneratedColumn<int>(
+    'perceiver_prototype_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES prototypes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _attractivenessFormulaMeta =
+      const VerificationMeta('attractivenessFormula');
+  @override
+  late final GeneratedColumn<String> attractivenessFormula =
+      GeneratedColumn<String>(
+        'attractiveness_formula',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('0'),
+      );
+  static const VerificationMeta _radiusFormulaMeta = const VerificationMeta(
+    'radiusFormula',
+  );
+  @override
+  late final GeneratedColumn<String> radiusFormula = GeneratedColumn<String>(
+    'radius_formula',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('5'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    perceiverStageId,
+    perceiverPrototypeId,
+    attractivenessFormula,
+    radiusFormula,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'attractiveness_oviposition_sites';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AttractivenessOvipositionSite> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('perceiver_stage_id')) {
+      context.handle(
+        _perceiverStageIdMeta,
+        perceiverStageId.isAcceptableOrUnknown(
+          data['perceiver_stage_id']!,
+          _perceiverStageIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('perceiver_prototype_id')) {
+      context.handle(
+        _perceiverPrototypeIdMeta,
+        perceiverPrototypeId.isAcceptableOrUnknown(
+          data['perceiver_prototype_id']!,
+          _perceiverPrototypeIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('attractiveness_formula')) {
+      context.handle(
+        _attractivenessFormulaMeta,
+        attractivenessFormula.isAcceptableOrUnknown(
+          data['attractiveness_formula']!,
+          _attractivenessFormulaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('radius_formula')) {
+      context.handle(
+        _radiusFormulaMeta,
+        radiusFormula.isAcceptableOrUnknown(
+          data['radius_formula']!,
+          _radiusFormulaMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AttractivenessOvipositionSite map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AttractivenessOvipositionSite(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      perceiverStageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}perceiver_stage_id'],
+      ),
+      perceiverPrototypeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}perceiver_prototype_id'],
+      ),
+      attractivenessFormula: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attractiveness_formula'],
+      )!,
+      radiusFormula: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}radius_formula'],
+      )!,
+    );
+  }
+
+  @override
+  $AttractivenessOvipositionSitesTable createAlias(String alias) {
+    return $AttractivenessOvipositionSitesTable(attachedDatabase, alias);
+  }
+}
+
+class AttractivenessOvipositionSite extends DataClass
+    implements Insertable<AttractivenessOvipositionSite> {
+  final int id;
+  final int? perceiverStageId;
+  final int? perceiverPrototypeId;
+  final String attractivenessFormula;
+  final String radiusFormula;
+  const AttractivenessOvipositionSite({
+    required this.id,
+    this.perceiverStageId,
+    this.perceiverPrototypeId,
+    required this.attractivenessFormula,
+    required this.radiusFormula,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || perceiverStageId != null) {
+      map['perceiver_stage_id'] = Variable<int>(perceiverStageId);
+    }
+    if (!nullToAbsent || perceiverPrototypeId != null) {
+      map['perceiver_prototype_id'] = Variable<int>(perceiverPrototypeId);
+    }
+    map['attractiveness_formula'] = Variable<String>(attractivenessFormula);
+    map['radius_formula'] = Variable<String>(radiusFormula);
+    return map;
+  }
+
+  AttractivenessOvipositionSitesCompanion toCompanion(bool nullToAbsent) {
+    return AttractivenessOvipositionSitesCompanion(
+      id: Value(id),
+      perceiverStageId: perceiverStageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(perceiverStageId),
+      perceiverPrototypeId: perceiverPrototypeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(perceiverPrototypeId),
+      attractivenessFormula: Value(attractivenessFormula),
+      radiusFormula: Value(radiusFormula),
+    );
+  }
+
+  factory AttractivenessOvipositionSite.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AttractivenessOvipositionSite(
+      id: serializer.fromJson<int>(json['id']),
+      perceiverStageId: serializer.fromJson<int?>(json['perceiverStageId']),
+      perceiverPrototypeId: serializer.fromJson<int?>(
+        json['perceiverPrototypeId'],
+      ),
+      attractivenessFormula: serializer.fromJson<String>(
+        json['attractivenessFormula'],
+      ),
+      radiusFormula: serializer.fromJson<String>(json['radiusFormula']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'perceiverStageId': serializer.toJson<int?>(perceiverStageId),
+      'perceiverPrototypeId': serializer.toJson<int?>(perceiverPrototypeId),
+      'attractivenessFormula': serializer.toJson<String>(attractivenessFormula),
+      'radiusFormula': serializer.toJson<String>(radiusFormula),
+    };
+  }
+
+  AttractivenessOvipositionSite copyWith({
+    int? id,
+    Value<int?> perceiverStageId = const Value.absent(),
+    Value<int?> perceiverPrototypeId = const Value.absent(),
+    String? attractivenessFormula,
+    String? radiusFormula,
+  }) => AttractivenessOvipositionSite(
+    id: id ?? this.id,
+    perceiverStageId: perceiverStageId.present
+        ? perceiverStageId.value
+        : this.perceiverStageId,
+    perceiverPrototypeId: perceiverPrototypeId.present
+        ? perceiverPrototypeId.value
+        : this.perceiverPrototypeId,
+    attractivenessFormula: attractivenessFormula ?? this.attractivenessFormula,
+    radiusFormula: radiusFormula ?? this.radiusFormula,
+  );
+  AttractivenessOvipositionSite copyWithCompanion(
+    AttractivenessOvipositionSitesCompanion data,
+  ) {
+    return AttractivenessOvipositionSite(
+      id: data.id.present ? data.id.value : this.id,
+      perceiverStageId: data.perceiverStageId.present
+          ? data.perceiverStageId.value
+          : this.perceiverStageId,
+      perceiverPrototypeId: data.perceiverPrototypeId.present
+          ? data.perceiverPrototypeId.value
+          : this.perceiverPrototypeId,
+      attractivenessFormula: data.attractivenessFormula.present
+          ? data.attractivenessFormula.value
+          : this.attractivenessFormula,
+      radiusFormula: data.radiusFormula.present
+          ? data.radiusFormula.value
+          : this.radiusFormula,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttractivenessOvipositionSite(')
+          ..write('id: $id, ')
+          ..write('perceiverStageId: $perceiverStageId, ')
+          ..write('perceiverPrototypeId: $perceiverPrototypeId, ')
+          ..write('attractivenessFormula: $attractivenessFormula, ')
+          ..write('radiusFormula: $radiusFormula')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    perceiverStageId,
+    perceiverPrototypeId,
+    attractivenessFormula,
+    radiusFormula,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AttractivenessOvipositionSite &&
+          other.id == this.id &&
+          other.perceiverStageId == this.perceiverStageId &&
+          other.perceiverPrototypeId == this.perceiverPrototypeId &&
+          other.attractivenessFormula == this.attractivenessFormula &&
+          other.radiusFormula == this.radiusFormula);
+}
+
+class AttractivenessOvipositionSitesCompanion
+    extends UpdateCompanion<AttractivenessOvipositionSite> {
+  final Value<int> id;
+  final Value<int?> perceiverStageId;
+  final Value<int?> perceiverPrototypeId;
+  final Value<String> attractivenessFormula;
+  final Value<String> radiusFormula;
+  const AttractivenessOvipositionSitesCompanion({
+    this.id = const Value.absent(),
+    this.perceiverStageId = const Value.absent(),
+    this.perceiverPrototypeId = const Value.absent(),
+    this.attractivenessFormula = const Value.absent(),
+    this.radiusFormula = const Value.absent(),
+  });
+  AttractivenessOvipositionSitesCompanion.insert({
+    this.id = const Value.absent(),
+    this.perceiverStageId = const Value.absent(),
+    this.perceiverPrototypeId = const Value.absent(),
+    this.attractivenessFormula = const Value.absent(),
+    this.radiusFormula = const Value.absent(),
+  });
+  static Insertable<AttractivenessOvipositionSite> custom({
+    Expression<int>? id,
+    Expression<int>? perceiverStageId,
+    Expression<int>? perceiverPrototypeId,
+    Expression<String>? attractivenessFormula,
+    Expression<String>? radiusFormula,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (perceiverStageId != null) 'perceiver_stage_id': perceiverStageId,
+      if (perceiverPrototypeId != null)
+        'perceiver_prototype_id': perceiverPrototypeId,
+      if (attractivenessFormula != null)
+        'attractiveness_formula': attractivenessFormula,
+      if (radiusFormula != null) 'radius_formula': radiusFormula,
+    });
+  }
+
+  AttractivenessOvipositionSitesCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? perceiverStageId,
+    Value<int?>? perceiverPrototypeId,
+    Value<String>? attractivenessFormula,
+    Value<String>? radiusFormula,
+  }) {
+    return AttractivenessOvipositionSitesCompanion(
+      id: id ?? this.id,
+      perceiverStageId: perceiverStageId ?? this.perceiverStageId,
+      perceiverPrototypeId: perceiverPrototypeId ?? this.perceiverPrototypeId,
+      attractivenessFormula:
+          attractivenessFormula ?? this.attractivenessFormula,
+      radiusFormula: radiusFormula ?? this.radiusFormula,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (perceiverStageId.present) {
+      map['perceiver_stage_id'] = Variable<int>(perceiverStageId.value);
+    }
+    if (perceiverPrototypeId.present) {
+      map['perceiver_prototype_id'] = Variable<int>(perceiverPrototypeId.value);
+    }
+    if (attractivenessFormula.present) {
+      map['attractiveness_formula'] = Variable<String>(
+        attractivenessFormula.value,
+      );
+    }
+    if (radiusFormula.present) {
+      map['radius_formula'] = Variable<String>(radiusFormula.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AttractivenessOvipositionSitesCompanion(')
+          ..write('id: $id, ')
+          ..write('perceiverStageId: $perceiverStageId, ')
+          ..write('perceiverPrototypeId: $perceiverPrototypeId, ')
+          ..write('attractivenessFormula: $attractivenessFormula, ')
+          ..write('radiusFormula: $radiusFormula')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $InteractionAgentsTable extends InteractionAgents
     with TableInfo<$InteractionAgentsTable, InteractionAgent> {
   @override
@@ -16169,6 +16972,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $InteractionSourcesTable(this);
   late final $AttractivenessSourcesTable attractivenessSources =
       $AttractivenessSourcesTable(this);
+  late final $InteractionOvipositionSitesTable interactionOvipositionSites =
+      $InteractionOvipositionSitesTable(this);
+  late final $AttractivenessOvipositionSitesTable
+  attractivenessOvipositionSites = $AttractivenessOvipositionSitesTable(this);
   late final $InteractionAgentsTable interactionAgents =
       $InteractionAgentsTable(this);
   late final $AttractivenessAgentsTable attractivenessAgents =
@@ -16230,6 +17037,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     attractivenessSubstrates,
     interactionSources,
     attractivenessSources,
+    interactionOvipositionSites,
+    attractivenessOvipositionSites,
     interactionAgents,
     attractivenessAgents,
     memoryInfluence,
@@ -16509,6 +17318,48 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('attractiveness_sources', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('interaction_oviposition_sites', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('interaction_oviposition_sites', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'stages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate(
+          'attractiveness_oviposition_sites',
+          kind: UpdateKind.delete,
+        ),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'prototypes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate(
+          'attractiveness_oviposition_sites',
+          kind: UpdateKind.delete,
+        ),
+      ],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -19835,6 +20686,58 @@ final class $$StagesTableReferences
     );
   }
 
+  static MultiTypedResultKey<
+    $InteractionOvipositionSitesTable,
+    List<InteractionOvipositionSite>
+  >
+  _interactionOvipositionSitesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.interactionOvipositionSites,
+        aliasName:
+            'stages__id__interaction_oviposition_sites__perceiver_stage_id',
+      );
+
+  $$InteractionOvipositionSitesTableProcessedTableManager
+  get interactionOvipositionSitesRefs {
+    final manager = $$InteractionOvipositionSitesTableTableManager(
+      $_db,
+      $_db.interactionOvipositionSites,
+    ).filter((f) => f.perceiverStageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _interactionOvipositionSitesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $AttractivenessOvipositionSitesTable,
+    List<AttractivenessOvipositionSite>
+  >
+  _attractivenessOvipositionSitesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.attractivenessOvipositionSites,
+        aliasName:
+            'stages__id__attractiveness_oviposition_sites__perceiver_stage_id',
+      );
+
+  $$AttractivenessOvipositionSitesTableProcessedTableManager
+  get attractivenessOvipositionSitesRefs {
+    final manager = $$AttractivenessOvipositionSitesTableTableManager(
+      $_db,
+      $_db.attractivenessOvipositionSites,
+    ).filter((f) => f.perceiverStageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _attractivenessOvipositionSitesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$InteractionAgentsTable, List<InteractionAgent>>
   _interactionAgentsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -20205,6 +21108,64 @@ class $$StagesTableFilterComposer
               }) => $$AttractivenessSourcesTableFilterComposer(
                 $db: $db,
                 $table: $db.attractivenessSources,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> interactionOvipositionSitesRefs(
+    Expression<bool> Function(
+      $$InteractionOvipositionSitesTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$InteractionOvipositionSitesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.interactionOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverStageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InteractionOvipositionSitesTableFilterComposer(
+                $db: $db,
+                $table: $db.interactionOvipositionSites,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> attractivenessOvipositionSitesRefs(
+    Expression<bool> Function(
+      $$AttractivenessOvipositionSitesTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$AttractivenessOvipositionSitesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.attractivenessOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverStageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AttractivenessOvipositionSitesTableFilterComposer(
+                $db: $db,
+                $table: $db.attractivenessOvipositionSites,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -20684,6 +21645,64 @@ class $$StagesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> interactionOvipositionSitesRefs<T extends Object>(
+    Expression<T> Function(
+      $$InteractionOvipositionSitesTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$InteractionOvipositionSitesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.interactionOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverStageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InteractionOvipositionSitesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.interactionOvipositionSites,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> attractivenessOvipositionSitesRefs<T extends Object>(
+    Expression<T> Function(
+      $$AttractivenessOvipositionSitesTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$AttractivenessOvipositionSitesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.attractivenessOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverStageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AttractivenessOvipositionSitesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.attractivenessOvipositionSites,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> interactionAgentsRefs<T extends Object>(
     Expression<T> Function($$InteractionAgentsTableAnnotationComposer a) f,
   ) {
@@ -20835,6 +21854,8 @@ class $$StagesTableTableManager
             bool attractivenessSubstratesRefs,
             bool interactionSourcesRefs,
             bool attractivenessSourcesRefs,
+            bool interactionOvipositionSitesRefs,
+            bool attractivenessOvipositionSitesRefs,
             bool interactionAgentsRefs,
             bool perceiverStageInteractionAgents,
             bool attractivenessAgentsRefs,
@@ -20936,6 +21957,8 @@ class $$StagesTableTableManager
                 attractivenessSubstratesRefs = false,
                 interactionSourcesRefs = false,
                 attractivenessSourcesRefs = false,
+                interactionOvipositionSitesRefs = false,
+                attractivenessOvipositionSitesRefs = false,
                 interactionAgentsRefs = false,
                 perceiverStageInteractionAgents = false,
                 attractivenessAgentsRefs = false,
@@ -20954,6 +21977,10 @@ class $$StagesTableTableManager
                       db.attractivenessSubstrates,
                     if (interactionSourcesRefs) db.interactionSources,
                     if (attractivenessSourcesRefs) db.attractivenessSources,
+                    if (interactionOvipositionSitesRefs)
+                      db.interactionOvipositionSites,
+                    if (attractivenessOvipositionSitesRefs)
+                      db.attractivenessOvipositionSites,
                     if (interactionAgentsRefs) db.interactionAgents,
                     if (perceiverStageInteractionAgents) db.interactionAgents,
                     if (attractivenessAgentsRefs) db.attractivenessAgents,
@@ -21111,6 +22138,48 @@ class $$StagesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (interactionOvipositionSitesRefs)
+                        await $_getPrefetchedData<
+                          Stage,
+                          $StagesTable,
+                          InteractionOvipositionSite
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StagesTableReferences
+                              ._interactionOvipositionSitesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).interactionOvipositionSitesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perceiverStageId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (attractivenessOvipositionSitesRefs)
+                        await $_getPrefetchedData<
+                          Stage,
+                          $StagesTable,
+                          AttractivenessOvipositionSite
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StagesTableReferences
+                              ._attractivenessOvipositionSitesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).attractivenessOvipositionSitesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perceiverStageId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (interactionAgentsRefs)
                         await $_getPrefetchedData<
                           Stage,
@@ -21244,6 +22313,8 @@ typedef $$StagesTableProcessedTableManager =
         bool attractivenessSubstratesRefs,
         bool interactionSourcesRefs,
         bool attractivenessSourcesRefs,
+        bool interactionOvipositionSitesRefs,
+        bool attractivenessOvipositionSitesRefs,
         bool interactionAgentsRefs,
         bool perceiverStageInteractionAgents,
         bool attractivenessAgentsRefs,
@@ -22260,6 +23331,66 @@ final class $$PrototypesTableReferences
     );
   }
 
+  static MultiTypedResultKey<
+    $InteractionOvipositionSitesTable,
+    List<InteractionOvipositionSite>
+  >
+  _interactionOvipositionSitesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.interactionOvipositionSites,
+    aliasName:
+        'prototypes__id__interaction_oviposition_sites__perceiver_prototype_id',
+  );
+
+  $$InteractionOvipositionSitesTableProcessedTableManager
+  get interactionOvipositionSitesRefs {
+    final manager =
+        $$InteractionOvipositionSitesTableTableManager(
+          $_db,
+          $_db.interactionOvipositionSites,
+        ).filter(
+          (f) => f.perceiverPrototypeId.id.sqlEquals($_itemColumn<int>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _interactionOvipositionSitesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $AttractivenessOvipositionSitesTable,
+    List<AttractivenessOvipositionSite>
+  >
+  _attractivenessOvipositionSitesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.attractivenessOvipositionSites,
+    aliasName:
+        'prototypes__id__attractiveness_oviposition_sites__perceiver_prototype_id',
+  );
+
+  $$AttractivenessOvipositionSitesTableProcessedTableManager
+  get attractivenessOvipositionSitesRefs {
+    final manager =
+        $$AttractivenessOvipositionSitesTableTableManager(
+          $_db,
+          $_db.attractivenessOvipositionSites,
+        ).filter(
+          (f) => f.perceiverPrototypeId.id.sqlEquals($_itemColumn<int>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _attractivenessOvipositionSitesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$InteractionAgentsTable, List<InteractionAgent>>
   _interactionAgentsRefsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -22696,6 +23827,64 @@ class $$PrototypesTableFilterComposer
               }) => $$AttractivenessSourcesTableFilterComposer(
                 $db: $db,
                 $table: $db.attractivenessSources,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> interactionOvipositionSitesRefs(
+    Expression<bool> Function(
+      $$InteractionOvipositionSitesTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$InteractionOvipositionSitesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.interactionOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverPrototypeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InteractionOvipositionSitesTableFilterComposer(
+                $db: $db,
+                $table: $db.interactionOvipositionSites,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> attractivenessOvipositionSitesRefs(
+    Expression<bool> Function(
+      $$AttractivenessOvipositionSitesTableFilterComposer f,
+    )
+    f,
+  ) {
+    final $$AttractivenessOvipositionSitesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.attractivenessOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverPrototypeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AttractivenessOvipositionSitesTableFilterComposer(
+                $db: $db,
+                $table: $db.attractivenessOvipositionSites,
                 $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
                 joinBuilder: joinBuilder,
                 $removeJoinBuilderFromRootComposer:
@@ -23203,6 +24392,64 @@ class $$PrototypesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> interactionOvipositionSitesRefs<T extends Object>(
+    Expression<T> Function(
+      $$InteractionOvipositionSitesTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$InteractionOvipositionSitesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.interactionOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverPrototypeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InteractionOvipositionSitesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.interactionOvipositionSites,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> attractivenessOvipositionSitesRefs<T extends Object>(
+    Expression<T> Function(
+      $$AttractivenessOvipositionSitesTableAnnotationComposer a,
+    )
+    f,
+  ) {
+    final $$AttractivenessOvipositionSitesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.attractivenessOvipositionSites,
+          getReferencedColumn: (t) => t.perceiverPrototypeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AttractivenessOvipositionSitesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.attractivenessOvipositionSites,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
   Expression<T> interactionAgentsRefs<T extends Object>(
     Expression<T> Function($$InteractionAgentsTableAnnotationComposer a) f,
   ) {
@@ -23357,6 +24604,8 @@ class $$PrototypesTableTableManager
             bool attractivenessSubstratesRefs,
             bool interactionSourcesRefs,
             bool attractivenessSourcesRefs,
+            bool interactionOvipositionSitesRefs,
+            bool attractivenessOvipositionSitesRefs,
             bool interactionAgentsRefs,
             bool perceiverPrototypeInteractionAgents,
             bool attractivenessAgentsRefs,
@@ -23443,6 +24692,8 @@ class $$PrototypesTableTableManager
                 attractivenessSubstratesRefs = false,
                 interactionSourcesRefs = false,
                 attractivenessSourcesRefs = false,
+                interactionOvipositionSitesRefs = false,
+                attractivenessOvipositionSitesRefs = false,
                 interactionAgentsRefs = false,
                 perceiverPrototypeInteractionAgents = false,
                 attractivenessAgentsRefs = false,
@@ -23464,6 +24715,10 @@ class $$PrototypesTableTableManager
                       db.attractivenessSubstrates,
                     if (interactionSourcesRefs) db.interactionSources,
                     if (attractivenessSourcesRefs) db.attractivenessSources,
+                    if (interactionOvipositionSitesRefs)
+                      db.interactionOvipositionSites,
+                    if (attractivenessOvipositionSitesRefs)
+                      db.attractivenessOvipositionSites,
                     if (interactionAgentsRefs) db.interactionAgents,
                     if (perceiverPrototypeInteractionAgents)
                       db.interactionAgents,
@@ -23685,6 +24940,48 @@ class $$PrototypesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (interactionOvipositionSitesRefs)
+                        await $_getPrefetchedData<
+                          Prototype,
+                          $PrototypesTable,
+                          InteractionOvipositionSite
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PrototypesTableReferences
+                              ._interactionOvipositionSitesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PrototypesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).interactionOvipositionSitesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perceiverPrototypeId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (attractivenessOvipositionSitesRefs)
+                        await $_getPrefetchedData<
+                          Prototype,
+                          $PrototypesTable,
+                          AttractivenessOvipositionSite
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PrototypesTableReferences
+                              ._attractivenessOvipositionSitesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PrototypesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).attractivenessOvipositionSitesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.perceiverPrototypeId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (interactionAgentsRefs)
                         await $_getPrefetchedData<
                           Prototype,
@@ -23821,6 +25118,8 @@ typedef $$PrototypesTableProcessedTableManager =
         bool attractivenessSubstratesRefs,
         bool interactionSourcesRefs,
         bool attractivenessSourcesRefs,
+        bool interactionOvipositionSitesRefs,
+        bool attractivenessOvipositionSitesRefs,
         bool interactionAgentsRefs,
         bool perceiverPrototypeInteractionAgents,
         bool attractivenessAgentsRefs,
@@ -33171,6 +34470,885 @@ typedef $$AttractivenessSourcesTableProcessedTableManager =
         bool perceiverPrototypeId,
       })
     >;
+typedef $$InteractionOvipositionSitesTableCreateCompanionBuilder =
+    InteractionOvipositionSitesCompanion Function({
+      Value<int> id,
+      Value<int?> perceiverStageId,
+      Value<int?> perceiverPrototypeId,
+      required int behaviorIndex,
+      Value<String> formula,
+    });
+typedef $$InteractionOvipositionSitesTableUpdateCompanionBuilder =
+    InteractionOvipositionSitesCompanion Function({
+      Value<int> id,
+      Value<int?> perceiverStageId,
+      Value<int?> perceiverPrototypeId,
+      Value<int> behaviorIndex,
+      Value<String> formula,
+    });
+
+final class $$InteractionOvipositionSitesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $InteractionOvipositionSitesTable,
+          InteractionOvipositionSite
+        > {
+  $$InteractionOvipositionSitesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $StagesTable _perceiverStageIdTable(_$AppDatabase db) =>
+      db.stages.createAlias(
+        'interaction_oviposition_sites__perceiver_stage_id__stages__id',
+      );
+
+  $$StagesTableProcessedTableManager? get perceiverStageId {
+    final $_column = $_itemColumn<int>('perceiver_stage_id');
+    if ($_column == null) return null;
+    final manager = $$StagesTableTableManager(
+      $_db,
+      $_db.stages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_perceiverStageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PrototypesTable _perceiverPrototypeIdTable(_$AppDatabase db) =>
+      db.prototypes.createAlias(
+        'interaction_oviposition_sites__perceiver_prototype_id__prototypes__id',
+      );
+
+  $$PrototypesTableProcessedTableManager? get perceiverPrototypeId {
+    final $_column = $_itemColumn<int>('perceiver_prototype_id');
+    if ($_column == null) return null;
+    final manager = $$PrototypesTableTableManager(
+      $_db,
+      $_db.prototypes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(
+      _perceiverPrototypeIdTable($_db),
+    );
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$InteractionOvipositionSitesTableFilterComposer
+    extends Composer<_$AppDatabase, $InteractionOvipositionSitesTable> {
+  $$InteractionOvipositionSitesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get behaviorIndex => $composableBuilder(
+    column: $table.behaviorIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formula => $composableBuilder(
+    column: $table.formula,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$StagesTableFilterComposer get perceiverStageId {
+    final $$StagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverStageId,
+      referencedTable: $db.stages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StagesTableFilterComposer(
+            $db: $db,
+            $table: $db.stages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PrototypesTableFilterComposer get perceiverPrototypeId {
+    final $$PrototypesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverPrototypeId,
+      referencedTable: $db.prototypes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrototypesTableFilterComposer(
+            $db: $db,
+            $table: $db.prototypes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InteractionOvipositionSitesTableOrderingComposer
+    extends Composer<_$AppDatabase, $InteractionOvipositionSitesTable> {
+  $$InteractionOvipositionSitesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get behaviorIndex => $composableBuilder(
+    column: $table.behaviorIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formula => $composableBuilder(
+    column: $table.formula,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$StagesTableOrderingComposer get perceiverStageId {
+    final $$StagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverStageId,
+      referencedTable: $db.stages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.stages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PrototypesTableOrderingComposer get perceiverPrototypeId {
+    final $$PrototypesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverPrototypeId,
+      referencedTable: $db.prototypes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrototypesTableOrderingComposer(
+            $db: $db,
+            $table: $db.prototypes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InteractionOvipositionSitesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InteractionOvipositionSitesTable> {
+  $$InteractionOvipositionSitesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get behaviorIndex => $composableBuilder(
+    column: $table.behaviorIndex,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formula =>
+      $composableBuilder(column: $table.formula, builder: (column) => column);
+
+  $$StagesTableAnnotationComposer get perceiverStageId {
+    final $$StagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverStageId,
+      referencedTable: $db.stages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PrototypesTableAnnotationComposer get perceiverPrototypeId {
+    final $$PrototypesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverPrototypeId,
+      referencedTable: $db.prototypes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrototypesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.prototypes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$InteractionOvipositionSitesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InteractionOvipositionSitesTable,
+          InteractionOvipositionSite,
+          $$InteractionOvipositionSitesTableFilterComposer,
+          $$InteractionOvipositionSitesTableOrderingComposer,
+          $$InteractionOvipositionSitesTableAnnotationComposer,
+          $$InteractionOvipositionSitesTableCreateCompanionBuilder,
+          $$InteractionOvipositionSitesTableUpdateCompanionBuilder,
+          (
+            InteractionOvipositionSite,
+            $$InteractionOvipositionSitesTableReferences,
+          ),
+          InteractionOvipositionSite,
+          PrefetchHooks Function({
+            bool perceiverStageId,
+            bool perceiverPrototypeId,
+          })
+        > {
+  $$InteractionOvipositionSitesTableTableManager(
+    _$AppDatabase db,
+    $InteractionOvipositionSitesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InteractionOvipositionSitesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$InteractionOvipositionSitesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$InteractionOvipositionSitesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> perceiverStageId = const Value.absent(),
+                Value<int?> perceiverPrototypeId = const Value.absent(),
+                Value<int> behaviorIndex = const Value.absent(),
+                Value<String> formula = const Value.absent(),
+              }) => InteractionOvipositionSitesCompanion(
+                id: id,
+                perceiverStageId: perceiverStageId,
+                perceiverPrototypeId: perceiverPrototypeId,
+                behaviorIndex: behaviorIndex,
+                formula: formula,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> perceiverStageId = const Value.absent(),
+                Value<int?> perceiverPrototypeId = const Value.absent(),
+                required int behaviorIndex,
+                Value<String> formula = const Value.absent(),
+              }) => InteractionOvipositionSitesCompanion.insert(
+                id: id,
+                perceiverStageId: perceiverStageId,
+                perceiverPrototypeId: perceiverPrototypeId,
+                behaviorIndex: behaviorIndex,
+                formula: formula,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$InteractionOvipositionSitesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({perceiverStageId = false, perceiverPrototypeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (perceiverStageId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.perceiverStageId,
+                                referencedTable:
+                                    $$InteractionOvipositionSitesTableReferences
+                                        ._perceiverStageIdTable(db),
+                                referencedColumn:
+                                    $$InteractionOvipositionSitesTableReferences
+                                        ._perceiverStageIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (perceiverPrototypeId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.perceiverPrototypeId,
+                                referencedTable:
+                                    $$InteractionOvipositionSitesTableReferences
+                                        ._perceiverPrototypeIdTable(db),
+                                referencedColumn:
+                                    $$InteractionOvipositionSitesTableReferences
+                                        ._perceiverPrototypeIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InteractionOvipositionSitesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InteractionOvipositionSitesTable,
+      InteractionOvipositionSite,
+      $$InteractionOvipositionSitesTableFilterComposer,
+      $$InteractionOvipositionSitesTableOrderingComposer,
+      $$InteractionOvipositionSitesTableAnnotationComposer,
+      $$InteractionOvipositionSitesTableCreateCompanionBuilder,
+      $$InteractionOvipositionSitesTableUpdateCompanionBuilder,
+      (
+        InteractionOvipositionSite,
+        $$InteractionOvipositionSitesTableReferences,
+      ),
+      InteractionOvipositionSite,
+      PrefetchHooks Function({bool perceiverStageId, bool perceiverPrototypeId})
+    >;
+typedef $$AttractivenessOvipositionSitesTableCreateCompanionBuilder =
+    AttractivenessOvipositionSitesCompanion Function({
+      Value<int> id,
+      Value<int?> perceiverStageId,
+      Value<int?> perceiverPrototypeId,
+      Value<String> attractivenessFormula,
+      Value<String> radiusFormula,
+    });
+typedef $$AttractivenessOvipositionSitesTableUpdateCompanionBuilder =
+    AttractivenessOvipositionSitesCompanion Function({
+      Value<int> id,
+      Value<int?> perceiverStageId,
+      Value<int?> perceiverPrototypeId,
+      Value<String> attractivenessFormula,
+      Value<String> radiusFormula,
+    });
+
+final class $$AttractivenessOvipositionSitesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $AttractivenessOvipositionSitesTable,
+          AttractivenessOvipositionSite
+        > {
+  $$AttractivenessOvipositionSitesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $StagesTable _perceiverStageIdTable(_$AppDatabase db) =>
+      db.stages.createAlias(
+        'attractiveness_oviposition_sites__perceiver_stage_id__stages__id',
+      );
+
+  $$StagesTableProcessedTableManager? get perceiverStageId {
+    final $_column = $_itemColumn<int>('perceiver_stage_id');
+    if ($_column == null) return null;
+    final manager = $$StagesTableTableManager(
+      $_db,
+      $_db.stages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_perceiverStageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PrototypesTable _perceiverPrototypeIdTable(
+    _$AppDatabase db,
+  ) => db.prototypes.createAlias(
+    'attractiveness_oviposition_sites__perceiver_prototype_id__prototypes__id',
+  );
+
+  $$PrototypesTableProcessedTableManager? get perceiverPrototypeId {
+    final $_column = $_itemColumn<int>('perceiver_prototype_id');
+    if ($_column == null) return null;
+    final manager = $$PrototypesTableTableManager(
+      $_db,
+      $_db.prototypes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(
+      _perceiverPrototypeIdTable($_db),
+    );
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AttractivenessOvipositionSitesTableFilterComposer
+    extends Composer<_$AppDatabase, $AttractivenessOvipositionSitesTable> {
+  $$AttractivenessOvipositionSitesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attractivenessFormula => $composableBuilder(
+    column: $table.attractivenessFormula,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get radiusFormula => $composableBuilder(
+    column: $table.radiusFormula,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$StagesTableFilterComposer get perceiverStageId {
+    final $$StagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverStageId,
+      referencedTable: $db.stages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StagesTableFilterComposer(
+            $db: $db,
+            $table: $db.stages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PrototypesTableFilterComposer get perceiverPrototypeId {
+    final $$PrototypesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverPrototypeId,
+      referencedTable: $db.prototypes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrototypesTableFilterComposer(
+            $db: $db,
+            $table: $db.prototypes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AttractivenessOvipositionSitesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AttractivenessOvipositionSitesTable> {
+  $$AttractivenessOvipositionSitesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attractivenessFormula => $composableBuilder(
+    column: $table.attractivenessFormula,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get radiusFormula => $composableBuilder(
+    column: $table.radiusFormula,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$StagesTableOrderingComposer get perceiverStageId {
+    final $$StagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverStageId,
+      referencedTable: $db.stages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.stages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PrototypesTableOrderingComposer get perceiverPrototypeId {
+    final $$PrototypesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverPrototypeId,
+      referencedTable: $db.prototypes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrototypesTableOrderingComposer(
+            $db: $db,
+            $table: $db.prototypes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AttractivenessOvipositionSitesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AttractivenessOvipositionSitesTable> {
+  $$AttractivenessOvipositionSitesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get attractivenessFormula => $composableBuilder(
+    column: $table.attractivenessFormula,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get radiusFormula => $composableBuilder(
+    column: $table.radiusFormula,
+    builder: (column) => column,
+  );
+
+  $$StagesTableAnnotationComposer get perceiverStageId {
+    final $$StagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverStageId,
+      referencedTable: $db.stages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PrototypesTableAnnotationComposer get perceiverPrototypeId {
+    final $$PrototypesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.perceiverPrototypeId,
+      referencedTable: $db.prototypes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PrototypesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.prototypes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AttractivenessOvipositionSitesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AttractivenessOvipositionSitesTable,
+          AttractivenessOvipositionSite,
+          $$AttractivenessOvipositionSitesTableFilterComposer,
+          $$AttractivenessOvipositionSitesTableOrderingComposer,
+          $$AttractivenessOvipositionSitesTableAnnotationComposer,
+          $$AttractivenessOvipositionSitesTableCreateCompanionBuilder,
+          $$AttractivenessOvipositionSitesTableUpdateCompanionBuilder,
+          (
+            AttractivenessOvipositionSite,
+            $$AttractivenessOvipositionSitesTableReferences,
+          ),
+          AttractivenessOvipositionSite,
+          PrefetchHooks Function({
+            bool perceiverStageId,
+            bool perceiverPrototypeId,
+          })
+        > {
+  $$AttractivenessOvipositionSitesTableTableManager(
+    _$AppDatabase db,
+    $AttractivenessOvipositionSitesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AttractivenessOvipositionSitesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AttractivenessOvipositionSitesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AttractivenessOvipositionSitesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> perceiverStageId = const Value.absent(),
+                Value<int?> perceiverPrototypeId = const Value.absent(),
+                Value<String> attractivenessFormula = const Value.absent(),
+                Value<String> radiusFormula = const Value.absent(),
+              }) => AttractivenessOvipositionSitesCompanion(
+                id: id,
+                perceiverStageId: perceiverStageId,
+                perceiverPrototypeId: perceiverPrototypeId,
+                attractivenessFormula: attractivenessFormula,
+                radiusFormula: radiusFormula,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> perceiverStageId = const Value.absent(),
+                Value<int?> perceiverPrototypeId = const Value.absent(),
+                Value<String> attractivenessFormula = const Value.absent(),
+                Value<String> radiusFormula = const Value.absent(),
+              }) => AttractivenessOvipositionSitesCompanion.insert(
+                id: id,
+                perceiverStageId: perceiverStageId,
+                perceiverPrototypeId: perceiverPrototypeId,
+                attractivenessFormula: attractivenessFormula,
+                radiusFormula: radiusFormula,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AttractivenessOvipositionSitesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({perceiverStageId = false, perceiverPrototypeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (perceiverStageId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.perceiverStageId,
+                                referencedTable:
+                                    $$AttractivenessOvipositionSitesTableReferences
+                                        ._perceiverStageIdTable(db),
+                                referencedColumn:
+                                    $$AttractivenessOvipositionSitesTableReferences
+                                        ._perceiverStageIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (perceiverPrototypeId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.perceiverPrototypeId,
+                                referencedTable:
+                                    $$AttractivenessOvipositionSitesTableReferences
+                                        ._perceiverPrototypeIdTable(db),
+                                referencedColumn:
+                                    $$AttractivenessOvipositionSitesTableReferences
+                                        ._perceiverPrototypeIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AttractivenessOvipositionSitesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AttractivenessOvipositionSitesTable,
+      AttractivenessOvipositionSite,
+      $$AttractivenessOvipositionSitesTableFilterComposer,
+      $$AttractivenessOvipositionSitesTableOrderingComposer,
+      $$AttractivenessOvipositionSitesTableAnnotationComposer,
+      $$AttractivenessOvipositionSitesTableCreateCompanionBuilder,
+      $$AttractivenessOvipositionSitesTableUpdateCompanionBuilder,
+      (
+        AttractivenessOvipositionSite,
+        $$AttractivenessOvipositionSitesTableReferences,
+      ),
+      AttractivenessOvipositionSite,
+      PrefetchHooks Function({bool perceiverStageId, bool perceiverPrototypeId})
+    >;
 typedef $$InteractionAgentsTableCreateCompanionBuilder =
     InteractionAgentsCompanion Function({
       Value<int> id,
@@ -35409,6 +37587,18 @@ class $AppDatabaseManager {
       $$InteractionSourcesTableTableManager(_db, _db.interactionSources);
   $$AttractivenessSourcesTableTableManager get attractivenessSources =>
       $$AttractivenessSourcesTableTableManager(_db, _db.attractivenessSources);
+  $$InteractionOvipositionSitesTableTableManager
+  get interactionOvipositionSites =>
+      $$InteractionOvipositionSitesTableTableManager(
+        _db,
+        _db.interactionOvipositionSites,
+      );
+  $$AttractivenessOvipositionSitesTableTableManager
+  get attractivenessOvipositionSites =>
+      $$AttractivenessOvipositionSitesTableTableManager(
+        _db,
+        _db.attractivenessOvipositionSites,
+      );
   $$InteractionAgentsTableTableManager get interactionAgents =>
       $$InteractionAgentsTableTableManager(_db, _db.interactionAgents);
   $$AttractivenessAgentsTableTableManager get attractivenessAgents =>

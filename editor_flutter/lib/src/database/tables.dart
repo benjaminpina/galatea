@@ -554,6 +554,46 @@ class AttractivenessSources extends Table {
   TextColumn get radiusFormula => text().withDefault(const Constant('5'))();
 }
 
+/// Oviposition-site perception/decision row (legacy row 5 of MatrizDinamicos).
+/// Sites are not nutrients, so they have no observed-id column: one row per
+/// perceiver and behavior. Same layout as the engine's
+/// `interaction_oviposition_sites` table (created idempotently by the engine).
+class InteractionOvipositionSites extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get behaviorIndex => integer()();
+  TextColumn get formula => text().withDefault(const Constant('0'))();
+}
+
+/// Oviposition-site attractiveness and radius (legacy row 5 of
+/// MatrizDinamicosA). Same layout as the engine's
+/// `attractiveness_oviposition_sites` table.
+class AttractivenessOvipositionSites extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get perceiverStageId => integer().nullable().references(
+    Stages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get perceiverPrototypeId => integer().nullable().references(
+    Prototypes,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get attractivenessFormula =>
+      text().withDefault(const Constant('0'))();
+  TextColumn get radiusFormula => text().withDefault(const Constant('5'))();
+}
+
 /// Agent-to-agent perception/decision matrix.
 class InteractionAgents extends Table {
   IntColumn get id => integer().autoIncrement()();

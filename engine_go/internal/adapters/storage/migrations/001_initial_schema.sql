@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS nutrients (
 -- OVIPOSITION SITES (separate concept — receives eggs, does NOT provide nutrients)
 -- =============================================================================
 
--- NOT read by the engine (and not offered by the editor).
+-- This singleton (color/enabled) is NOT read by the engine. The perception of
+-- sites is configured in attractiveness_oviposition_sites and
+-- interaction_oviposition_sites (created by storage.ensureTables and by the
+-- editor's Drift schema v4).
 CREATE TABLE IF NOT EXISTS oviposition_site_config (
     id    INTEGER PRIMARY KEY CHECK(id = 1),  -- singleton config
     color INTEGER NOT NULL DEFAULT 0x00FF00,  -- Render color for sites.

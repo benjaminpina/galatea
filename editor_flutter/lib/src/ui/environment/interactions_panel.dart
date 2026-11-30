@@ -96,6 +96,19 @@ List<_BehaviorColumn> _behaviorColumns(List<Nutrient> nutrients) {
   return cols;
 }
 
+/// True when a row's nullable perceiver columns equal the selected perceiver
+/// (null means "Any").
+Expression<bool> _perceiverMatches(
+  GeneratedColumn<int> stageCol,
+  GeneratedColumn<int> protoCol,
+  int? stageId,
+  int? protoId,
+) {
+  final st = stageId == null ? stageCol.isNull() : stageCol.equals(stageId);
+  final pr = protoId == null ? protoCol.isNull() : protoCol.equals(protoId);
+  return st & pr;
+}
+
 /// Builds a perceiver label from nullable stage/prototype IDs.
 String _perceiverLabel(
   int? stageId,
@@ -724,6 +737,8 @@ class _InteractionSourceGrid extends StatefulWidget {
 
 class _InteractionSourceGridState extends State<_InteractionSourceGrid> {
   Map<String, String> _values = {};
+  // Oviposition-site row (legacy row 5), keyed by behavior index.
+  Map<int, String> _siteValues = {};
   bool _loading = true;
 
   @override
@@ -765,9 +780,22 @@ class _InteractionSourceGridState extends State<_InteractionSourceGrid> {
     for (final row in rows) {
       map['${row.nutrientId}.${row.behaviorIndex}'] = row.formula;
     }
+    final siteRows =
+        await (widget.db.select(widget.db.interactionOvipositionSites)
+              ..where((t) => _perceiverMatches(
+                    t.perceiverStageId,
+                    t.perceiverPrototypeId,
+                    widget.perceiverStageId,
+                    widget.perceiverPrototypeId,
+                  )))
+            .get();
+    final siteMap = <int, String>{
+      for (final r in siteRows) r.behaviorIndex: r.formula,
+    };
     if (mounted) {
       setState(() {
         _values = map;
+        _siteValues = siteMap;
         _loading = false;
       });
     }
@@ -814,6 +842,37 @@ class _InteractionSourceGridState extends State<_InteractionSourceGrid> {
     setState(() => _values['$nutrientId.$behaviorIndex'] = formula);
   }
 
+  Future<void> _saveSite(int behaviorIndex, String formula) async {
+    final existing =
+        await (widget.db.select(widget.db.interactionOvipositionSites)
+              ..where((t) =>
+                  t.behaviorIndex.equals(behaviorIndex) &
+                  _perceiverMatches(
+                    t.perceiverStageId,
+                    t.perceiverPrototypeId,
+                    widget.perceiverStageId,
+                    widget.perceiverPrototypeId,
+                  )))
+            .getSingleOrNull();
+    if (existing == null) {
+      await widget.db
+          .into(widget.db.interactionOvipositionSites)
+          .insert(
+            InteractionOvipositionSitesCompanion.insert(
+              perceiverStageId: Value(widget.perceiverStageId),
+              perceiverPrototypeId: Value(widget.perceiverPrototypeId),
+              behaviorIndex: behaviorIndex,
+              formula: Value(formula),
+            ),
+          );
+    } else {
+      await (widget.db.update(widget.db.interactionOvipositionSites)
+            ..where((t) => t.id.equals(existing.id)))
+          .write(InteractionOvipositionSitesCompanion(formula: Value(formula)));
+    }
+    setState(() => _siteValues[behaviorIndex] = formula);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const LinearProgressIndicator();
@@ -845,6 +904,17 @@ class _InteractionSourceGridState extends State<_InteractionSourceGrid> {
             ],
           );
         }),
+        TableRow(
+          children: [
+            _labelCell('Oviposition sites'),
+            for (final col in widget.behaviors)
+              _formulaCell(
+                _siteValues[col.index] ?? '0',
+                (v) => _saveSite(col.index, v),
+                'Oviposition sites — ${col.label}',
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -938,6 +1008,8 @@ class _AttractivenessSourceGrid extends StatefulWidget {
 
 class _AttractivenessSourceGridState extends State<_AttractivenessSourceGrid> {
   Map<int, (String attractiveness, String radius)> _values = {};
+  // Oviposition-site row (legacy row 5).
+  (String, String) _site = ('0', '5');
   bool _loading = true;
 
   @override
@@ -979,8 +1051,20 @@ class _AttractivenessSourceGridState extends State<_AttractivenessSourceGrid> {
     for (final row in rows) {
       map[row.nutrientId] = (row.attractivenessFormula, row.radiusFormula);
     }
+    final siteRow =
+        await (widget.db.select(widget.db.attractivenessOvipositionSites)
+              ..where((t) => _perceiverMatches(
+                    t.perceiverStageId,
+                    t.perceiverPrototypeId,
+                    widget.perceiverStageId,
+                    widget.perceiverPrototypeId,
+                  )))
+            .getSingleOrNull();
     if (mounted) {
       setState(() {
+        _site = siteRow == null
+            ? ('0', '5')
+            : (siteRow.attractivenessFormula, siteRow.radiusFormula);
         _values = map;
         _loading = false;
       });
@@ -1039,6 +1123,45 @@ class _AttractivenessSourceGridState extends State<_AttractivenessSourceGrid> {
     });
   }
 
+  Future<void> _saveSite({String? attractiveness, String? radius}) async {
+    final existing =
+        await (widget.db.select(widget.db.attractivenessOvipositionSites)
+              ..where((t) => _perceiverMatches(
+                    t.perceiverStageId,
+                    t.perceiverPrototypeId,
+                    widget.perceiverStageId,
+                    widget.perceiverPrototypeId,
+                  )))
+            .getSingleOrNull();
+    if (existing == null) {
+      await widget.db
+          .into(widget.db.attractivenessOvipositionSites)
+          .insert(
+            AttractivenessOvipositionSitesCompanion.insert(
+              perceiverStageId: Value(widget.perceiverStageId),
+              perceiverPrototypeId: Value(widget.perceiverPrototypeId),
+              attractivenessFormula: Value(attractiveness ?? '0'),
+              radiusFormula: Value(radius ?? '5'),
+            ),
+          );
+    } else {
+      await (widget.db.update(widget.db.attractivenessOvipositionSites)
+            ..where((t) => t.id.equals(existing.id)))
+          .write(
+            AttractivenessOvipositionSitesCompanion(
+              attractivenessFormula: attractiveness != null
+                  ? Value(attractiveness)
+                  : const Value.absent(),
+              radiusFormula:
+                  radius != null ? Value(radius) : const Value.absent(),
+            ),
+          );
+    }
+    setState(() {
+      _site = (attractiveness ?? _site.$1, radius ?? _site.$2);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const LinearProgressIndicator();
@@ -1079,6 +1202,21 @@ class _AttractivenessSourceGridState extends State<_AttractivenessSourceGrid> {
             ],
           );
         }),
+        TableRow(
+          children: [
+            _labelCell('Oviposition sites'),
+            _formulaCell(
+              _site.$1,
+              (v) => _saveSite(attractiveness: v),
+              'Oviposition sites — Attractiveness',
+            ),
+            _formulaCell(
+              _site.$2,
+              (v) => _saveSite(radius: v),
+              'Oviposition sites — Perception Radius',
+            ),
+          ],
+        ),
       ],
     );
   }
