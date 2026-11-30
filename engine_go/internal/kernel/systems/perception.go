@@ -794,7 +794,7 @@ func perceiveAgents(ctx *PerceptionContext, idx int) {
 
 // Decision (item 18, user): the former fight/court "detection boosts" were not
 // part of the legacy and were removed; fight/court weights come only from the
-// interaction matrices and vdecision formulas, gated by contiguity filters.
+// interaction matrices, gated by contiguity filters.
 //
 // contiguousAdults reports whether a contiguous adult (rounded distance <= 1,
 // any situation, like the legacy HayMachos/HayHembras) is a contender and
@@ -826,12 +826,14 @@ func contiguousAdults(w *world.World, idx int, grid *spatial.Grid) (hasContender
 }
 
 // applyBaseTendencies evaluates the base tendency formulas for the agent's prototype/stage.
+// There are no base decision-weight formulas (the former "vdecision.*" loop was
+// dead code with no legacy counterpart): VDecision comes only from the
+// interaction matrices (applyInteractionAverages).
 func applyBaseTendencies(ctx *PerceptionContext, idx int) {
 	w := ctx.World
 	a := w.Agents
 	cfg := w.Config
 	tendBase := idx * 8
-	vdBase := idx * cfg.NumBehaviors
 
 	perceiverIdx := getPerceiverIndex(a, idx, cfg)
 	prefix := "tendency." + util.Itoa(perceiverIdx) + "."
@@ -844,17 +846,6 @@ func applyBaseTendencies(ctx *PerceptionContext, idx int) {
 			val, err := ctx.Eval.RunProgramInt(p)
 			if err == nil {
 				a.Tendencies[tendBase+d] += int32(val)
-			}
-		}
-	}
-
-	vdPrefix := "vdecision." + util.Itoa(perceiverIdx) + "."
-	for b := 0; b < cfg.NumBehaviors; b++ {
-		p := ctx.Formulas.Get(vdPrefix + util.Itoa(b+1))
-		if p != nil {
-			val, err := ctx.Eval.RunProgramInt(p)
-			if err == nil {
-				a.VDecision[vdBase+b] += int32(val)
 			}
 		}
 	}

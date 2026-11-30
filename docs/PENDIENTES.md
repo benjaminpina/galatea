@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 25, 27 a 29, 31 y 32 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 25 (los ítems 12 y 23 se
 hallaron al hacer el 11, y los ítems 20 y 21 al hacer el 19). El ítem 26 es opcional. El ítem 30 cierra con la documentación.
-Los ítems 1 a 22 ya están hechos.
+Los ítems 1 a 23 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -40,7 +40,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 20 | ~~Ciclos de estadio como edad acumulada en el editor y los datos~~ **HECHO** | Baja |
 | 21 | ~~Viabilidad configurable del huevo en sitios de oviposición~~ **HECHO** | Baja |
 | 22 | ~~Costos faltantes, regeneración, CLI y JSON, comentarios de bugs~~ **HECHO** | Baja |
-| 23 | Fórmulas `vdecision.*` que nadie compila | Baja |
+| 23 | ~~Fórmulas `vdecision.*` que nadie compila~~ **HECHO** | Baja |
 | 24 | Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico | Baja |
 | 25 | Documentar el orden de fases | Baja |
 | 26 | Validación estadística legacy contra nuevo | Opcional |
@@ -897,7 +897,7 @@ no se probó a mano.
 
 ---
 
-## Ítem 23. Fórmulas `vdecision.*` que nadie compila
+## Ítem 23. Fórmulas `vdecision.*` que nadie compila (HECHO)
 
 **Prioridad:** baja. **Depende de:** ítem 11 (hallado allí).
 
@@ -912,6 +912,8 @@ origen. Parece código muerto, o una función de pesos base que nunca se conect�
 > decisión. Ten en cuenta que el índice `b+1` es 1-based y el eje de conductas cambió en el ítem 11.
 
 **Aceptación.** Decisión registrada; sin código muerto o con la conexión probada por test.
+**Resultado.** Decisión del usuario: eliminar el bucle (opción A). Se borró el bloque `vdecision.*` de
+`applyBaseTendencies` y se corrigieron los comentarios; `VDecision` viene solo de las matrices.
 
 ---
 
