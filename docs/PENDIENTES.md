@@ -9,9 +9,9 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 11 a 31, 33 a 37, 39 y 40 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+Los ítems 1 a 9, 11 a 31 y 33 a 39 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32. El ítem 32 es opcional. El ítem 38 cierra con la documentación.
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32. El ítem 32 es opcional. El ítem 43 es la validación final y el 44 cierra con la documentación.
 Los ítems 1 a 32 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
@@ -55,12 +55,13 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 35 | Memoria de percepción de sustratos mixtos | Baja |
 | 36 | Semilla de azar opcional para depuración | Baja |
 | 37 | Orden total en la carga de interacción de agentes y fuentes | Baja |
-| 38 | Actualizar la documentación y las métricas | Final |
-| 39 | Genotipo de los agentes iniciales | Media |
-| 40 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
-| 41 | Exportar e importar matrices de interacción en JSON | Baja |
-| 42 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
-| 43 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 38 | Genotipo de los agentes iniciales | Media |
+| 39 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
+| 40 | Exportar e importar matrices de interacción en JSON | Baja |
+| 41 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
+| 42 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 43 | Validación final legacy contra nuevo | Final |
+| 44 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -219,7 +220,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 38 usa estas mediciones).
+documentando cifras (el ítem 44 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -901,8 +902,8 @@ no se probó a mano.
   estaba documentada (ítem 18). `gofmt` aplicado y comentario suelto de `combineLogic` retirado.
 - Tests: `systems/item22_test.go`, `TestRegenerateResources`, contrato de `behavior_index_test.go`.
 - No verificado: el código Dart de exportar/importar solo pasa `flutter analyze` (sin test ni prueba
-  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 41) y la ausencia de
-  test de ida y vuelta (ítem 42).
+  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 40) y la ausencia de
+  test de ida y vuelta (ítem 41).
 
 ---
 
@@ -1067,7 +1068,7 @@ hay que revisar.
 **Aceptación.** Se pueden editar y guardar las dos matrices desde el editor, el engine las lee, y
 `flutter analyze lib/src` pasa.
 **Estado:** hecho, sin la parte JSON. Decisión del usuario: el intercambio JSON de los sitios se hace en el
-ítem 41, porque el exchange no tiene ninguna matriz de interacción. Drift v4 (`InteractionOvipositionSites`,
+ítem 40, porque el exchange no tiene ninguna matriz de interacción. Drift v4 (`InteractionOvipositionSites`,
 `AttractivenessOvipositionSites`) con `onUpgrade` que crea las tablas solo si faltan (el engine pudo crearlas).
 Fila "Oviposition sites" en las grillas "Source Interactions" y "Source Attractiveness" de
 `interactions_panel.dart`. Se corrigió el comentario de `oviposition_site_config` en el esquema. Tests en
@@ -1244,40 +1245,7 @@ por `rowid`.
 > Agrega un test con dos filas específicas duplicadas para el mismo par y conducta.
 **Aceptación.** Con dos filas duplicadas, siempre gana la de mayor `id`.
 ---
-## Ítem 38. Actualizar la documentación y las métricas
-
-**Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). Idealmente también del 32 (validación estadística) si se hizo.
-
-**Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
-Debe ser el último ítem.
-
-**Por qué es necesario.** `docs/MIGRATION_REPORT.md` cita 80+ tests, una tabla de TPS, un
-pipeline de 17 pasos y velocidades de evaluación medidas antes de los últimos bloques. El
-número de tests y las métricas ya no son los mismos, y la percepción de sustratos y las
-reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en estas sesiones.
-
-**Prompt.**
-> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
-> y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados del ítem 32 en `docs/validacion/`. Cuenta los tests reales
-> (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
-> clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
-> que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
-> más), el campo precomputado de sustratos, la unificación de interacción de sustratos
-> mixtos, el modelo de reservas por gameto y la corrección de la fuga energética, la
-> clasificación dinámica de atractividad y radio de agentes y fuentes (claves en el registro,
-> cota de radio por perceptor y su costo), y las
-> decisiones de fidelidad del legacy que se corrigieron a propósito, la sección de JSON de
-> `ARCHITECTURE.md` (tipo `reproduction_set` y campos nuevos de prototipo del ítem 22) y la columna
-> `Court_Copulate` del eje de conductas. No inventes mediciones:
-> si no se pudo medir algo, dilo.
-
-**Aceptación.** Cifras verificables con el comando indicado; ninguna métrica sin respaldo.
-
----
-
-## Ítem 39. Genotipo de los agentes iniciales
+## Ítem 38. Genotipo de los agentes iniciales
 
 **Prioridad:** media. **Depende de:** ítem 8 (hallado allí).
 
@@ -1304,7 +1272,7 @@ materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `Inserta
 
 ---
 
-## Ítem 40. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
+## Ítem 39. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
 
 **Prioridad:** baja. **Depende de:** ítem 10 (para decidir con el repaso completo) y decisión
 del usuario.
@@ -1334,7 +1302,7 @@ contiguos.
 
 ---
 
-## Ítem 41. Exportar e importar matrices de interacción en JSON
+## Ítem 40. Exportar e importar matrices de interacción en JSON
 
 **Prioridad:** baja. **Depende de:** ítem 22.
 
@@ -1358,9 +1326,9 @@ referencias desconocidas se reportan.
 
 ---
 
-## Ítem 42. Test de ida y vuelta del intercambio JSON en el editor
+## Ítem 41. Test de ida y vuelta del intercambio JSON en el editor
 
-**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 41).
+**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 40).
 
 **Por qué es necesario.** El código Dart de exportar e importar del ítem 22 solo pasó
 `flutter analyze`; no hay test ni prueba manual.
@@ -1373,10 +1341,109 @@ referencias desconocidas se reportan.
 
 **Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.
 ---
-## Ítem 43. Test del diálogo "Project settings" y de la migración Drift v3
+## Ítem 42. Test del diálogo "Project settings" y de la migración Drift v3
 **Prioridad:** baja. **Depende de:** ítem 25.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de
 > `max_perception_radius` (valor inicial, validación, guardado) y test de `onUpgrade` de la versión 2
 > a la 3 de Drift.
 **Aceptación.** Los tests fallan si el diálogo no guarda o si la migración no agrega la columna.
+---
+
+## Ítem 43. Validación final legacy contra nuevo
+**Prioridad:** final. **Depende de:** todos los ítems pendientes anteriores (33 a 42). Se corre una sola vez, con el engine en su estado final.
+**Por qué va en este lugar.** El ítem 32 fue una validación rápida (un escenario, N=16, 1000
+ciclos, solo conteos) para detectar diferencias gruesas. Esta es la validación que respalda la
+migración: sin escatimar tiempo de máquina, con varios escenarios y con criterios que distingan
+"equivalentes" de "no se detectó diferencia".
+**Por qué es necesario.** La prueba KS por tick con Bonferroni del ítem 32 tiene tres límites.
+No probar diferencia no demuestra equivalencia. Los ticks de una misma corrida no son
+independientes. Y los conteos agregados no dicen en qué fase está una diferencia.
+**Criterios.**
+1. **Batería de escenarios.** Además del escenario del ítem 32, uno por bloque del modelo, cada
+   uno documentado con lo que ejercita: combate con matrices de estrategia; sustratos mixtos y
+   fórmulas dinámicas (atractividad, costos); varios estadios con condiciones de transición y
+   criterios de asignación de prototipo; loci con dominancia y mutación (después del ítem 38);
+   escasez de alimento, para comparar tiempos de extinción; y una población grande para el
+   rendimiento. Todos se generan con `docs/validacion/escenario.py` (o su equivalente por
+   escenario), de modo que una sola definición alimente a los dos sistemas.
+2. **Diferencias intencionales declaradas antes de correr.** Una lista de los bugs del legacy que
+   el engine corrige (refractario de cortejo, `Cortejo[i, 0]`, punteros liberados, etc.) con el
+   efecto esperado en cada escenario. Una diferencia explicada por esa lista no cuenta como falla.
+   Cuando sea posible, el escenario evita activar el bug.
+3. **Diseño.** Al menos 30 repeticiones por sistema y escenario, con 2000 ciclos o más. Se
+   descarta un periodo inicial (por ejemplo, 200 ciclos) antes de resumir el estado
+   estacionario. El N final se elige por potencia: debe detectar una diferencia del margen de
+   equivalencia (criterio 5) con probabilidad 0.8 o mayor, estimada con la varianza de una tanda
+   piloto. La semilla de cada corrida se registra.
+4. **Métricas.** Primarias: población total, adultos por sexo, inmaduros, huevos y reserva media
+   por nutriente. Secundarias, con contadores por ciclo en los dos arneses: frecuencia de cada
+   conducta decidida, cortejos iniciados, cópulas, paquetes transferidos, huevos fertilizados y
+   ovipositados, eclosiones, muertes por causa (inanición, vejez, huevo inviable), combates y
+   victorias, ocupación espacial (fracción de celdas ocupadas, distancia media a la fuente más
+   cercana) y, con loci, frecuencias alélicas.
+5. **Pruebas.** La unidad de análisis es la corrida: cada corrida se resume en un valor por
+   métrica (media en la ventana estacionaria, tiempo de extinción, tasa de eventos).
+   - Equivalencia por TOST con un margen fijado antes de correr (por ejemplo, ±10 % de la media
+     del legacy para métricas primarias y ±20 % para secundarias).
+   - KS sobre los resúmenes por corrida, para detectar diferencias de forma o de varianza.
+   - Tiempos de extinción comparados con curvas de supervivencia (log-rank).
+   - Corrección por comparaciones múltiples con Holm o Benjamini-Hochberg, declarada antes.
+   - Curvas por tick con bandas 2.5–97.5 % de los dos sistemas, como apoyo visual.
+6. **Controles del procedimiento.** Legacy contra legacy y engine contra engine, con dos tandas
+   independientes de cada uno. Deben salir equivalentes: si no, el procedimiento (N, margen,
+   ventana) no sirve y se ajusta antes de comparar los dos sistemas.
+7. **Veredicto por métrica y escenario:** equivalente, diferente o no concluyente. La migración
+   se valida si todas las métricas primarias son equivalentes en todos los escenarios. Cada
+   métrica diferente queda explicada por el criterio 2 o abre un ítem nuevo.
+8. **Rendimiento.** Tiempo por agente-ciclo en un solo proceso (engine con `GOMAXPROCS=1`) en
+   cada escenario, y escalamiento con poblaciones de unos 50, 200 y 1000 agentes. Con poblaciones
+   en las que el legacy no termine en un tiempo razonable se registra el tiempo por ciclo de una
+   corrida parcial.
+9. **Reproducibilidad.** Se registran el commit, las opciones de compilación de los dos sistemas,
+   la máquina, las semillas y la duración. Las corridas se lanzan en segundo plano por tandas y se
+   reanudan si se interrumpen. Los CSV crudos se guardan comprimidos fuera de git; en
+   `docs/validacion/final/` quedan los escenarios, los resúmenes y el informe.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: validación final legacy contra
+> nuevo según los criterios del ítem 43. Antes de correr nada, presenta al usuario la batería de
+> escenarios, la lista de diferencias intencionales, los márgenes de equivalencia, la ventana
+> estacionaria y la estimación de tiempo de máquina, y espera su aprobación. Extiende los
+> arneses (`docs/validacion/legacy/galateac_val.lpr`, `engine_go/cmd/validate`) con los
+> contadores de eventos y `compare.py` con TOST, log-rank y la corrección elegida. Corre primero
+> la tanda piloto y los controles del criterio 6, y después la comparación completa.
+**Aceptación.** Informe en `docs/validacion/final/` con el veredicto por métrica y escenario, los
+controles del criterio 6 equivalentes, cada diferencia explicada o convertida en ítem, y las
+cifras de rendimiento.
+---
+
+## Ítem 44. Actualizar la documentación y las métricas
+
+**Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
+fidelidad). También de los ítems 32 y 43 (validación rápida y validación final, en `docs/validacion/`).
+
+**Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
+Debe ser el último ítem.
+
+**Por qué es necesario.** `docs/MIGRATION_REPORT.md` cita 80+ tests, una tabla de TPS, un
+pipeline de 17 pasos y velocidades de evaluación medidas antes de los últimos bloques. El
+número de tests y las métricas ya no son los mismos, y la percepción de sustratos y las
+reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en estas sesiones.
+
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
+> y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
+> existen, los resultados de los ítems 32 y 43 en `docs/validacion/`. Cuenta los tests reales
+> (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
+> clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
+> que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
+> más), el campo precomputado de sustratos, la unificación de interacción de sustratos
+> mixtos, el modelo de reservas por gameto y la corrección de la fuga energética, la
+> clasificación dinámica de atractividad y radio de agentes y fuentes (claves en el registro,
+> cota de radio por perceptor y su costo), y las
+> decisiones de fidelidad del legacy que se corrigieron a propósito, la sección de JSON de
+> `ARCHITECTURE.md` (tipo `reproduction_set` y campos nuevos de prototipo del ítem 22) y la columna
+> `Court_Copulate` del eje de conductas. No inventes mediciones:
+> si no se pudo medir algo, dilo.
+
+**Aceptación.** Cifras verificables con el comando indicado; ninguna métrica sin respaldo.
