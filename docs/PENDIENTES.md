@@ -1259,7 +1259,7 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 38. Orden total en la carga de interacción de agentes y fuentes
+## Ítem 38. Orden total en la carga de interacción de agentes y fuentes (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 5.
 **Por qué va en este lugar.** Hallado en el ítem 5. Solo afecta a configuraciones con filas
 duplicadas para el mismo par y conducta, que el editor normalmente no genera. No bloquea nada.

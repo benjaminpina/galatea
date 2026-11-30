@@ -2145,7 +2145,7 @@ func compileInteractionAgents(db *storage.DB, registry *formulas.Registry, cfg w
 		        behavior_index, formula
 		 FROM interaction_agents
 		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC,
-		          (observed_stage_id IS NULL AND observed_prototype_id IS NULL) DESC`)
+		          (observed_stage_id IS NULL AND observed_prototype_id IS NULL) DESC, id`)
 	if err != nil {
 		return fmt.Errorf("interaction_agents: %w", err)
 	}
@@ -2187,7 +2187,7 @@ func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg 
 		`SELECT nutrient_id, perceiver_stage_id, perceiver_prototype_id,
 		        behavior_index, formula
 		 FROM interaction_sources
-		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC`)
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, id`)
 	if err != nil {
 		return fmt.Errorf("interaction_sources: %w", err)
 	}
