@@ -783,3 +783,65 @@ func TestPerceiveSubstrateMixedInteraction(t *testing.T) {
 		t.Fatalf("expected mixed substrate Rest weight 15, got %d", got)
 	}
 }
+
+// TestMixedSubstratePerceptionMemory fixes the item 36 decision (option B): a
+// perceived MIXED cell marks its simple components (as the legacy does) and also
+// the mixed substrate's own slot; an unrelated simple substrate stays unmarked.
+// The agent is placed at index 1 so absolute/per-agent slot mixups would show.
+func TestMixedSubstratePerceptionMemory(t *testing.T) {
+	cfg := testCfg()
+	cfg.SubstrateComposition = [][]world.SubstrateComponent{
+		nil,
+		nil,
+		{{SimpleIdx: 0, Fraction: 0.5}, {SimpleIdx: 1, Fraction: 0.5}},
+	}
+	// A fourth substrate would be needed to test "unrelated"; testCfg has 3,
+	// so instead check the exact marked set against the expected one.
+	w := world.New(cfg)
+	for y := 0; y < cfg.GridHeight; y++ {
+		for x := 0; x < cfg.GridWidth; x++ {
+			w.Substrates.Set(x, y, 2)
+		}
+	}
+	w.AddAgent()
+	idx := w.AddAgent()
+	w.Agents.PosX[idx] = 10
+	w.Agents.PosY[idx] = 10
+	w.Agents.StageID[idx] = 0
+	ctx := setupPerceptionContext(w)
+	resetPerceivedThisTick(ctx, cfg.MemPerceptionSlots())
+	perceiveSubstrate(ctx, idx)
+	for s := 0; s < cfg.NumSubstrates; s++ {
+		if !ctx.perceivedThisTick[cfg.MemSlotSubstrate(s)] {
+			t.Errorf("substrate %d (mixed 2 = simples 0+1) not marked perceived", s)
+		}
+	}
+}
+
+// TestSimpleSubstratePerceptionMemoryOnlyItself checks that a simple substrate
+// does not mark any other substrate slot.
+func TestSimpleSubstratePerceptionMemoryOnlyItself(t *testing.T) {
+	cfg := testCfg()
+	cfg.SubstrateComposition = [][]world.SubstrateComponent{
+		nil,
+		nil,
+		{{SimpleIdx: 0, Fraction: 0.5}, {SimpleIdx: 1, Fraction: 0.5}},
+	}
+	w := world.New(cfg)
+	for y := 0; y < cfg.GridHeight; y++ {
+		for x := 0; x < cfg.GridWidth; x++ {
+			w.Substrates.Set(x, y, 1)
+		}
+	}
+	idx := w.AddAgent()
+	w.Agents.PosX[idx] = 10
+	w.Agents.PosY[idx] = 10
+	ctx := setupPerceptionContext(w)
+	resetPerceivedThisTick(ctx, cfg.MemPerceptionSlots())
+	perceiveSubstrate(ctx, idx)
+	for s := 0; s < cfg.NumSubstrates; s++ {
+		if got, want := ctx.perceivedThisTick[cfg.MemSlotSubstrate(s)], s == 1; got != want {
+			t.Errorf("substrate %d marked=%v, want %v", s, got, want)
+		}
+	}
+}

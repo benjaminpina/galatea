@@ -363,6 +363,23 @@ func markPerceived(ctx *PerceptionContext, slot int) {
 	}
 }
 
+// markPerceivedSubstrate records the perception of substrate s in memory.
+//
+// Decision (user, item 36, option B): for a MIXED substrate it marks the
+// simple components (legacy ProveePercepcionesSustratos: HaySustratoEn marks
+// PerSustratos[1..7] and never a mixed slot) AND the mixed substrate's own
+// slot. The legacy has no mixed slot; keeping it is a deliberate extension so
+// formulas using Memory*Per<Mixed> keep reacting. Simple substrates mark only
+// themselves.
+func markPerceivedSubstrate(ctx *PerceptionContext, cfg world.Config, s int) {
+	markPerceived(ctx, cfg.MemSlotSubstrate(s))
+	if cfg.IsMixedSubstrate(s) {
+		for _, comp := range cfg.SubstrateComposition[s] {
+			markPerceived(ctx, cfg.MemSlotSubstrate(comp.SimpleIdx))
+		}
+	}
+}
+
 // updatePerceptionMemory applies the legacy ActualizaMemoria perception update:
 // for each memory slot, if perceived this tick set MemoryLastPerceived=0 and
 // increment MemoryNumPerceived; otherwise age MemoryLastPerceived (when not -1).
@@ -499,7 +516,7 @@ func perceiveSubstrate(ctx *PerceptionContext, idx int) {
 	hasDynamic := ctx.hasDynamicSubstrates(perceiverIdx)
 
 	// The agent stands on this substrate → it perceives it.
-	markPerceived(ctx, cfg.MemSlotSubstrate(substrateIdx))
+	markPerceivedSubstrate(ctx, cfg, substrateIdx)
 
 	// Constant case: fold the precomputed field (tendency + interaction +
 	// memory of surrounding constant substrates).
@@ -592,7 +609,7 @@ func perceiveSubstrateDynamic(ctx *PerceptionContext, idx, perceiverIdx, sx, sy 
 				continue
 			}
 			// This dynamic substrate is perceived from here.
-			markPerceived(ctx, cfg.MemSlotSubstrate(cellSub))
+			markPerceivedSubstrate(ctx, cfg, cellSub)
 
 			// Dynamic attractiveness → directional tendency (attr/dist).
 			if spec.AttrDynamic && dist > 0 {

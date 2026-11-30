@@ -393,3 +393,33 @@ func TestPerceiveSubstrateDynamicSweepRespectsRadiusCap(t *testing.T) {
 		t.Errorf("cap 10, substrate at 8: tendency=%d, want > 0", got)
 	}
 }
+
+// TestSubstrateFieldMixedMarksComponents: a mixed substrate flagged in the
+// precomputed field marks its simple components and itself (item 36, option B).
+func TestSubstrateFieldMixedMarksComponents(t *testing.T) {
+	cfg := testCfg()
+	cfg.SubstrateComposition = [][]world.SubstrateComponent{
+		nil,
+		nil,
+		{{SimpleIdx: 0, Fraction: 0.5}, {SimpleIdx: 1, Fraction: 0.5}},
+	}
+	w := world.New(cfg)
+	field := NewSubstrateField(cfg.NumPrototypes, cfg.NumBehaviors, cfg.GridWidth, cfg.GridHeight, cfg.NumSubstrates)
+	const perceiver = 0
+	sx, sy := 10, 10
+	field.MarkPerceivedSubstrate(perceiver, sx, sy, 2)
+	w.AddAgent()
+	idx := w.AddAgent()
+	w.Agents.PosX[idx] = float64(sx)
+	w.Agents.PosY[idx] = float64(sy)
+	ctx := setupPerceptionContext(w)
+	ctx.SubstrateField = field
+	resetInteractionAccumulators(ctx, cfg.NumBehaviors)
+	resetPerceivedThisTick(ctx, cfg.MemPerceptionSlots())
+	field.applyTo(ctx, idx, perceiver, sx, sy)
+	for s := 0; s < cfg.NumSubstrates; s++ {
+		if !ctx.perceivedThisTick[cfg.MemSlotSubstrate(s)] {
+			t.Errorf("substrate %d not marked via field", s)
+		}
+	}
+}

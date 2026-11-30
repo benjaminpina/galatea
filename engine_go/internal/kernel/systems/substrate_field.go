@@ -232,7 +232,7 @@ func (f *SubstrateField) applyTo(ctx *PerceptionContext, idx, perceiver, x, y in
 		for w != 0 {
 			b := bits.TrailingZeros64(w)
 			s := word*64 + b
-			markPerceived(ctx, cfg.MemSlotSubstrate(s))
+			markPerceivedSubstrate(ctx, cfg, s)
 			w &= w - 1 // clear lowest set bit
 		}
 	}
