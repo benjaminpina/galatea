@@ -70,6 +70,11 @@ class WorkspaceScreen extends ConsumerWidget {
             ],
           ),
           IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: 'Project settings',
+            onPressed: () => _showProjectSettingsDialog(context, ref),
+          ),
+          IconButton(
             icon: const Icon(Icons.close),
             tooltip: 'Close project',
             onPressed: () {
@@ -227,6 +232,62 @@ class WorkspaceScreen extends ConsumerWidget {
         context,
       ).showSnackBar(SnackBar(content: Text('Import: $importResult')));
     }
+  }
+
+  /// Project-wide engine settings. Today: the cap on perception radii.
+  Future<void> _showProjectSettingsDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final dao = ref.read(projectInfoDaoProvider);
+    if (dao == null) return;
+    final info = await dao.get();
+    if (!context.mounted) return;
+    final capController = TextEditingController(
+      text: '${info?.maxPerceptionRadius ?? 0}',
+    );
+    String? error;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Project settings'),
+          content: TextField(
+            controller: capController,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Max perception radius (cells)',
+              helperText:
+                  '0 = no cap (grid diagonal). A larger radius, constant or '
+                  'from a formula, is clipped to this value.',
+              helperMaxLines: 3,
+              errorText: error,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final cells = int.tryParse(capController.text.trim());
+                if (cells == null || cells < 0) {
+                  setState(() => error = 'Enter a whole number >= 0');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final cells = int.tryParse(capController.text.trim());
+    capController.dispose();
+    if (saved != true || cells == null) return;
+    await dao.setMaxPerceptionRadius(cells);
   }
 
   void _openMapEditor(BuildContext context, WidgetRef ref) async {

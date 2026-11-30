@@ -18,12 +18,17 @@ import (
 
 func BenchmarkDynamicRadiusAgents(b *testing.B) {
 	for _, size := range []int{100, 500} {
-		for _, mode := range []string{"const", "dynamic"} {
+		for _, mode := range []string{"const", "dynamic", "dynamic_cap25"} {
 			b.Run(fmt.Sprintf("%dx%d/%s", size, size, mode), func(b *testing.B) {
 				w := benchWorld(size, 5)
 				ctx := benchContext(b, w, "none")
 				cfg := w.Config
-				if mode == "dynamic" {
+				if mode != "const" {
+					// dynamic_cap25: project max_perception_radius = 25 (ítem 25).
+					if mode == "dynamic_cap25" {
+						w.Config.MaxPerceptionRadius = 25
+						cfg = w.Config
+					}
 					n := cfg.NumPrototypes * cfg.NumPrototypes
 					radiusKeys := make([]string, n)
 					for i := range radiusKeys {
@@ -32,7 +37,7 @@ func BenchmarkDynamicRadiusAgents(b *testing.B) {
 							b.Fatal(err)
 						}
 					}
-					diag := math.Hypot(float64(size), float64(size))
+					diag := cfg.ClampPerceptionRadius(math.Hypot(float64(size), float64(size)))
 					bound := make([]float64, cfg.NumPrototypes)
 					for i := range bound {
 						bound[i] = diag
@@ -55,9 +60,17 @@ func BenchmarkDynamicRadiusAgents(b *testing.B) {
 }
 
 func BenchmarkDynamicRadiusSubstrates(b *testing.B) {
-	for _, radius := range []int{5, 15, 50} {
-		b.Run(fmt.Sprintf("500x500/r%d", radius), func(b *testing.B) {
+	// The last case has radius 50 under a cap of 15 (ítem 25).
+	for _, radius := range []int{5, 15, 50, -50} {
+		name := fmt.Sprintf("500x500/r%d", radius)
+		capCells := 0.0
+		if radius < 0 {
+			radius, capCells = -radius, 15
+			name = "500x500/r50_cap15"
+		}
+		b.Run(name, func(b *testing.B) {
 			w := benchWorld(500, 5)
+			w.Config.MaxPerceptionRadius = capCells
 			ctx := benchContext(b, w, "dynamic")
 			cfg := w.Config
 			for p := range ctx.DynamicSubstrates {

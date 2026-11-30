@@ -23,6 +23,19 @@ class ProjectInfoDao extends DatabaseAccessor<AppDatabase>
   Future<ProjectInfoData?> get() =>
       (select(projectInfo)..where((t) => t.id.equals(1))).getSingleOrNull();
 
+  /// Sets the cap on perception radii, in cells (0 = no cap).
+  Future<void> setMaxPerceptionRadius(int cells) async {
+    if (cells < 0) {
+      throw ArgumentError.value(cells, 'cells', 'must be >= 0');
+    }
+    await (update(projectInfo)..where((t) => t.id.equals(1))).write(
+      ProjectInfoCompanion(
+        maxPerceptionRadius: Value(cells),
+        updatedAt: Value(DateTime.now().toIso8601String()),
+      ),
+    );
+  }
+
   Future<void> updateInfo(String name, String description) async {
     await (update(projectInfo)..where((t) => t.id.equals(1))).write(
       ProjectInfoCompanion(

@@ -72,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   // simply delete the old project files and create new ones. Proper version
   // control and migrations will be added once the schema stabilizes for release.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +90,10 @@ class AppDatabase extends _$AppDatabase {
           environmentOvipositionSites,
           environmentOvipositionSites.eggDieFormula,
         );
+      }
+      if (from < 3) {
+        // Project-wide cap on perception radii (0 = none).
+        await m.addColumn(projectInfo, projectInfo.maxPerceptionRadius);
       }
     },
     beforeOpen: (details) async {

@@ -550,6 +550,7 @@ func perceiveSubstrateDynamic(ctx *PerceptionContext, idx, perceiverIdx, sx, sy 
 		if spec.RadiusDynamic {
 			r = float64(evalIntFormula(ctx.Formulas, ctx.Eval, SubstrateRadiusKey(s, perceiverIdx), 0))
 		}
+		r = cfg.ClampPerceptionRadius(r) // project max_perception_radius
 		radiusOf[s] = r
 		if r > maxR {
 			maxR = r
@@ -677,7 +678,7 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 		if k := ctx.ResourceDynamic.radiusKey(radiusKey); k != "" {
 			ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
 			varsSet = true
-			radius = float64(evalIntFormula(ctx.Formulas, ctx.Eval, k, int(radius)))
+			radius = cfg.ClampPerceptionRadius(float64(evalIntFormula(ctx.Formulas, ctx.Eval, k, int(radius))))
 		}
 		if dist > radius {
 			continue
@@ -757,7 +758,7 @@ func perceiveAgents(ctx *PerceptionContext, idx int) {
 		if k := ctx.AgentDynamic.radiusKey(radiusKey); k != "" {
 			ctx.EnvBuilder.SetContenderVars(w, int(cIdx))
 			varsSet = true
-			radius = float64(evalIntFormula(ctx.Formulas, ctx.Eval, k, int(radius)))
+			radius = cfg.ClampPerceptionRadius(float64(evalIntFormula(ctx.Formulas, ctx.Eval, k, int(radius))))
 		}
 		if dist > radius {
 			continue

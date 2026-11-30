@@ -4,8 +4,11 @@ package storage
 type ProjectInfo struct {
 	Name        string
 	Description string
-	CreatedAt   string
-	UpdatedAt   string
+	// MaxPerceptionRadius caps every perception radius, in cells. 0 = no cap
+	// (the grid diagonal applies).
+	MaxPerceptionRadius int
+	CreatedAt           string
+	UpdatedAt           string
 }
 
 // Nutrient represents a user-defined nutrient type.

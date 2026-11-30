@@ -343,3 +343,53 @@ func TestSubstrateFieldHasField(t *testing.T) {
 		t.Fatalf("allocated field must report a usable field")
 	}
 }
+
+// A dynamic substrate radius is clipped to project max_perception_radius: the
+// sweep ignores a substrate beyond the cap (ítem 25).
+func TestPerceiveSubstrateDynamicSweepRespectsRadiusCap(t *testing.T) {
+	run := func(capCells float64) int32 {
+		cfg := testCfg()
+		cfg.MaxPerceptionRadius = capCells
+		w := world.New(cfg)
+		for y := 0; y < cfg.GridHeight; y++ {
+			for x := 0; x < cfg.GridWidth; x++ {
+				w.Substrates.Set(x, y, 0)
+			}
+		}
+		w.Substrates.Set(25, 25-8, 1) // 8 cells north
+		idx := w.AddAgent()
+		w.Agents.PosX[idx], w.Agents.PosY[idx] = 25, 25
+		w.Agents.StageID[idx] = 0
+		w.Agents.Direction[idx] = 2
+		ctx := setupPerceptionContext(w)
+		if err := ctx.Formulas.Compile(SubstrateAttractKey(1, 0), "16"); err != nil {
+			t.Fatal(err)
+		}
+		if err := ctx.Formulas.Compile(SubstrateRadiusKey(1, 0), "20"); err != nil {
+			t.Fatal(err)
+		}
+		spec := make(DynamicSubstrateSpec, cfg.NumPrototypes)
+		for p := range spec {
+			spec[p] = make([]*DynamicSubstrate, cfg.NumSubstrates)
+		}
+		spec[0][1] = &DynamicSubstrate{AttrDynamic: true, RadiusDynamic: true, Radius: 5}
+		ctx.DynamicSubstrates = spec
+		ctx.EnvBuilder.SetWorldVars(w)
+		ctx.EnvBuilder.SetAgentVars(w, idx)
+		resetInteractionAccumulators(ctx, cfg.NumBehaviors)
+		resetVectors(w.Agents, idx, cfg.NumBehaviors)
+		resetPerceivedThisTick(ctx, cfg.MemPerceptionSlots())
+		perceiveSubstrate(ctx, idx)
+		applyTendencyAverages(ctx, idx)
+		return w.Agents.Tendencies[idx*8+DirN]
+	}
+	if got := run(0); got <= 0 {
+		t.Fatalf("no cap, radius 20, substrate at 8: tendency=%d, want > 0", got)
+	}
+	if got := run(5); got != 0 {
+		t.Errorf("cap 5, substrate at 8: tendency=%d, want 0", got)
+	}
+	if got := run(10); got <= 0 {
+		t.Errorf("cap 10, substrate at 8: tendency=%d, want > 0", got)
+	}
+}

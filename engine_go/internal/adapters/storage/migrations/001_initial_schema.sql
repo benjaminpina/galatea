@@ -14,6 +14,9 @@ CREATE TABLE IF NOT EXISTS project_info (
     id          INTEGER PRIMARY KEY CHECK(id = 1),
     name        TEXT    NOT NULL,
     description TEXT    NOT NULL DEFAULT '',
+    -- Cap, in cells, on every perception radius (constant or from a formula).
+    -- 0 = no cap: the grid diagonal applies, so behavior is unchanged.
+    max_perception_radius INTEGER NOT NULL DEFAULT 0 CHECK(max_perception_radius >= 0),
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );

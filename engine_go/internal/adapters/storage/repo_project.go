@@ -31,8 +31,8 @@ func (r *ProjectInfoRepo) Init(name, description string) error {
 func (r *ProjectInfoRepo) Get() (*ProjectInfo, error) {
 	p := &ProjectInfo{}
 	err := r.db.Conn.QueryRow(
-		"SELECT name, description, created_at, updated_at FROM project_info WHERE id = 1",
-	).Scan(&p.Name, &p.Description, &p.CreatedAt, &p.UpdatedAt)
+		"SELECT name, description, max_perception_radius, created_at, updated_at FROM project_info WHERE id = 1",
+	).Scan(&p.Name, &p.Description, &p.MaxPerceptionRadius, &p.CreatedAt, &p.UpdatedAt)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -50,6 +50,20 @@ func (r *ProjectInfoRepo) Update(name, description string) error {
 	)
 	if err != nil {
 		return fmt.Errorf("project_info update: %w", err)
+	}
+	return nil
+}
+
+// SetMaxPerceptionRadius sets the cap on perception radii, in cells (0 = none).
+func (r *ProjectInfoRepo) SetMaxPerceptionRadius(cells int) error {
+	if cells < 0 {
+		return fmt.Errorf("project_info: max_perception_radius must be >= 0, got %d", cells)
+	}
+	_, err := r.db.Conn.Exec(
+		"UPDATE project_info SET max_perception_radius = ?, updated_at = datetime('now') WHERE id = 1", cells,
+	)
+	if err != nil {
+		return fmt.Errorf("project_info set max_perception_radius: %w", err)
 	}
 	return nil
 }

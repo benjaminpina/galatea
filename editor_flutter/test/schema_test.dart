@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:galatea_studio/src/database/daos.dart';
 import 'package:galatea_studio/src/database/database.dart';
 
 void main() {
@@ -92,4 +93,22 @@ void main() {
     expect(site.eggSurviveFormula, '1');
     expect(site.eggDieFormula, '0');
   });
+
+  test(
+    'max perception radius defaults to 0, saves, and rejects negatives',
+    () async {
+      final dao = ProjectInfoDao(db);
+      await dao.init('P', '');
+      expect((await dao.get())!.maxPerceptionRadius, 0);
+      await dao.setMaxPerceptionRadius(25);
+      expect((await dao.get())!.maxPerceptionRadius, 25);
+      expect(() => dao.setMaxPerceptionRadius(-1), throwsArgumentError);
+      expect(
+        (db.update(db.projectInfo)..where((t) => t.id.equals(1))).write(
+          const ProjectInfoCompanion(maxPerceptionRadius: Value(-1)),
+        ),
+        throwsA(anything),
+      );
+    },
+  );
 }

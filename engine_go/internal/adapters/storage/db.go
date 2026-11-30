@@ -202,6 +202,7 @@ func (db *DB) ensureColumns() error {
 	additions := []struct{ table, column, ddl string }{
 		{"environment_oviposition_sites", "egg_survive_formula", "TEXT NOT NULL DEFAULT '1'"},
 		{"environment_oviposition_sites", "egg_die_formula", "TEXT NOT NULL DEFAULT '0'"},
+		{"project_info", "max_perception_radius", "INTEGER NOT NULL DEFAULT 0 CHECK(max_perception_radius >= 0)"},
 	}
 	for _, add := range additions {
 		has, err := db.hasColumn(add.table, add.column)

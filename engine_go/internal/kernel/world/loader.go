@@ -61,6 +61,10 @@ func loadConfig(db *storage.DB, environmentID int64) (Config, error) {
 	}
 	if proj != nil {
 		cfg.ProjectName = proj.Name
+		// Project-level cap on perception radii (0 = none).
+		if proj.MaxPerceptionRadius > 0 {
+			cfg.MaxPerceptionRadius = float64(proj.MaxPerceptionRadius)
+		}
 	}
 
 	// Nutrients.

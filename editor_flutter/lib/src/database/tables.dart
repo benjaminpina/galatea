@@ -9,6 +9,12 @@ class ProjectInfo extends Table {
   IntColumn get id => integer().check(id.equals(1))();
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
+
+  /// Cap, in cells, on every perception radius (constant or from a formula).
+  /// 0 = no cap: the grid diagonal applies. A larger radius is clipped.
+  IntColumn get maxPerceptionRadius => integer()
+      .withDefault(const Constant(0))
+      .check(maxPerceptionRadius.isBiggerOrEqualValue(0))();
   TextColumn get createdAt =>
       text().withDefault(const CustomExpression("datetime('now')"))();
   TextColumn get updatedAt =>
@@ -168,8 +174,7 @@ class EnvironmentOvipositionSites extends Table {
 
   /// Egg viability weights: each tick an egg in this site picks survive or die
   /// by weighted roulette (legacy dynamic-matrix cells [5,1,2] and [5,1,12]).
-  TextColumn get eggSurviveFormula =>
-      text().withDefault(const Constant('1'))();
+  TextColumn get eggSurviveFormula => text().withDefault(const Constant('1'))();
   TextColumn get eggDieFormula => text().withDefault(const Constant('0'))();
 }
 

@@ -53,6 +53,12 @@ type Config struct {
 	// GridHeight is the height of the simulation environment in cells.
 	GridHeight int
 
+	// MaxPerceptionRadius is the project's cap, in cells, on any perception
+	// radius (project_info.max_perception_radius). 0 means no cap: the
+	// effective limit is then the grid diagonal, which no perception can
+	// exceed, so behavior is unchanged. A larger radius (constant or returned
+	// by a formula) is clipped to the cap. See ClampPerceptionRadius.
+	MaxPerceptionRadius float64
 	// InitialCapacity is the pre-allocated capacity for agent/egg slices.
 	InitialCapacity int
 
@@ -142,4 +148,14 @@ func DefaultConfig() Config {
 		NumDirections:   8,
 		InitialCapacity: 1024,
 	}
+}
+
+// ClampPerceptionRadius clips a perception radius to MaxPerceptionRadius.
+// With no cap configured (<= 0) it returns r unchanged. Negative radii are
+// kept as they are: they mean "perceives nothing" to the callers.
+func (c Config) ClampPerceptionRadius(r float64) float64 {
+	if c.MaxPerceptionRadius > 0 && r > c.MaxPerceptionRadius {
+		return c.MaxPerceptionRadius
+	}
+	return r
 }

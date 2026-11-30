@@ -1375,7 +1375,7 @@ func (pb *pairBuilder) set(key, observed, perceiver int, formula, radiusFormula 
 		pb.attr[key] = 0 // Uncompilable: same fallback as evalConstFormula.
 	}
 	if pb.registry.IsConstantFormula(radiusFormula) {
-		pb.radii[key] = float64(evalConstFormula(pb.eval, radiusFormula, int32(pb.defRadius)))
+		pb.radii[key] = pb.cfg.ClampPerceptionRadius(float64(evalConstFormula(pb.eval, radiusFormula, int32(pb.defRadius))))
 	} else if err := pb.registry.Compile(pb.radKeyFn(observed, perceiver), radiusFormula); err == nil {
 		pb.radii[key] = pb.defRadius // Fallback if the formula errors at run time.
 		pb.radiusKeys[key] = pb.radKeyFn(observed, perceiver)
@@ -1389,8 +1389,9 @@ func (pb *pairBuilder) set(key, observed, perceiver int, formula, radiusFormula 
 // keeps the original single global query radius). Otherwise it also computes,
 // per perceiver, a safe upper bound of the spatial query radius: the largest
 // constant radius, or the grid diagonal when any of its pairs has a dynamic
-// radius (a formula cannot be bounded at load time). The exact per-pair radius
-// is still applied in the hot path.
+// radius (a formula cannot be bounded at load time), in both cases limited by
+// the project's max_perception_radius. The exact per-pair radius (also clipped
+// to that cap) is still applied in the hot path.
 func (pb *pairBuilder) finish() *systems.DynamicPairs {
 	if !pb.anyDynamic {
 		return nil
@@ -1403,6 +1404,9 @@ func (pb *pairBuilder) finish() *systems.DynamicPairs {
 		if pb.radiusKeys[key] != "" {
 			r = diag
 		}
+		// Project cap (max_perception_radius): the formula's radius is clipped
+		// to it in the hot path, so the query never needs more.
+		r = pb.cfg.ClampPerceptionRadius(r)
 		if r > bound[p] {
 			bound[p] = r
 		}
@@ -1675,7 +1679,7 @@ func loadSubstrateAttr(
 		attrConst := registry.IsConstantFormula(formula)
 		var radius float64
 		if radiusConst {
-			radius = float64(evalConstFormula(eval, radiusFormula, int32(defaultRadius)))
+			radius = cfg.ClampPerceptionRadius(float64(evalConstFormula(eval, radiusFormula, int32(defaultRadius))))
 		}
 		var attr int32
 		if attrConst {
