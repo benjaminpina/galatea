@@ -311,3 +311,32 @@ func TestRadiusZeroPerceivesSameCellOnly(t *testing.T) {
 		}
 	}
 }
+
+// TestFiltersApplyToAllAgents is the item 33 regression: zeroIfValid used to
+// compare the ABSOLUTE index (vdBase+behavior) with NumBehaviors, so only agent
+// 0 was filtered. Here the perceiver is agent 2 and has no contiguous mate or
+// contender: its fight and courtship weights must be zeroed.
+func TestFiltersApplyToAllAgents(t *testing.T) {
+	cfg := testCfg()
+	w := world.New(cfg)
+	addContAdult(w, 5, 5, world.SexMale)
+	addContAdult(w, 40, 40, world.SexFemale)
+	idx := addContAdult(w, 25, 25, world.SexMale) // alone: agent index 2
+	ctx := setupPerceptionContext(w)
+	vdBase := idx * cfg.NumBehaviors
+	behs := []int{
+		cfg.BehaviorIdx(world.BehOffFightAttack),
+		cfg.BehaviorIdx(world.BehOffFightDefend),
+		cfg.BehaviorIdx(world.BehOffCourtDisplay),
+		cfg.BehaviorIdx(world.BehOffCourtEscalate),
+	}
+	for _, b := range behs {
+		w.Agents.VDecision[vdBase+b] = 100
+	}
+	applyFilters(ctx, idx)
+	for _, b := range behs {
+		if got := w.Agents.VDecision[vdBase+b]; got != 0 {
+			t.Fatalf("behavior %d should be zeroed for agent %d without contiguous adult, got %d", b, idx, got)
+		}
+	}
+}

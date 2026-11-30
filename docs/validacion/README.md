@@ -1,9 +1,8 @@
 # Validación estadística legacy contra nuevo (ítem 32)
 
-Estado: **hecho**. Veredicto: **los dos sistemas son diferentes** (55 de 80
-pruebas KS significativas con Bonferroni). Resultados completos en
-`resultados.md`; resumen en "Resultados". La búsqueda de la causa es el ítem 33
-de `docs/PENDIENTES.md`.
+Estado: **hecho**. Veredicto: **los dos sistemas son diferentes** (51 de 80
+pruebas KS significativas con Bonferroni tras el ítem 33). Resultados completos en
+`resultados.md`; resumen y causas en "Resultados".
 
 ## Contenido
 
@@ -111,22 +110,42 @@ inmaduros, machos, hembras, proporción de machos entre adultos, reservas medias
 Los dos sistemas se consideran semejantes si ninguna prueba es significativa.
 
 ## Resultados
-
-N=16 por sistema, 1000 ciclos, muestreo cada 100: 80 pruebas KS, umbral
-p < 0.00063, 55 significativas. Medias en el ciclo 1000:
-
+Tras el ítem 33 (corrección de `zeroIfValid`, ver abajo): N=16 por sistema,
+1000 ciclos, muestreo cada 100: 80 pruebas KS, umbral p < 0.00063, 51
+significativas. Veredicto: **diferentes**, por una diferencia aceptada (causa 2).
+Medias en el ciclo 1000:
 | Variable | Legacy | Engine |
 |---|---|---|
-| Población | 59 | 139 |
-| Machos | 44 | 88 |
-| Hembras | 12 | 40 |
-| Proporción de machos | 0.80 | 0.69 |
-| Reserva media (Agua, Azúcar) | 157, 159 | 114, 116 |
-
-La población ya difiere en el ciclo 100 (41 contra 54) y las hembras difieren
-en los 10 ticks de muestreo. Huevos e inmaduros casi nunca dan diferencia
-significativa (pocos por tick y mucha variación).
-
+| Población | 56 | 121 |
+| Machos | 42 | 77 |
+| Hembras | 12 | 34 |
+| Proporción de machos | 0.78 | 0.70 |
+| Reserva media (Agua) | 161 | 118 |
+Antes de la corrección eran 55 pruebas significativas y población 59 contra 139.
+## Causa de la diferencia (ítem 33)
+Se instrumentaron los dos arneses con contadores temporales (no se conservan) y
+se compararon por fase con 8 corridas de 300 ciclos. Hallazgos:
+1. **Bug del engine, corregido.** `zeroIfValid` (`systems/perception.go`)
+   comparaba el índice absoluto de `VDecision` con `NumBehaviors`, así que los
+   filtros de `applyFilters` (pelea y cortejo sin contiguo, refractarios, nivel
+   crítico) solo funcionaban con el agente 0. Los agentes decidían "desplegar"
+   sin pareja contigua (211 de 225 decisiones acababan en reposo forzado contra
+   unas 4 de 34 en el legacy) y reposaban 289 veces en 30 ciclos contra 116.
+   Test: `TestFiltersApplyToAllAgents`.
+2. **Diferencia aceptada por el usuario (opción C).** El legacy solo permite
+   decidir ovipositar con un sitio de oviposición contiguo (`HayDinamicos[5]`).
+   El engine lo permite también con cualquier adulto contiguo (huevos en agente
+   portador, ítem 19). Tras una cópula la hembra suele ovipositar sobre su pareja.
+   En 30 ciclos: legacy 7.4 cópulas y 1.3 huevos; engine 3.4 cópulas y 3.8 huevos.
+   Con la causa 1 corregida el engine seguía con unas 175 puestas a 300 ciclos
+   contra 92 del legacy. Al restringir además el engine a sitios (experimento
+   no conservado), a 300 ciclos: machos 40.5 contra 50.4, hembras 26.0 contra 24.4,
+   reserva media 137.6 contra 138.1, eclosiones totales unas 80 contra 80.
+   No se corrigió por decisión del usuario: queda como diferencia conocida para
+   el ítem 44. Comentario en `applyFilters`.
+3. Descartado: el bug del legacy en `DinamicaGametos` (gasta un gameto de más y
+   deja reservas negativas, que el engine corrige a propósito). Reintroducirlo
+   hacía colapsar a las hembras, no reproducía lo observado.
 ## Rendimiento
 
 Medido con este escenario:

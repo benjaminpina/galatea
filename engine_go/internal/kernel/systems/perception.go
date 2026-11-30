@@ -897,12 +897,12 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	// HayContrincante / HayPareja) ---
 	hasContender, hasMate := contiguousAdults(w, idx, ctx.AgentGrid)
 	if !hasContender {
-		zeroIfValid(a.VDecision, vdBase+fightDisplayIdx, cfg.NumBehaviors)
-		zeroIfValid(a.VDecision, vdBase+fightEscalateIdx, cfg.NumBehaviors)
+		zeroIfValid(a.VDecision, vdBase+fightDisplayIdx)
+		zeroIfValid(a.VDecision, vdBase+fightEscalateIdx)
 	}
 	if !hasMate {
-		zeroIfValid(a.VDecision, vdBase+courtDisplayIdx, cfg.NumBehaviors)
-		zeroIfValid(a.VDecision, vdBase+courtEscalateIdx, cfg.NumBehaviors)
+		zeroIfValid(a.VDecision, vdBase+courtDisplayIdx)
+		zeroIfValid(a.VDecision, vdBase+courtEscalateIdx)
 	}
 
 	// --- Disable fight if in refractory period ---
@@ -913,8 +913,8 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 		if retreatBehavior < cfg.NumBehaviors {
 			lastRetreat := a.MemoryLastBehavior[memBase+retreatBehavior]
 			if lastRetreat >= 0 && lastRetreat < int32(ref.RefractoryCombat) {
-				zeroIfValid(a.VDecision, vdBase+fightDisplayIdx, cfg.NumBehaviors)
-				zeroIfValid(a.VDecision, vdBase+fightEscalateIdx, cfg.NumBehaviors)
+				zeroIfValid(a.VDecision, vdBase+fightDisplayIdx)
+				zeroIfValid(a.VDecision, vdBase+fightEscalateIdx)
 			}
 		}
 	}
@@ -926,8 +926,8 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	if ref != nil && ref.RefractoryCourtship > 0 {
 		lastCopulate := a.LastCopulation[idx]
 		if lastCopulate >= 0 && lastCopulate < int32(ref.RefractoryCourtship) {
-			zeroIfValid(a.VDecision, vdBase+courtDisplayIdx, cfg.NumBehaviors)
-			zeroIfValid(a.VDecision, vdBase+courtEscalateIdx, cfg.NumBehaviors)
+			zeroIfValid(a.VDecision, vdBase+courtDisplayIdx)
+			zeroIfValid(a.VDecision, vdBase+courtEscalateIdx)
 		}
 	}
 
@@ -944,6 +944,14 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 	// oviposition site OR onto a contiguous adult agent (carried eggs), so
 	// oviposition is only vetoed when NEITHER carrier is available. ---
 	if ovipositIdx < cfg.NumBehaviors {
+		// Accepted difference from the legacy (item 33, user decision C): the
+		// legacy vetoes oviposition unless an oviposition SITE is contiguous
+		// (HayDinamicos[5]); the carrier-agent path is only reachable there as a
+		// fallback. Here any contiguous adult also enables it, so after a
+		// copulation the female often lays onto her mate. Measured effect
+		// (8 runs, 300 cycles, docs/validacion/README.md): about twice the
+		// eggs and hatchings of the legacy. Restricting this to sites
+		// reproduces the legacy population.
 		hasCarrier := hasContender || (ctx.ResourceGrid != nil &&
 			contiguousSource(w, a.PosX[idx], a.PosY[idx], a.Direction[idx],
 				world.ResourceTypeOvipositionSite, true, true, ctx.ResourceGrid) >= 0)
@@ -968,16 +976,16 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 			}
 		}
 		if isCritical {
-			zeroIfValid(a.VDecision, vdBase+fightDisplayIdx, cfg.NumBehaviors)
-			zeroIfValid(a.VDecision, vdBase+fightEscalateIdx, cfg.NumBehaviors)
-			zeroIfValid(a.VDecision, vdBase+courtDisplayIdx, cfg.NumBehaviors)
-			zeroIfValid(a.VDecision, vdBase+courtEscalateIdx, cfg.NumBehaviors)
+			zeroIfValid(a.VDecision, vdBase+fightDisplayIdx)
+			zeroIfValid(a.VDecision, vdBase+fightEscalateIdx)
+			zeroIfValid(a.VDecision, vdBase+courtDisplayIdx)
+			zeroIfValid(a.VDecision, vdBase+courtEscalateIdx)
 		}
 	} else if isReserveCritical(a, idx, cfg) {
-		zeroIfValid(a.VDecision, vdBase+fightDisplayIdx, cfg.NumBehaviors)
-		zeroIfValid(a.VDecision, vdBase+fightEscalateIdx, cfg.NumBehaviors)
-		zeroIfValid(a.VDecision, vdBase+courtDisplayIdx, cfg.NumBehaviors)
-		zeroIfValid(a.VDecision, vdBase+courtEscalateIdx, cfg.NumBehaviors)
+		zeroIfValid(a.VDecision, vdBase+fightDisplayIdx)
+		zeroIfValid(a.VDecision, vdBase+fightEscalateIdx)
+		zeroIfValid(a.VDecision, vdBase+courtDisplayIdx)
+		zeroIfValid(a.VDecision, vdBase+courtEscalateIdx)
 	}
 
 	// --- Clamp negative values to 0 ---
@@ -1202,8 +1210,12 @@ func isReserveCritical(a *world.AgentArrays, idx int, cfg world.Config) bool {
 	return false
 }
 
-func zeroIfValid(slice []int32, idx int, max int) {
-	if idx < max && idx < len(slice) {
+// zeroIfValid zeroes slice[idx] when idx is inside the slice. idx is the
+// ABSOLUTE index into the per-agent flat array (vdBase + behavior). An earlier
+// version also required idx < NumBehaviors, so only agent 0 was ever filtered
+// (item 33).
+func zeroIfValid(slice []int32, idx int) {
+	if idx >= 0 && idx < len(slice) {
 		slice[idx] = 0
 	}
 }
