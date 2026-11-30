@@ -88,7 +88,7 @@ type AgentArrays struct {
 
 This guarantees CPU cache locality for hot-loop iterations and enables swap-and-pop O(1) deletion.
 
-## Tick Pipeline (17 steps)
+## Tick Pipeline (17 steps; 4 and 5 run fused)
 
 Each simulation tick executes these systems in sequence:
 
@@ -96,8 +96,7 @@ Each simulation tick executes these systems in sequence:
 2. Shuffle agent processing order (Fisher-Yates)
    - 2b. Evaluate reference values once per agent (`refreshRefs`)
 3. Perceive (spatial hash → tendencies + VDecision). Agents in combat or courtship skip perception and only age their memory
-4. Decide (roulette selection per situation; combat and courtship read the strategy matrices)
-5. Establish interactions (find contiguous targets)
+4-5. Decide and establish interactions, fused in one pass per agent (roulette selection per situation; combat and courtship read the strategy matrices; the interaction step finds the contiguous target, which must still be undecided)
 6. Act (execute behaviors: move, feed, signal)
    - 6b. Oviposition (females that decided to oviposit deposit their retained fertilized eggs)
 7. Charge nutrient costs
@@ -112,7 +111,7 @@ Each simulation tick executes these systems in sequence:
 16. Record results to write buffer
 17. `OnTick` callback
 
-The numbering follows the step comments of `Engine.Tick`. Steps 2b and 6b are
+The numbering follows the step comments of `Engine.Tick`. Steps 4 and 5 are one pass (see below). Steps 2b and 6b are
 sub-steps with their own comment in the code.
 
 ### Phase order versus the legacy `TProyecto.Itera`
@@ -124,7 +123,7 @@ differences are deliberate and are also documented in the comment of
 | Aspect | Legacy (`Itera`, `Proyectos.pas`) | Engine (`Tick`) |
 |---|---|---|
 | Perception order | Carousel: random starting agent, random direction | Random permutation of all agents (Fisher-Yates), new each tick |
-| Decide and interact | One pass in list order, `Decide` then `EstableceInteracciones` per agent | Separate passes over the permutation: all decide, then all establish interactions |
+| Decide and interact | One pass in list order, `Decide` then `EstableceInteracciones` per agent | One pass over the permutation, `Decide` then `EstablishInteraction` per agent (fused as in the legacy) |
 | Act, costs, physiology | Per agent in list order inside one pass: `Actua`, `CobraNutrimentos`, `Actualiza`, stage evaluation, `Oviposita` | Act and oviposition over the permutation. Then costs, physiology, gametogenesis and sperm consumption as separate passes in index order |
 | Ageing | `IncrementaEdad` at the start of the tick, before perception | Inside the physiological update, after acting |
 | Copulation | Collected during the pass and run after it | Resolved in the courtship resolution phase after physiology |
@@ -144,6 +143,13 @@ similar results, not identical runs, and randomness is part of the model.
 - Moving ageing after acting shifts every agent by the same phase and does not
   change rates such as longevity or stage duration in ticks.
 
+- Decide and interaction must stay fused. `findContiguousAgent` only accepts a
+  target that is still undecided and regular (legacy `esIndeciso`/`stRegular`).
+  In separate passes every agent is already decided and no combat or courtship
+  can start. In the fused pass, a target later in the permutation is still
+  undecided and is drawn into the interaction; one already processed is
+  discarded and the initiator rests, as in the legacy. The random permutation
+  removes the list-order bias of who can initiate.
 Changing the phase order requires updating this section and the comment in
 `Engine.Tick`.
 

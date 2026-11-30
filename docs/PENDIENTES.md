@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31, 33 a 35, 37 y 38 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. El ítem 32 es opcional. El ítem 36 cierra con la documentación.
-Los ítems 1 a 30 ya están hechos.
+Los ítems 1 a 31 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -48,7 +48,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 28 | ~~Corregir el comentario "fused with step 5" en `Tick`~~ **HECHO** | Baja |
 | 29 | ~~Pánico en `perceiveResources` con sitios de oviposición~~ **HECHO** | Alta |
 | 30 | ~~Editor y JSON para la atractividad e interacción de sitios de oviposición~~ **HECHO** | Alta |
-| 31 | Combate y cortejo nunca se inician en `Tick` | Alta |
+| 31 | ~~Combate y cortejo nunca se inician en `Tick`~~ **HECHO** | Alta |
 | 32 | Validación estadística legacy contra nuevo | Opcional |
 | 33 | Memoria de percepción de sustratos mixtos | Baja |
 | 34 | Semilla de azar opcional para depuración | Baja |
@@ -1072,7 +1072,7 @@ Fila "Oviposition sites" en las grillas "Source Interactions" y "Source Attracti
 `editor_flutter/test/oviposition_sites_matrices_test.dart`. Sin verificar: lectura del engine sobre un
 proyecto creado por el editor de punta a punta y la fila nueva en la interfaz.
 ---
-## Ítem 31. Combate y cortejo nunca se inician en `Tick`
+## Ítem 31. Combate y cortejo nunca se inician en `Tick` (HECHO)
 **Prioridad:** alta. **Depende de:** ninguno. Hallado al intentar el ítem 32 (validación).
 **Por qué es necesario.** En `Engine.Tick` el paso 4 marca a todos los agentes como `StateDecided`
 antes del paso 5, y `findContiguousAgent` (`systems/decision.go`) descarta el objetivo si no está

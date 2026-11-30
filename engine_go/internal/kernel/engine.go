@@ -695,8 +695,10 @@ func evalInitialReserve(reg *formulas.Registry, eval *formulas.Evaluator, nutrie
 //
 // Engine: the carousel is replaced by a full random permutation of the agents
 // (shuffleAgents), reused by perception, decision, interaction, action and
-// oviposition. Phases are separate full passes over all agents: perception,
-// decision, interaction, action, oviposition, then costs, physiology,
+// oviposition. Decide and EstablishInteraction run fused in one pass per agent,
+// as in the legacy, so agents later in the permutation are still undecided and
+// can be chosen as combat/courtship targets. The other phases are separate full
+// passes over all agents: perception, decide+interact, action, oviposition, then costs, physiology,
 // gametogenesis, sperm consumption, combat/courtship resolution, ontogeny,
 // removal of dead agents, regeneration. Costs, ageing and physiology run in
 // index order after every agent has acted, not interleaved per agent.
@@ -707,11 +709,13 @@ func evalInitialReserve(reg *formulas.Registry, eval *formulas.Evaluator, nutrie
 //     later, so a random order of perception is equivalent to the carousel.
 //   - A uniform permutation removes the systematic bias of list order and is a
 //     superset of the carousel orders (any start and direction).
-//   - Separating phases means every agent decides on the same snapshot of the
-//     world, which is what the legacy perception pass already provides; the
-//     only legacy effect lost is that an agent acting early in the list can
-//     alter what a later agent in the same tick sees at the interaction and
-//     action steps, an order effect that is random and averages out.
+//   - Separating perception from the rest means every agent perceives the same
+//     snapshot of the world, which is what the legacy perception pass already
+//     provides; the only legacy effect lost is that an agent acting early in
+//     the list can alter what a later agent in the same tick sees at the
+//     action step, an order effect that is random and averages out.
+//   - Decide and interaction are NOT separated: the legacy fuses them and the
+//     "target still undecided" rule depends on it (see step 4-5).
 //   - Ageing happens after acting instead of before perceiving, which shifts
 //     every agent by the same single phase and does not change rates.
 //
@@ -760,9 +764,15 @@ func (e *Engine) Tick() {
 		systems.Perceive(ctx, idx)
 	}
 
-	// 4. Decide (own pass over all agents, completed before step 5 starts).
-	// Combat/courtship read the prototype strategy matrices via the decision
-	// context.
+	// 4-5. Decide and establish interactions, fused in ONE pass per agent
+	// (legacy: Decide + EstableceInteracciones inside the same loop). The fusion
+	// is required: findContiguousAgent only accepts targets that are still
+	// StateUndecided, so with separate passes every agent is already decided and
+	// no combat or courtship could ever start. A target later in the permutation
+	// is still undecided and can be drawn into the interaction (it then decides
+	// as a combatant/suitor in its own turn); one already processed is discarded
+	// and the initiator rests, as in the legacy. Combat/courtship read the
+	// prototype strategy matrices via the decision context.
 	dctx := &systems.DecisionContext{
 		Registry:   e.Registry,
 		Eval:       e.Eval,
@@ -770,11 +780,6 @@ func (e *Engine) Tick() {
 	}
 	for _, idx := range perm {
 		systems.Decide(w, idx, dctx)
-	}
-
-	// 5. Establish interactions (second, separate pass over all agents, after
-	// every agent has decided in step 4).
-	for _, idx := range perm {
 		systems.EstablishInteraction(w, idx, e.AgentGrid, e.ResourceGrid)
 	}
 
