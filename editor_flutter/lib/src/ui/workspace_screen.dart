@@ -48,6 +48,10 @@ class WorkspaceScreen extends ConsumerWidget {
                 child: Text('Export Reproduction'),
               ),
               PopupMenuItem(
+                value: 'interactions',
+                child: Text('Export Interaction Matrices'),
+              ),
+              PopupMenuItem(
                 value: 'project_settings',
                 child: Text('Export Project Settings'),
               ),
@@ -70,6 +74,10 @@ class WorkspaceScreen extends ConsumerWidget {
               PopupMenuItem(
                 value: 'reproduction',
                 child: Text('Import Reproduction'),
+              ),
+              PopupMenuItem(
+                value: 'interactions',
+                child: Text('Import Interaction Matrices'),
               ),
               PopupMenuItem(
                 value: 'project_settings',
@@ -198,6 +206,8 @@ class WorkspaceScreen extends ConsumerWidget {
         await exporter.exportPrototypes(outputPath);
       case 'reproduction':
         await exporter.exportReproduction(outputPath);
+      case 'interactions':
+        await exporter.exportInteractions(outputPath);
       case 'project_settings':
         await exporter.exportProjectSettings(outputPath);
     }
@@ -233,6 +243,8 @@ class WorkspaceScreen extends ConsumerWidget {
         importResult = await importer.importPrototypes(filePath);
       case 'reproduction':
         importResult = await importer.importReproduction(filePath);
+      case 'interactions':
+        importResult = await importer.importInteractions(filePath);
       case 'project_settings':
         importResult = await importer.importProjectSettings(filePath);
       default:

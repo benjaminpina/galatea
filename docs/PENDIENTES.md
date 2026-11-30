@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39. El ítem 32 es opcional. El ítem 46 es la validación final y el 47 cierra con la documentación.
-Los ítems 1 a 42 ya están hechos.
+Los ítems 1 a 43 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -60,7 +60,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 40 | ~~Tasas de mutación de los loci no se cargan en el engine~~ **HECHO** | Media |
 | 41 | ~~Redondeo de fórmulas enteras e IDs de nutriente no contiguos~~ **HECHO** | Baja |
 | 42 | ~~Semilla de azar guardada en el proyecto y en el editor~~ **HECHO** | Baja |
-| 43 | Exportar e importar matrices de interacción en JSON | Baja |
+| 43 | ~~Exportar e importar matrices de interacción en JSON~~ **HECHO** | Baja |
 | 44 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
 | 45 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
 | 46 | Validación final legacy contra nuevo | Final |
@@ -1364,7 +1364,7 @@ contiguos.
 **Aceptación.** Un proyecto con semilla da la misma serie en dos corridas desde el CLI y la GUI;
 sin semilla, no. `go test` y `flutter analyze lib/src` pasan.
 ---
-## Ítem 43. Exportar e importar matrices de interacción en JSON
+## Ítem 43. Exportar e importar matrices de interacción en JSON (HECHO)
 
 **Prioridad:** baja. **Depende de:** ítem 22.
 

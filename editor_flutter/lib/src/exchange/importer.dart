@@ -21,6 +21,11 @@ class ImportResult {
       '${errors.isNotEmpty ? ", Errors: ${errors.join(", ")}" : ""}';
 }
 
+/// Size of the behavior axis for [nutrients] nutrients. Mirrors
+/// `world.NumBehaviorsFor` in the engine (Move, Rest, one Feed per nutrient and
+/// 12 post-feed behaviors, see `formula_variables.dart`).
+int numBehaviorsFor(int nutrients) => 2 + nutrients + 12;
+
 /// Imports simulation components from JSON files into the database.
 /// Name conflicts are resolved by skipping duplicates.
 class JsonImporter {
@@ -284,6 +289,307 @@ class JsonImporter {
       }
     }
     return ImportResult(imported: imported, errors: errors);
+  }
+
+  /// Import interaction and attractiveness matrices, resolving every reference
+  /// by name. Rows are appended: a row whose key (observed element, perceiver
+  /// and, for interaction matrices, behavior) already exists in the project or
+  /// earlier in the file is skipped, and existing rows are never changed. Rows
+  /// with an unknown reference or a `behavior_index` outside the behavior axis
+  /// are reported as errors and skipped; the rest of the file is imported.
+  Future<ImportResult> importInteractions(String filePath) async {
+    final json = await _readJson(filePath);
+    if (json['type'] != 'interaction_set') {
+      return ImportResult(
+        errors: ['Invalid file type: expected interaction_set'],
+      );
+    }
+    final data = InteractionSetExport.fromJson(json);
+
+    final nutrientList = await NutrientDao(db).getAll();
+    final substrates = {
+      for (final s in await SubstrateDao(db).getAll()) s.name: s.id,
+    };
+    final nutrients = {for (final n in nutrientList) n.name: n.id};
+    final stages = {for (final s in await StageDao(db).getAll()) s.name: s.id};
+    final protos = {
+      for (final p in await PrototypeDao(db).getAll()) p.name: p.id,
+    };
+    final numBehaviors = numBehaviorsFor(nutrientList.length);
+
+    var imported = 0;
+    var skipped = 0;
+    final errors = <String>[];
+
+    /// Resolves an optional name. null is "any"; an unknown name throws.
+    int? ref(Map<String, int> m, String kind, String? name) {
+      if (name == null) return null;
+      final id = m[name];
+      if (id == null) throw FormatException('unknown $kind "$name"');
+      return id;
+    }
+
+    int behavior(MatrixRowExport r) {
+      final b = r.behaviorIndex;
+      if (b == null) throw const FormatException('missing behavior_index');
+      if (b < 0 || b >= numBehaviors) {
+        throw FormatException(
+          'behavior_index $b out of range 0..${numBehaviors - 1}',
+        );
+      }
+      return b;
+    }
+
+    int need(Map<String, int> m, String kind, String? name) {
+      if (name == null) throw FormatException('missing $kind');
+      return ref(m, kind, name)!;
+    }
+
+    // Runs one matrix. [keyOf] resolves a row to its key (and throws on a bad
+    // reference); [insert] writes it.
+    Future<void> run(
+      String label,
+      List<MatrixRowExport> rows,
+      Set<String> seen,
+      List<Object?> Function(MatrixRowExport) keyOf,
+      Future<void> Function(MatrixRowExport) insert,
+    ) async {
+      for (var i = 0; i < rows.length; i++) {
+        final r = rows[i];
+        try {
+          final key = keyOf(r).join(',');
+          if (!seen.add(key)) {
+            skipped++;
+            continue;
+          }
+          await insert(r);
+          imported++;
+        } on FormatException catch (e) {
+          errors.add('$label[$i]: ${e.message}');
+        }
+      }
+    }
+
+    String k(Object? v) => '${v ?? ''}';
+
+    // --- Substrates ---
+    final subIntSeen = {
+      for (final r in await db.select(db.interactionSubstrates).get())
+        [r.substrateId, r.perceiverStageId, r.perceiverPrototypeId, r.behaviorIndex]
+            .map(k)
+            .join(','),
+    };
+    await run(
+      'substrate_interaction',
+      data.substrateInteraction,
+      subIntSeen,
+      (r) => [
+        need(substrates, 'substrate', r.substrate),
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+        behavior(r),
+      ].map(k).toList(),
+      (r) => db.into(db.interactionSubstrates).insert(
+            InteractionSubstratesCompanion.insert(
+              substrateId: substrates[r.substrate]!,
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              behaviorIndex: r.behaviorIndex!,
+              formula: Value(r.formula ?? '0'),
+            ),
+          ),
+    );
+    final subAttrSeen = {
+      for (final r in await db.select(db.attractivenessSubstrates).get())
+        [r.substrateId, r.perceiverStageId, r.perceiverPrototypeId]
+            .map(k)
+            .join(','),
+    };
+    await run(
+      'substrate_attractiveness',
+      data.substrateAttractiveness,
+      subAttrSeen,
+      (r) => [
+        need(substrates, 'substrate', r.substrate),
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+      ].map(k).toList(),
+      (r) => db.into(db.attractivenessSubstrates).insert(
+            AttractivenessSubstratesCompanion.insert(
+              substrateId: substrates[r.substrate]!,
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              attractivenessFormula: Value(r.attractivenessFormula ?? '0'),
+              radiusFormula: Value(r.radiusFormula ?? '5'),
+            ),
+          ),
+    );
+
+    // --- Nutrient sources ---
+    final srcIntSeen = {
+      for (final r in await db.select(db.interactionSources).get())
+        [r.nutrientId, r.perceiverStageId, r.perceiverPrototypeId, r.behaviorIndex]
+            .map(k)
+            .join(','),
+    };
+    await run(
+      'source_interaction',
+      data.sourceInteraction,
+      srcIntSeen,
+      (r) => [
+        need(nutrients, 'nutrient', r.nutrient),
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+        behavior(r),
+      ].map(k).toList(),
+      (r) => db.into(db.interactionSources).insert(
+            InteractionSourcesCompanion.insert(
+              nutrientId: nutrients[r.nutrient]!,
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              behaviorIndex: r.behaviorIndex!,
+              formula: Value(r.formula ?? '0'),
+            ),
+          ),
+    );
+    final srcAttrSeen = {
+      for (final r in await db.select(db.attractivenessSources).get())
+        [r.nutrientId, r.perceiverStageId, r.perceiverPrototypeId]
+            .map(k)
+            .join(','),
+    };
+    await run(
+      'source_attractiveness',
+      data.sourceAttractiveness,
+      srcAttrSeen,
+      (r) => [
+        need(nutrients, 'nutrient', r.nutrient),
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+      ].map(k).toList(),
+      (r) => db.into(db.attractivenessSources).insert(
+            AttractivenessSourcesCompanion.insert(
+              nutrientId: nutrients[r.nutrient]!,
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              attractivenessFormula: Value(r.attractivenessFormula ?? '0'),
+              radiusFormula: Value(r.radiusFormula ?? '5'),
+            ),
+          ),
+    );
+
+    // --- Agents ---
+    final agIntSeen = {
+      for (final r in await db.select(db.interactionAgents).get())
+        [
+          r.observedStageId,
+          r.observedPrototypeId,
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+          r.behaviorIndex,
+        ].map(k).join(','),
+    };
+    await run(
+      'agent_interaction',
+      data.agentInteraction,
+      agIntSeen,
+      (r) => [
+        ref(stages, 'observed stage', r.observedStage),
+        ref(protos, 'observed prototype', r.observedPrototype),
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+        behavior(r),
+      ].map(k).toList(),
+      (r) => db.into(db.interactionAgents).insert(
+            InteractionAgentsCompanion.insert(
+              observedStageId: Value(stages[r.observedStage]),
+              observedPrototypeId: Value(protos[r.observedPrototype]),
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              behaviorIndex: r.behaviorIndex!,
+              formula: Value(r.formula ?? '0'),
+            ),
+          ),
+    );
+    final agAttrSeen = {
+      for (final r in await db.select(db.attractivenessAgents).get())
+        [
+          r.observedStageId,
+          r.observedPrototypeId,
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+        ].map(k).join(','),
+    };
+    await run(
+      'agent_attractiveness',
+      data.agentAttractiveness,
+      agAttrSeen,
+      (r) => [
+        ref(stages, 'observed stage', r.observedStage),
+        ref(protos, 'observed prototype', r.observedPrototype),
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+      ].map(k).toList(),
+      (r) => db.into(db.attractivenessAgents).insert(
+            AttractivenessAgentsCompanion.insert(
+              observedStageId: Value(stages[r.observedStage]),
+              observedPrototypeId: Value(protos[r.observedPrototype]),
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              attractivenessFormula: Value(r.attractivenessFormula ?? '0'),
+              radiusFormula: Value(r.radiusFormula ?? '5'),
+            ),
+          ),
+    );
+
+    // --- Oviposition sites (no observed element) ---
+    final ovIntSeen = {
+      for (final r in await db.select(db.interactionOvipositionSites).get())
+        [r.perceiverStageId, r.perceiverPrototypeId, r.behaviorIndex]
+            .map(k)
+            .join(','),
+    };
+    await run(
+      'oviposition_interaction',
+      data.ovipositionInteraction,
+      ovIntSeen,
+      (r) => [
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+        behavior(r),
+      ].map(k).toList(),
+      (r) => db.into(db.interactionOvipositionSites).insert(
+            InteractionOvipositionSitesCompanion.insert(
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              behaviorIndex: r.behaviorIndex!,
+              formula: Value(r.formula ?? '0'),
+            ),
+          ),
+    );
+    final ovAttrSeen = {
+      for (final r in await db.select(db.attractivenessOvipositionSites).get())
+        [r.perceiverStageId, r.perceiverPrototypeId].map(k).join(','),
+    };
+    await run(
+      'oviposition_attractiveness',
+      data.ovipositionAttractiveness,
+      ovAttrSeen,
+      (r) => [
+        ref(stages, 'perceiver stage', r.perceiverStage),
+        ref(protos, 'perceiver prototype', r.perceiverPrototype),
+      ].map(k).toList(),
+      (r) => db.into(db.attractivenessOvipositionSites).insert(
+            AttractivenessOvipositionSitesCompanion.insert(
+              perceiverStageId: Value(stages[r.perceiverStage]),
+              perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
+              attractivenessFormula: Value(r.attractivenessFormula ?? '0'),
+              radiusFormula: Value(r.radiusFormula ?? '5'),
+            ),
+          ),
+    );
+
+    return ImportResult(imported: imported, skipped: skipped, errors: errors);
   }
 
   Future<Map<String, dynamic>> _readJson(String filePath) async {

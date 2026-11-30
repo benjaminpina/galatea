@@ -200,6 +200,139 @@ class JsonExporter {
     await _writeJson(filePath, export.toJson());
   }
 
+  /// Export the interaction and attractiveness matrices of substrates, nutrient
+  /// sources, agents and oviposition sites. References go by name; a null stage
+  /// or prototype means "any".
+  Future<void> exportInteractions(String filePath) async {
+    final substrates = {
+      for (final s in await SubstrateDao(db).getAll()) s.id: s.name,
+    };
+    final nutrients = {
+      for (final n in await NutrientDao(db).getAll()) n.id: n.name,
+    };
+    final stages = {for (final s in await StageDao(db).getAll()) s.id: s.name};
+    final protos = {
+      for (final p in await PrototypeDao(db).getAll()) p.id: p.name,
+    };
+    String? st(int? id) => id == null ? null : stages[id];
+    String? pr(int? id) => id == null ? null : protos[id];
+
+    // A row whose reference no longer resolves cannot exist (foreign keys
+    // cascade), so a missing name means a dangling id and the row is dropped.
+    final subInt = <MatrixRowExport>[];
+    for (final r in await (db.select(db.interactionSubstrates)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get()) {
+      final name = substrates[r.substrateId];
+      if (name == null) continue;
+      subInt.add(MatrixRowExport(
+        substrate: name,
+        perceiverStage: st(r.perceiverStageId),
+        perceiverPrototype: pr(r.perceiverPrototypeId),
+        behaviorIndex: r.behaviorIndex,
+        formula: r.formula,
+      ));
+    }
+    final subAttr = <MatrixRowExport>[];
+    for (final r in await (db.select(db.attractivenessSubstrates)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get()) {
+      final name = substrates[r.substrateId];
+      if (name == null) continue;
+      subAttr.add(MatrixRowExport(
+        substrate: name,
+        perceiverStage: st(r.perceiverStageId),
+        perceiverPrototype: pr(r.perceiverPrototypeId),
+        attractivenessFormula: r.attractivenessFormula,
+        radiusFormula: r.radiusFormula,
+      ));
+    }
+    final srcInt = <MatrixRowExport>[];
+    for (final r in await (db.select(db.interactionSources)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get()) {
+      final name = nutrients[r.nutrientId];
+      if (name == null) continue;
+      srcInt.add(MatrixRowExport(
+        nutrient: name,
+        perceiverStage: st(r.perceiverStageId),
+        perceiverPrototype: pr(r.perceiverPrototypeId),
+        behaviorIndex: r.behaviorIndex,
+        formula: r.formula,
+      ));
+    }
+    final srcAttr = <MatrixRowExport>[];
+    for (final r in await (db.select(db.attractivenessSources)
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get()) {
+      final name = nutrients[r.nutrientId];
+      if (name == null) continue;
+      srcAttr.add(MatrixRowExport(
+        nutrient: name,
+        perceiverStage: st(r.perceiverStageId),
+        perceiverPrototype: pr(r.perceiverPrototypeId),
+        attractivenessFormula: r.attractivenessFormula,
+        radiusFormula: r.radiusFormula,
+      ));
+    }
+    final agInt = (await (db.select(db.interactionAgents)
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get())
+        .map((r) => MatrixRowExport(
+              observedStage: st(r.observedStageId),
+              observedPrototype: pr(r.observedPrototypeId),
+              perceiverStage: st(r.perceiverStageId),
+              perceiverPrototype: pr(r.perceiverPrototypeId),
+              behaviorIndex: r.behaviorIndex,
+              formula: r.formula,
+            ))
+        .toList();
+    final agAttr = (await (db.select(db.attractivenessAgents)
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get())
+        .map((r) => MatrixRowExport(
+              observedStage: st(r.observedStageId),
+              observedPrototype: pr(r.observedPrototypeId),
+              perceiverStage: st(r.perceiverStageId),
+              perceiverPrototype: pr(r.perceiverPrototypeId),
+              attractivenessFormula: r.attractivenessFormula,
+              radiusFormula: r.radiusFormula,
+            ))
+        .toList();
+    final ovInt = (await (db.select(db.interactionOvipositionSites)
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get())
+        .map((r) => MatrixRowExport(
+              perceiverStage: st(r.perceiverStageId),
+              perceiverPrototype: pr(r.perceiverPrototypeId),
+              behaviorIndex: r.behaviorIndex,
+              formula: r.formula,
+            ))
+        .toList();
+    final ovAttr = (await (db.select(db.attractivenessOvipositionSites)
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get())
+        .map((r) => MatrixRowExport(
+              perceiverStage: st(r.perceiverStageId),
+              perceiverPrototype: pr(r.perceiverPrototypeId),
+              attractivenessFormula: r.attractivenessFormula,
+              radiusFormula: r.radiusFormula,
+            ))
+        .toList();
+
+    final export = InteractionSetExport(
+      substrateInteraction: subInt,
+      substrateAttractiveness: subAttr,
+      sourceInteraction: srcInt,
+      sourceAttractiveness: srcAttr,
+      agentInteraction: agInt,
+      agentAttractiveness: agAttr,
+      ovipositionInteraction: ovInt,
+      ovipositionAttractiveness: ovAttr,
+    );
+    await _writeJson(filePath, export.toJson());
+  }
+
   Future<void> _writeJson(String filePath, Map<String, dynamic> data) async {
     final jsonStr = const JsonEncoder.withIndent('  ').convert(data);
     await File(filePath).writeAsString(jsonStr);

@@ -338,3 +338,145 @@ class GameteCostExport {
         costFormula: json['cost_formula'] as String? ?? '5',
       );
 }
+
+/// One row of an interaction or attractiveness matrix. References go by name;
+/// a null stage or prototype means "any". Which fields apply depends on the
+/// matrix: [substrate] (substrate matrices), [nutrient] (source matrices),
+/// [observedStage]/[observedPrototype] (agent matrices), [behaviorIndex] and
+/// [formula] (interaction) or [attractivenessFormula] and [radiusFormula]
+/// (attractiveness).
+class MatrixRowExport {
+  final String? substrate;
+  final String? nutrient;
+  final String? observedStage;
+  final String? observedPrototype;
+  final String? perceiverStage;
+  final String? perceiverPrototype;
+  final int? behaviorIndex;
+  final String? formula;
+  final String? attractivenessFormula;
+  final String? radiusFormula;
+  MatrixRowExport({
+    this.substrate,
+    this.nutrient,
+    this.observedStage,
+    this.observedPrototype,
+    this.perceiverStage,
+    this.perceiverPrototype,
+    this.behaviorIndex,
+    this.formula,
+    this.attractivenessFormula,
+    this.radiusFormula,
+  });
+
+  /// The has* flags tell which observed-element keys the matrix has, so that an
+  /// "any" observed stage is written as an explicit null.
+  Map<String, dynamic> toJson({
+    bool hasSubstrate = false,
+    bool hasNutrient = false,
+    bool hasObservedAgent = false,
+    bool isInteraction = false,
+  }) =>
+      {
+        if (hasSubstrate) 'substrate': substrate,
+        if (hasNutrient) 'nutrient': nutrient,
+        if (hasObservedAgent) 'observed_stage': observedStage,
+        if (hasObservedAgent) 'observed_prototype': observedPrototype,
+        'perceiver_stage': perceiverStage,
+        'perceiver_prototype': perceiverPrototype,
+        if (isInteraction) 'behavior_index': behaviorIndex,
+        if (isInteraction) 'formula': formula,
+        if (!isInteraction) 'attractiveness_formula': attractivenessFormula,
+        if (!isInteraction) 'radius_formula': radiusFormula,
+      };
+
+  factory MatrixRowExport.fromJson(Map<String, dynamic> json) =>
+      MatrixRowExport(
+        substrate: json['substrate'] as String?,
+        nutrient: json['nutrient'] as String?,
+        observedStage: json['observed_stage'] as String?,
+        observedPrototype: json['observed_prototype'] as String?,
+        perceiverStage: json['perceiver_stage'] as String?,
+        perceiverPrototype: json['perceiver_prototype'] as String?,
+        behaviorIndex: json['behavior_index'] as int?,
+        formula: json['formula'] as String?,
+        attractivenessFormula: json['attractiveness_formula'] as String?,
+        radiusFormula: json['radius_formula'] as String?,
+      );
+}
+
+/// Exported interaction and attractiveness matrices of substrates, nutrient
+/// sources, agents and oviposition sites. Same layout as the Go importer
+/// (`jsonexchange.InteractionSetExport`).
+class InteractionSetExport {
+  final int schemaVersion;
+  final List<MatrixRowExport> substrateInteraction;
+  final List<MatrixRowExport> substrateAttractiveness;
+  final List<MatrixRowExport> sourceInteraction;
+  final List<MatrixRowExport> sourceAttractiveness;
+  final List<MatrixRowExport> agentInteraction;
+  final List<MatrixRowExport> agentAttractiveness;
+  final List<MatrixRowExport> ovipositionInteraction;
+  final List<MatrixRowExport> ovipositionAttractiveness;
+  InteractionSetExport({
+    this.schemaVersion = currentSchemaVersion,
+    this.substrateInteraction = const [],
+    this.substrateAttractiveness = const [],
+    this.sourceInteraction = const [],
+    this.sourceAttractiveness = const [],
+    this.agentInteraction = const [],
+    this.agentAttractiveness = const [],
+    this.ovipositionInteraction = const [],
+    this.ovipositionAttractiveness = const [],
+  });
+
+  Map<String, dynamic> toJson() {
+    List<Map<String, dynamic>> rows(
+      List<MatrixRowExport> l, {
+      bool substrate = false,
+      bool nutrient = false,
+      bool agent = false,
+      bool interaction = false,
+    }) =>
+        l
+            .map((r) => r.toJson(
+                  hasSubstrate: substrate,
+                  hasNutrient: nutrient,
+                  hasObservedAgent: agent,
+                  isInteraction: interaction,
+                ))
+            .toList();
+    return {
+      'schema_version': schemaVersion,
+      'type': 'interaction_set',
+      'substrate_interaction':
+          rows(substrateInteraction, substrate: true, interaction: true),
+      'substrate_attractiveness':
+          rows(substrateAttractiveness, substrate: true),
+      'source_interaction':
+          rows(sourceInteraction, nutrient: true, interaction: true),
+      'source_attractiveness': rows(sourceAttractiveness, nutrient: true),
+      'agent_interaction':
+          rows(agentInteraction, agent: true, interaction: true),
+      'agent_attractiveness': rows(agentAttractiveness, agent: true),
+      'oviposition_interaction':
+          rows(ovipositionInteraction, interaction: true),
+      'oviposition_attractiveness': rows(ovipositionAttractiveness),
+    };
+  }
+
+  factory InteractionSetExport.fromJson(Map<String, dynamic> json) {
+    List<MatrixRowExport> l(String key) => _list(json[key], MatrixRowExport.fromJson);
+    return InteractionSetExport(
+      schemaVersion: json['schema_version'] as int? ?? 1,
+      substrateInteraction: l('substrate_interaction'),
+      substrateAttractiveness: l('substrate_attractiveness'),
+      sourceInteraction: l('source_interaction'),
+      sourceAttractiveness: l('source_attractiveness'),
+      agentInteraction: l('agent_interaction'),
+      agentAttractiveness: l('agent_attractiveness'),
+      ovipositionInteraction: l('oviposition_interaction'),
+      ovipositionAttractiveness: l('oviposition_attractiveness'),
+    );
+  }
+}
