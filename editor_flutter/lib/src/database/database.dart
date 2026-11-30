@@ -76,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
   // simply delete the old project files and create new ones. Proper version
   // control and migrations will be added once the schema stabilizes for release.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -105,6 +105,14 @@ class AppDatabase extends _$AppDatabase {
         // them only when missing.
         await _createIfMissing(m, interactionOvipositionSites);
         await _createIfMissing(m, attractivenessOvipositionSites);
+      }
+      if (from < 5) {
+        // Optional random seed. The engine may have added the column already
+        // (storage.ensureColumns), so add it only when missing.
+        final cols = await customSelect('PRAGMA table_info(project_info)').get();
+        if (!cols.any((r) => r.read<String>('name') == 'seed')) {
+          await m.addColumn(projectInfo, projectInfo.seed);
+        }
       }
     },
     beforeOpen: (details) async {

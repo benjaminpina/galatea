@@ -44,6 +44,9 @@ void main() {
 
   Future<AppDatabase> upgraded(bool engineCreated) async {
     final raw = sql.sqlite3.openInMemory();
+    // A real v3 project always has project_info (the v4 -> v5 step alters it).
+    raw.execute(
+        "CREATE TABLE project_info (id INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', max_perception_radius INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')))");
     if (engineCreated) raw.execute(engineTables);
     raw.execute('PRAGMA user_version = 3');
     return AppDatabase.forTesting(NativeDatabase.opened(raw));

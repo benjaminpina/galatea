@@ -47,6 +47,10 @@ class WorkspaceScreen extends ConsumerWidget {
                 value: 'reproduction',
                 child: Text('Export Reproduction'),
               ),
+              PopupMenuItem(
+                value: 'project_settings',
+                child: Text('Export Project Settings'),
+              ),
             ],
           ),
           PopupMenuButton<String>(
@@ -66,6 +70,10 @@ class WorkspaceScreen extends ConsumerWidget {
               PopupMenuItem(
                 value: 'reproduction',
                 child: Text('Import Reproduction'),
+              ),
+              PopupMenuItem(
+                value: 'project_settings',
+                child: Text('Import Project Settings'),
               ),
             ],
           ),
@@ -190,6 +198,8 @@ class WorkspaceScreen extends ConsumerWidget {
         await exporter.exportPrototypes(outputPath);
       case 'reproduction':
         await exporter.exportReproduction(outputPath);
+      case 'project_settings':
+        await exporter.exportProjectSettings(outputPath);
     }
 
     if (context.mounted) {
@@ -223,6 +233,8 @@ class WorkspaceScreen extends ConsumerWidget {
         importResult = await importer.importPrototypes(filePath);
       case 'reproduction':
         importResult = await importer.importReproduction(filePath);
+      case 'project_settings':
+        importResult = await importer.importProjectSettings(filePath);
       default:
         return;
     }
@@ -234,7 +246,8 @@ class WorkspaceScreen extends ConsumerWidget {
     }
   }
 
-  /// Project-wide engine settings. Today: the cap on perception radii.
+  /// Project-wide engine settings: the cap on perception radii and the optional
+  /// random seed.
   Future<void> _showProjectSettingsDialog(
     BuildContext context,
     WidgetRef ref,
@@ -246,23 +259,46 @@ class WorkspaceScreen extends ConsumerWidget {
     final capController = TextEditingController(
       text: '${info?.maxPerceptionRadius ?? 0}',
     );
+    final seedController = TextEditingController(
+      text: info?.seed?.toString() ?? '',
+    );
     String? error;
+    String? seedError;
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Project settings'),
-          content: TextField(
-            controller: capController,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Max perception radius (cells)',
-              helperText:
-                  '0 = no cap (grid diagonal). A larger radius, constant or '
-                  'from a formula, is clipped to this value.',
-              helperMaxLines: 3,
-              errorText: error,
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: capController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Max perception radius (cells)',
+                  helperText:
+                      '0 = no cap (grid diagonal). A larger radius, constant '
+                      'or from a formula, is clipped to this value.',
+                  helperMaxLines: 3,
+                  errorText: error,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: seedController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Random seed',
+                  helperText:
+                      'Empty = random. With a seed, two runs of the same '
+                      'project give the same results. The CLI --seed flag '
+                      'overrides it.',
+                  helperMaxLines: 3,
+                  errorText: seedError,
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -272,8 +308,18 @@ class WorkspaceScreen extends ConsumerWidget {
             FilledButton(
               onPressed: () {
                 final cells = int.tryParse(capController.text.trim());
-                if (cells == null || cells < 0) {
-                  setState(() => error = 'Enter a whole number >= 0');
+                final seedText = seedController.text.trim();
+                final seed = int.tryParse(seedText);
+                final capBad = cells == null || cells < 0;
+                final seedBad =
+                    seedText.isNotEmpty && (seed == null || seed < 0);
+                if (capBad || seedBad) {
+                  setState(() {
+                    error = capBad ? 'Enter a whole number >= 0' : null;
+                    seedError = seedBad
+                        ? 'Enter a whole number >= 0, or leave empty'
+                        : null;
+                  });
                   return;
                 }
                 Navigator.pop(ctx, true);
@@ -285,9 +331,12 @@ class WorkspaceScreen extends ConsumerWidget {
       ),
     );
     final cells = int.tryParse(capController.text.trim());
+    final seedText = seedController.text.trim();
     capController.dispose();
+    seedController.dispose();
     if (saved != true || cells == null) return;
     await dao.setMaxPerceptionRadius(cells);
+    await dao.setSeed(seedText.isEmpty ? null : int.parse(seedText));
   }
 
   void _openMapEditor(BuildContext context, WidgetRef ref) async {

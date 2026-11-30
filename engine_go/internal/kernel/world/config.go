@@ -63,6 +63,9 @@ type Config struct {
 	// exceed, so behavior is unchanged. A larger radius (constant or returned
 	// by a formula) is clipped to the cap. See ClampPerceptionRadius.
 	MaxPerceptionRadius float64
+	// Seed is the project's random seed (project_info.seed). nil = random.
+	// kernel.Build uses it when EngineConfig.Seed is not set.
+	Seed *uint64
 	// InitialCapacity is the pre-allocated capacity for agent/egg slices.
 	InitialCapacity int
 

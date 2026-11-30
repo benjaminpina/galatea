@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS project_info (
     -- Cap, in cells, on every perception radius (constant or from a formula).
     -- 0 = no cap: the grid diagonal applies, so behavior is unchanged.
     max_perception_radius INTEGER NOT NULL DEFAULT 0 CHECK(max_perception_radius >= 0),
+    -- Random seed for reproducible runs. NULL = random (the default). The CLI
+    -- --seed flag overrides it.
+    seed        INTEGER CHECK(seed IS NULL OR seed >= 0),
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );

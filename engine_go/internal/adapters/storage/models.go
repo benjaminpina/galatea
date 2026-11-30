@@ -7,8 +7,11 @@ type ProjectInfo struct {
 	// MaxPerceptionRadius caps every perception radius, in cells. 0 = no cap
 	// (the grid diagonal applies).
 	MaxPerceptionRadius int
-	CreatedAt           string
-	UpdatedAt           string
+	// Seed makes runs reproducible when set. nil = random. Stored as a
+	// non-negative SQLite integer, so it is limited to 0..math.MaxInt64.
+	Seed      *uint64
+	CreatedAt string
+	UpdatedAt string
 }
 
 // Nutrient represents a user-defined nutrient type.

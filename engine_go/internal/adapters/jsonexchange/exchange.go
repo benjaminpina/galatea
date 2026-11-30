@@ -5,6 +5,7 @@ package jsonexchange
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 
 	"galatea/engine/internal/adapters/storage"
@@ -356,6 +357,67 @@ func ImportReproduction(db *storage.DB, filePath string) (*ImportResult, error) 
 			continue
 		}
 		result.Imported++
+	}
+	return result, nil
+}
+
+// ProjectSettingsExport holds the project-wide settings of project_info.
+// A key that is absent keeps the current value. "seed": null clears the seed
+// (random runs).
+type ProjectSettingsExport struct {
+	SchemaVersion       int             `json:"schema_version"`
+	Type                string          `json:"type"`
+	Seed                json.RawMessage `json:"seed,omitempty"`
+	MaxPerceptionRadius *int            `json:"max_perception_radius,omitempty"`
+}
+
+// ImportProjectSettings reads a project_settings JSON file. The settings are a
+// singleton, so the values in the file REPLACE the current ones. Invalid values
+// (negative or oversized seed, negative cap) are reported in Errors and skipped.
+func ImportProjectSettings(db *storage.DB, filePath string) (*ImportResult, error) {
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil, fmt.Errorf("read file: %w", err)
+	}
+	var export ProjectSettingsExport
+	if err := json.Unmarshal(data, &export); err != nil {
+		return nil, fmt.Errorf("parse json: %w", err)
+	}
+	if export.Type != "project_settings" {
+		return nil, fmt.Errorf("invalid type: expected project_settings, got %s", export.Type)
+	}
+	repo := storage.NewProjectInfoRepo(db)
+	if p, err := repo.Get(); err != nil {
+		return nil, err
+	} else if p == nil {
+		return nil, fmt.Errorf("project has no project_info row")
+	}
+	result := &ImportResult{}
+	if len(export.Seed) > 0 {
+		if string(export.Seed) == "null" {
+			if err := repo.SetSeed(nil); err != nil {
+				return nil, err
+			}
+			result.Imported++
+		} else {
+			var v int64
+			if err := json.Unmarshal(export.Seed, &v); err != nil || v < 0 || v > math.MaxInt64 {
+				result.Errors = append(result.Errors, fmt.Sprintf("seed %s: must be an integer >= 0 or null", export.Seed))
+			} else {
+				u := uint64(v)
+				if err := repo.SetSeed(&u); err != nil {
+					return nil, err
+				}
+				result.Imported++
+			}
+		}
+	}
+	if export.MaxPerceptionRadius != nil {
+		if err := repo.SetMaxPerceptionRadius(*export.MaxPerceptionRadius); err != nil {
+			result.Errors = append(result.Errors, err.Error())
+		} else {
+			result.Imported++
+		}
 	}
 	return result, nil
 }

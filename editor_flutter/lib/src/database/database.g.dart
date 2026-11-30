@@ -52,6 +52,16 @@ class $ProjectInfoTable extends ProjectInfo
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _seedMeta = const VerificationMeta('seed');
+  @override
+  late final GeneratedColumn<int> seed = GeneratedColumn<int>(
+    'seed',
+    aliasedName,
+    true,
+    check: () => seed.isNull() | ComparableExpr(seed).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -82,6 +92,7 @@ class $ProjectInfoTable extends ProjectInfo
     name,
     description,
     maxPerceptionRadius,
+    seed,
     createdAt,
     updatedAt,
   ];
@@ -126,6 +137,12 @@ class $ProjectInfoTable extends ProjectInfo
         ),
       );
     }
+    if (data.containsKey('seed')) {
+      context.handle(
+        _seedMeta,
+        seed.isAcceptableOrUnknown(data['seed']!, _seedMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -163,6 +180,10 @@ class $ProjectInfoTable extends ProjectInfo
         DriftSqlType.int,
         data['${effectivePrefix}max_perception_radius'],
       )!,
+      seed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seed'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
@@ -188,6 +209,10 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
   /// Cap, in cells, on every perception radius (constant or from a formula).
   /// 0 = no cap: the grid diagonal applies. A larger radius is clipped.
   final int maxPerceptionRadius;
+
+  /// Random seed for reproducible runs. NULL = random (the default). The CLI
+  /// `--seed` flag overrides it.
+  final int? seed;
   final String createdAt;
   final String updatedAt;
   const ProjectInfoData({
@@ -195,6 +220,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
     required this.name,
     required this.description,
     required this.maxPerceptionRadius,
+    this.seed,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -205,6 +231,9 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
     map['name'] = Variable<String>(name);
     map['description'] = Variable<String>(description);
     map['max_perception_radius'] = Variable<int>(maxPerceptionRadius);
+    if (!nullToAbsent || seed != null) {
+      map['seed'] = Variable<int>(seed);
+    }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -216,6 +245,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
       name: Value(name),
       description: Value(description),
       maxPerceptionRadius: Value(maxPerceptionRadius),
+      seed: seed == null && nullToAbsent ? const Value.absent() : Value(seed),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -233,6 +263,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
       maxPerceptionRadius: serializer.fromJson<int>(
         json['maxPerceptionRadius'],
       ),
+      seed: serializer.fromJson<int?>(json['seed']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -245,6 +276,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String>(description),
       'maxPerceptionRadius': serializer.toJson<int>(maxPerceptionRadius),
+      'seed': serializer.toJson<int?>(seed),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -255,6 +287,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
     String? name,
     String? description,
     int? maxPerceptionRadius,
+    Value<int?> seed = const Value.absent(),
     String? createdAt,
     String? updatedAt,
   }) => ProjectInfoData(
@@ -262,6 +295,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
     name: name ?? this.name,
     description: description ?? this.description,
     maxPerceptionRadius: maxPerceptionRadius ?? this.maxPerceptionRadius,
+    seed: seed.present ? seed.value : this.seed,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -275,6 +309,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
       maxPerceptionRadius: data.maxPerceptionRadius.present
           ? data.maxPerceptionRadius.value
           : this.maxPerceptionRadius,
+      seed: data.seed.present ? data.seed.value : this.seed,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -287,6 +322,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('maxPerceptionRadius: $maxPerceptionRadius, ')
+          ..write('seed: $seed, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -299,6 +335,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
     name,
     description,
     maxPerceptionRadius,
+    seed,
     createdAt,
     updatedAt,
   );
@@ -310,6 +347,7 @@ class ProjectInfoData extends DataClass implements Insertable<ProjectInfoData> {
           other.name == this.name &&
           other.description == this.description &&
           other.maxPerceptionRadius == this.maxPerceptionRadius &&
+          other.seed == this.seed &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -319,6 +357,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
   final Value<String> name;
   final Value<String> description;
   final Value<int> maxPerceptionRadius;
+  final Value<int?> seed;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   const ProjectInfoCompanion({
@@ -326,6 +365,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
     this.name = const Value.absent(),
     this.description = const Value.absent(),
     this.maxPerceptionRadius = const Value.absent(),
+    this.seed = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -334,6 +374,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
     required String name,
     this.description = const Value.absent(),
     this.maxPerceptionRadius = const Value.absent(),
+    this.seed = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : name = Value(name);
@@ -342,6 +383,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
     Expression<String>? name,
     Expression<String>? description,
     Expression<int>? maxPerceptionRadius,
+    Expression<int>? seed,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
   }) {
@@ -351,6 +393,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
       if (description != null) 'description': description,
       if (maxPerceptionRadius != null)
         'max_perception_radius': maxPerceptionRadius,
+      if (seed != null) 'seed': seed,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -361,6 +404,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
     Value<String>? name,
     Value<String>? description,
     Value<int>? maxPerceptionRadius,
+    Value<int?>? seed,
     Value<String>? createdAt,
     Value<String>? updatedAt,
   }) {
@@ -369,6 +413,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
       name: name ?? this.name,
       description: description ?? this.description,
       maxPerceptionRadius: maxPerceptionRadius ?? this.maxPerceptionRadius,
+      seed: seed ?? this.seed,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -389,6 +434,9 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
     if (maxPerceptionRadius.present) {
       map['max_perception_radius'] = Variable<int>(maxPerceptionRadius.value);
     }
+    if (seed.present) {
+      map['seed'] = Variable<int>(seed.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -405,6 +453,7 @@ class ProjectInfoCompanion extends UpdateCompanion<ProjectInfoData> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('maxPerceptionRadius: $maxPerceptionRadius, ')
+          ..write('seed: $seed, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -17440,6 +17489,7 @@ typedef $$ProjectInfoTableCreateCompanionBuilder =
       required String name,
       Value<String> description,
       Value<int> maxPerceptionRadius,
+      Value<int?> seed,
       Value<String> createdAt,
       Value<String> updatedAt,
     });
@@ -17449,6 +17499,7 @@ typedef $$ProjectInfoTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> description,
       Value<int> maxPerceptionRadius,
+      Value<int?> seed,
       Value<String> createdAt,
       Value<String> updatedAt,
     });
@@ -17479,6 +17530,11 @@ class $$ProjectInfoTableFilterComposer
 
   ColumnFilters<int> get maxPerceptionRadius => $composableBuilder(
     column: $table.maxPerceptionRadius,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get seed => $composableBuilder(
+    column: $table.seed,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17522,6 +17578,11 @@ class $$ProjectInfoTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get seed => $composableBuilder(
+    column: $table.seed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -17557,6 +17618,9 @@ class $$ProjectInfoTableAnnotationComposer
     column: $table.maxPerceptionRadius,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get seed =>
+      $composableBuilder(column: $table.seed, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -17600,6 +17664,7 @@ class $$ProjectInfoTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<int> maxPerceptionRadius = const Value.absent(),
+                Value<int?> seed = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
               }) => ProjectInfoCompanion(
@@ -17607,6 +17672,7 @@ class $$ProjectInfoTableTableManager
                 name: name,
                 description: description,
                 maxPerceptionRadius: maxPerceptionRadius,
+                seed: seed,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -17616,6 +17682,7 @@ class $$ProjectInfoTableTableManager
                 required String name,
                 Value<String> description = const Value.absent(),
                 Value<int> maxPerceptionRadius = const Value.absent(),
+                Value<int?> seed = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
               }) => ProjectInfoCompanion.insert(
@@ -17623,6 +17690,7 @@ class $$ProjectInfoTableTableManager
                 name: name,
                 description: description,
                 maxPerceptionRadius: maxPerceptionRadius,
+                seed: seed,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

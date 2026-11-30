@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39. El ítem 32 es opcional. El ítem 46 es la validación final y el 47 cierra con la documentación.
-Los ítems 1 a 41 ya están hechos.
+Los ítems 1 a 42 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -59,7 +59,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 39 | ~~Genotipo de los agentes iniciales~~ **HECHO** | Media |
 | 40 | ~~Tasas de mutación de los loci no se cargan en el engine~~ **HECHO** | Media |
 | 41 | ~~Redondeo de fórmulas enteras e IDs de nutriente no contiguos~~ **HECHO** | Baja |
-| 42 | Semilla de azar guardada en el proyecto y en el editor | Baja |
+| 42 | ~~Semilla de azar guardada en el proyecto y en el editor~~ **HECHO** | Baja |
 | 43 | Exportar e importar matrices de interacción en JSON | Baja |
 | 44 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
 | 45 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
@@ -1351,7 +1351,7 @@ contiguos.
 
 ---
 
-## Ítem 42. Semilla de azar guardada en el proyecto y en el editor
+## Ítem 42. Semilla de azar guardada en el proyecto y en el editor (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 37.
 **Por qué va en este lugar.** El ítem 37 dejó la semilla como opción de CLI y campo de
 `EngineConfig.Seed`. No se guarda en el proyecto, el editor no la muestra y `cmd/gui` no la usa.
@@ -1508,7 +1508,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 > clasificación dinámica de atractividad y radio de agentes y fuentes (claves en el registro,
 > cota de radio por perceptor y su costo), y las
 > decisiones de fidelidad del legacy que se corrigieron a propósito, la sección de JSON de
-> `ARCHITECTURE.md` (tipo `reproduction_set` y campos nuevos de prototipo del ítem 22) y la columna
+> `ARCHITECTURE.md` (tipo `project_settings` con `seed` y `max_perception_radius`, columna `project_info.seed`, tipo `reproduction_set` y campos nuevos de prototipo del ítem 22) y la columna
 > `Court_Copulate` del eje de conductas. No inventes mediciones:
 > si no se pudo medir algo, dilo.
 

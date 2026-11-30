@@ -15,6 +15,12 @@ class ProjectInfo extends Table {
   IntColumn get maxPerceptionRadius => integer()
       .withDefault(const Constant(0))
       .check(maxPerceptionRadius.isBiggerOrEqualValue(0))();
+
+  /// Random seed for reproducible runs. NULL = random (the default). The CLI
+  /// `--seed` flag overrides it.
+  IntColumn get seed => integer().nullable().check(
+    seed.isNull() | seed.isBiggerOrEqualValue(0),
+  )();
   TextColumn get createdAt =>
       text().withDefault(const CustomExpression("datetime('now')"))();
   TextColumn get updatedAt =>

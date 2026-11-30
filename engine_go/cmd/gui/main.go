@@ -494,6 +494,9 @@ func runFromDB(dbPath string, envName string, envID int64, initialSpeed, winW, w
 		return fmt.Errorf("build engine: %w", err)
 	}
 
+	if s := engine.World.Config.Seed; s != nil {
+		fmt.Printf("Seed: %d (from project)\n", *s)
+	}
 	// Load substrate colors from DB.
 	subColors := loadSubstrateColors(db, engine.World.Config.NumSubstrates)
 

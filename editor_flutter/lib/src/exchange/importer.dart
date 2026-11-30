@@ -249,6 +249,43 @@ class JsonImporter {
     return ImportResult(imported: imported, errors: errors);
   }
 
+  /// Import the project settings. They are a singleton, so the values in the
+  /// file REPLACE the current ones; absent keys are kept and `"seed": null`
+  /// clears the seed. Invalid values are reported as errors and skipped.
+  Future<ImportResult> importProjectSettings(String filePath) async {
+    final json = await _readJson(filePath);
+    if (json['type'] != 'project_settings') {
+      return ImportResult(
+        errors: ['Invalid file type: expected project_settings'],
+      );
+    }
+    final dao = ProjectInfoDao(db);
+    if (await dao.get() == null) {
+      return ImportResult(errors: ['Project has no project_info row']);
+    }
+    var imported = 0;
+    final errors = <String>[];
+    if (json.containsKey('seed')) {
+      final s = json['seed'];
+      if (s == null || (s is int && s >= 0)) {
+        await dao.setSeed(s as int?);
+        imported++;
+      } else {
+        errors.add('seed $s: must be an integer >= 0 or null');
+      }
+    }
+    if (json.containsKey('max_perception_radius')) {
+      final r = json['max_perception_radius'];
+      if (r is int && r >= 0) {
+        await dao.setMaxPerceptionRadius(r);
+        imported++;
+      } else {
+        errors.add('max_perception_radius $r: must be an integer >= 0');
+      }
+    }
+    return ImportResult(imported: imported, errors: errors);
+  }
+
   Future<Map<String, dynamic>> _readJson(String filePath) async {
     final content = await File(filePath).readAsString();
     return jsonDecode(content) as Map<String, dynamic>;

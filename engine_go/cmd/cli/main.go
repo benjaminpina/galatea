@@ -7,6 +7,8 @@
 //	galateac --file project.db [--env NAME] [--cycles N] [--report-interval N] [--seed N] [--quiet]
 //	galateac --help
 //	galateac --version
+//
+// --seed overrides the seed stored in the project (project_info.seed).
 package main
 
 import (
@@ -114,6 +116,9 @@ func run() error {
 		return fmt.Errorf("build engine: %w", err)
 	}
 
+	if !seedSet && engine.World.Config.Seed != nil {
+		fmt.Printf("Seed:        %d (from project)\n", *engine.World.Config.Seed)
+	}
 	fmt.Printf("Engine built. Agents: %d, Resources: %d, Grid: %dx%d\n",
 		engine.World.Agents.Count, engine.World.Resources.Count,
 		engine.World.Config.GridWidth, engine.World.Config.GridHeight)

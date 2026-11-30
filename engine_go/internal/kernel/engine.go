@@ -126,7 +126,13 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 	}
 	// One generator per engine, shared by the world, the formula registry and
 	// the evaluator. A configured seed makes every draw reproducible.
-	w.Rng = rng.New(cfg.Seed)
+	// An explicit EngineConfig.Seed (the CLI --seed flag) takes priority over
+	// the project's stored seed.
+	seed := cfg.Seed
+	if seed == nil {
+		seed = w.Config.Seed
+	}
+	w.Rng = rng.New(seed)
 
 	// Build spatial grids.
 	cellSize := cfg.CellSize

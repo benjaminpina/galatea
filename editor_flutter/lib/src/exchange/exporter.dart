@@ -190,6 +190,16 @@ class JsonExporter {
     await _writeJson(filePath, export.toJson());
   }
 
+  /// Export the project-wide settings (random seed, perception radius cap).
+  Future<void> exportProjectSettings(String filePath) async {
+    final info = await ProjectInfoDao(db).get();
+    final export = ProjectSettingsExport(
+      seed: info?.seed,
+      maxPerceptionRadius: info?.maxPerceptionRadius ?? 0,
+    );
+    await _writeJson(filePath, export.toJson());
+  }
+
   Future<void> _writeJson(String filePath, Map<String, dynamic> data) async {
     final jsonStr = const JsonEncoder.withIndent('  ').convert(data);
     await File(filePath).writeAsString(jsonStr);

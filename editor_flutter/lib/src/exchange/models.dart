@@ -297,6 +297,27 @@ class ReproductionSetExport {
       );
 }
 
+/// Project-wide settings (the project_info singleton). A key that is absent
+/// keeps the current value; `"seed": null` clears the seed (random runs).
+class ProjectSettingsExport {
+  final int schemaVersion;
+  final int? seed;
+  final int maxPerceptionRadius;
+
+  ProjectSettingsExport({
+    this.schemaVersion = currentSchemaVersion,
+    this.seed,
+    this.maxPerceptionRadius = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'schema_version': schemaVersion,
+        'type': 'project_settings',
+        'seed': seed,
+        'max_perception_radius': maxPerceptionRadius,
+      };
+}
+
 class GameteCostExport {
   final String sex; // 'M' or 'F'
   final String nutrient; // nutrient name

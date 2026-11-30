@@ -36,6 +36,19 @@ class ProjectInfoDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Sets the random seed (null = random runs). Must be >= 0.
+  Future<void> setSeed(int? seed) async {
+    if (seed != null && seed < 0) {
+      throw ArgumentError.value(seed, 'seed', 'must be >= 0');
+    }
+    await (update(projectInfo)..where((t) => t.id.equals(1))).write(
+      ProjectInfoCompanion(
+        seed: Value(seed),
+        updatedAt: Value(DateTime.now().toIso8601String()),
+      ),
+    );
+  }
+
   Future<void> updateInfo(String name, String description) async {
     await (update(projectInfo)..where((t) => t.id.equals(1))).write(
       ProjectInfoCompanion(
