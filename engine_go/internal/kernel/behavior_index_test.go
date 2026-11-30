@@ -27,6 +27,7 @@ var editorBehaviors = []struct {
 	{"Egg_Survive", 8},
 	{"Egg_Die", 9},
 	{"Die", 10},
+	{"Court_Copulate", 11},
 }
 
 // The names, the editor indices, the name→index map used for behavior_costs and

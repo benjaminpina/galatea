@@ -31,8 +31,8 @@ type WriteBuffer struct {
 	tickCounts []TickCount
 	events     []SimEvent
 	// Flush thresholds
-	maxRecords   int
-	tickInterval int
+	maxRecords    int
+	tickInterval  int
 	lastFlushTick int
 }
 

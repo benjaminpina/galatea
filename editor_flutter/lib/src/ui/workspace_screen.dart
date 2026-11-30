@@ -43,6 +43,10 @@ class WorkspaceScreen extends ConsumerWidget {
                 value: 'prototypes',
                 child: Text('Export Prototypes'),
               ),
+              PopupMenuItem(
+                value: 'reproduction',
+                child: Text('Export Reproduction'),
+              ),
             ],
           ),
           PopupMenuButton<String>(
@@ -58,6 +62,10 @@ class WorkspaceScreen extends ConsumerWidget {
               PopupMenuItem(
                 value: 'prototypes',
                 child: Text('Import Prototypes'),
+              ),
+              PopupMenuItem(
+                value: 'reproduction',
+                child: Text('Import Reproduction'),
               ),
             ],
           ),
@@ -175,6 +183,8 @@ class WorkspaceScreen extends ConsumerWidget {
         await exporter.exportLoci(outputPath);
       case 'prototypes':
         await exporter.exportPrototypes(outputPath);
+      case 'reproduction':
+        await exporter.exportReproduction(outputPath);
     }
 
     if (context.mounted) {
@@ -206,6 +216,8 @@ class WorkspaceScreen extends ConsumerWidget {
         importResult = await importer.importLoci(filePath);
       case 'prototypes':
         importResult = await importer.importPrototypes(filePath);
+      case 'reproduction':
+        importResult = await importer.importReproduction(filePath);
       default:
         return;
     }

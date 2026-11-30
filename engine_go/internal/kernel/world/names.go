@@ -44,7 +44,7 @@ type Names struct {
 // BuildBehaviorNames constructs the canonical behavior names from nutrient names.
 // The order is defined in behavior_index.go: Move, Rest, Feed_<nutrient>...,
 // then Fight_Attack, Fight_Defend, Fight_Retreat, Court_Display, Court_Escalate,
-// Court_Accept, Court_Reject, Oviposit, Egg_Survive, Egg_Die.
+// Court_Accept, Court_Reject, Oviposit, Egg_Survive, Egg_Die, Die, Court_Copulate.
 // Egg_Survive and Egg_Die are not agent actions: they are the columns an egg
 // reads from its carrier's interaction matrix to decide, each tick, whether it
 // stays viable or dies (mirrors the legacy egg viability).

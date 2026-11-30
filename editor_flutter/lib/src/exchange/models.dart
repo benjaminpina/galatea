@@ -162,6 +162,50 @@ class PrototypeSetExport {
       );
 }
 
+/// A formula in a prototype's relative-turn tendency table (turn_index 0..7).
+class TendencyExport {
+  final int turnIndex;
+  final String formula;
+  TendencyExport({required this.turnIndex, required this.formula});
+
+  Map<String, dynamic> toJson() => {'turn_index': turnIndex, 'formula': formula};
+
+  factory TendencyExport.fromJson(Map<String, dynamic> json) => TendencyExport(
+        turnIndex: json['turn_index'] as int,
+        formula: json['formula'] as String? ?? '1',
+      );
+}
+
+/// One cell of a combat or courtship strategy matrix (action x opponent_action).
+class StrategyCellExport {
+  final int action;
+  final int opponentAction;
+  final String formula;
+  StrategyCellExport({
+    required this.action,
+    required this.opponentAction,
+    required this.formula,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'action': action,
+        'opponent_action': opponentAction,
+        'formula': formula,
+      };
+
+  factory StrategyCellExport.fromJson(Map<String, dynamic> json) =>
+      StrategyCellExport(
+        action: json['action'] as int,
+        opponentAction: json['opponent_action'] as int,
+        formula: json['formula'] as String? ?? '1',
+      );
+}
+
+List<T> _list<T>(Object? raw, T Function(Map<String, dynamic>) f) =>
+    raw == null
+        ? <T>[]
+        : (raw as List).map((e) => f(e as Map<String, dynamic>)).toList();
+
 class PrototypeExport {
   final String name;
   final String sex;
@@ -172,6 +216,10 @@ class PrototypeExport {
   final String sexRatioMalesFormula;
   final String sexRatioFemalesFormula;
   final int sortOrder;
+  // Optional: files written before item 22 do not have them.
+  final List<TendencyExport> tendencies;
+  final List<StrategyCellExport> combat;
+  final List<StrategyCellExport> courtship;
 
   PrototypeExport({
     required this.name,
@@ -183,6 +231,9 @@ class PrototypeExport {
     this.sexRatioMalesFormula = '50',
     this.sexRatioFemalesFormula = '50',
     this.sortOrder = 0,
+    this.tendencies = const [],
+    this.combat = const [],
+    this.courtship = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -195,6 +246,9 @@ class PrototypeExport {
         'sex_ratio_males_formula': sexRatioMalesFormula,
         'sex_ratio_females_formula': sexRatioFemalesFormula,
         'sort_order': sortOrder,
+        'tendencies': tendencies.map((t) => t.toJson()).toList(),
+        'combat': combat.map((c) => c.toJson()).toList(),
+        'courtship': courtship.map((c) => c.toJson()).toList(),
       };
 
   factory PrototypeExport.fromJson(Map<String, dynamic> json) => PrototypeExport(
@@ -207,5 +261,59 @@ class PrototypeExport {
         sexRatioMalesFormula: json['sex_ratio_males_formula'] as String? ?? '50',
         sexRatioFemalesFormula: json['sex_ratio_females_formula'] as String? ?? '50',
         sortOrder: json['sort_order'] as int? ?? 0,
+        tendencies: _list(json['tendencies'], TendencyExport.fromJson),
+        combat: _list(json['combat'], StrategyCellExport.fromJson),
+        courtship: _list(json['courtship'], StrategyCellExport.fromJson),
+      );
+}
+
+/// Exported reproduction configuration (the project singleton) plus the gamete
+/// costs, which refer to nutrients by name.
+class ReproductionSetExport {
+  final int schemaVersion;
+  final Map<String, String> formulas;
+  final List<GameteCostExport> gameteCosts;
+  ReproductionSetExport({
+    this.schemaVersion = currentSchemaVersion,
+    required this.formulas,
+    required this.gameteCosts,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'schema_version': schemaVersion,
+        'type': 'reproduction_set',
+        'reproduction': formulas,
+        'gamete_costs': gameteCosts.map((g) => g.toJson()).toList(),
+      };
+
+  factory ReproductionSetExport.fromJson(Map<String, dynamic> json) =>
+      ReproductionSetExport(
+        schemaVersion: json['schema_version'] as int? ?? 1,
+        formulas: {
+          for (final e in ((json['reproduction'] ?? {}) as Map).entries)
+            e.key as String: e.value as String,
+        },
+        gameteCosts: _list(json['gamete_costs'], GameteCostExport.fromJson),
+      );
+}
+
+class GameteCostExport {
+  final String sex; // 'M' or 'F'
+  final String nutrient; // nutrient name
+  final String costFormula;
+  GameteCostExport({
+    required this.sex,
+    required this.nutrient,
+    required this.costFormula,
+  });
+
+  Map<String, dynamic> toJson() =>
+      {'sex': sex, 'nutrient': nutrient, 'cost_formula': costFormula};
+
+  factory GameteCostExport.fromJson(Map<String, dynamic> json) =>
+      GameteCostExport(
+        sex: json['sex'] as String,
+        nutrient: json['nutrient'] as String,
+        costFormula: json['cost_formula'] as String? ?? '5',
       );
 }

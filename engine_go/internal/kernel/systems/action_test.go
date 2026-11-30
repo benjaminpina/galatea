@@ -372,9 +372,9 @@ func TestRegenerateResources(t *testing.T) {
 	if w.Resources.Level[1] != 100 {
 		t.Fatalf("resource 1: expected 100 (capped), got %d", w.Resources.Level[1])
 	}
-	// Resource 2: 0 * 1.2 = 0 → reset to 1 (prevent permanent depletion).
-	if w.Resources.Level[2] != 1 {
-		t.Fatalf("resource 2: expected 1 (anti-depletion), got %d", w.Resources.Level[2])
+	// Resource 2: 0 * 1.2 = 0 → reset to 10 (legacy anti-depletion).
+	if w.Resources.Level[2] != 10 {
+		t.Fatalf("resource 2: expected 10 (anti-depletion), got %d", w.Resources.Level[2])
 	}
 }
 

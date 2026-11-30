@@ -221,7 +221,6 @@ func TestEnvironmentWithElements(t *testing.T) {
 	nutRepo := NewNutrientRepo(db)
 	nutID, _ := nutRepo.Create("Water", 0, 1)
 
-
 	stageRepo := NewStageRepo(db)
 	stageID, _ := stageRepo.Create(&Stage{
 		Name: "Larva", SortOrder: 1,

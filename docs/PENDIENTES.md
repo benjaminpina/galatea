@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 25, 27 a 29, 31 y 32 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 25 (los ítems 12 y 23 se
 hallaron al hacer el 11, y los ítems 20 y 21 al hacer el 19). El ítem 26 es opcional. El ítem 30 cierra con la documentación.
-Los ítems 1 a 21 ya están hechos.
+Los ítems 1 a 22 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -39,7 +39,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 19 | ~~Fertilización, estadios, memoria y huevos~~ **HECHO** | Media |
 | 20 | ~~Ciclos de estadio como edad acumulada en el editor y los datos~~ **HECHO** | Baja |
 | 21 | ~~Viabilidad configurable del huevo en sitios de oviposición~~ **HECHO** | Baja |
-| 22 | Costos faltantes, regeneración, CLI y JSON, comentarios de bugs | Baja |
+| 22 | ~~Costos faltantes, regeneración, CLI y JSON, comentarios de bugs~~ **HECHO** | Baja |
 | 23 | Fórmulas `vdecision.*` que nadie compila | Baja |
 | 24 | Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico | Baja |
 | 25 | Documentar el orden de fases | Baja |
@@ -50,6 +50,8 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 30 | Actualizar la documentación y las métricas | Final |
 | 31 | Genotipo de los agentes iniciales | Media |
 | 32 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
+| 33 | Exportar e importar matrices de interacción en JSON | Baja |
+| 34 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
 
 ---
 
@@ -847,7 +849,7 @@ no se probó a mano.
 
 ---
 
-## Ítem 22. Costos faltantes, regeneración, CLI y JSON, comentarios de bugs
+## Ítem 22. Costos faltantes, regeneración, CLI y JSON, comentarios de bugs (HECHO)
 
 **Prioridad:** baja. **Depende de:** ítems 10 y 11 (H10, H12, H13, H16, H17).
 
@@ -869,6 +871,29 @@ no se probó a mano.
 > (6) Ejecuta `gofmt` sobre los tres archivos y reubica el comentario suelto de `ontogeny.go`.
 
 **Aceptación.** Cada punto resuelto o con decisión registrada.
+
+**Resultado.** Decisiones del usuario: costos (A) y JSON (B, con alcance parcial).
+- Costos: Retirar, Aceptar y Rechazar ya se cobraban (tienen columna en el eje). Se agregó la
+  columna `Court_Copulate` al final del eje (`BehOffCourtCopulate`, no desplaza índices guardados,
+  costo por defecto 0, solo costo, no es conducta regular), cobrada a ambos copulantes en
+  `ResolveCourtshipDynamics` mediante `ChargeBehavior`. Ganar cobra el costo de Reposar al ganador
+  (`chargeAsWinner`) solo en victorias previas a la fase de cobro (`Act`); las de timeout o muerte del
+  oponente ocurren después, y el ganador ya pagó su propia conducta (equivale al caso del legacy en que
+  el ganador se procesa antes). El editor muestra `Court_Copulate` en costos y variables de fórmula.
+- Regeneración: `Round(Nivel*Tasa)` con redondeo bancario (`math.RoundToEven`), tope al máximo y 0 → 10
+  (aun si el máximo es menor que 10), como `TDinamico.Actualiza`.
+- CLI: `printPopulationCounts` traduce `PrototypeID` con `Config.ProtoIDWithinSex`.
+- JSON: el intercambio real vive en `editor_flutter/lib/src/exchange` (el Go `jsonexchange` solo importa
+  y no lo usa nadie). Los prototipos exportan e importan además tendencias y matrices de combate y
+  cortejo (campos opcionales, compatibles con archivos viejos). Tipo nuevo `reproduction_set`
+  (fórmulas de reproducción y costos de gameto por nombre de nutriente; la importación reemplaza la fila
+  única). Menús "Export/Import Reproduction" en el editor. Tests en `jsonexchange/exchange_test.go`.
+- Comentarios: bug `CanPosible` documentado en `Gametogenesis`; la elección del objetivo contiguo ya
+  estaba documentada (ítem 18). `gofmt` aplicado y comentario suelto de `combineLogic` retirado.
+- Tests: `systems/item22_test.go`, `TestRegenerateResources`, contrato de `behavior_index_test.go`.
+- No verificado: el código Dart de exportar/importar solo pasa `flutter analyze` (sin test ni prueba
+  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 33) y la ausencia de
+  test de ida y vuelta (ítem 34).
 
 ---
 
@@ -1055,7 +1080,9 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 > mixtos, el modelo de reservas por gameto y la corrección de la fuga energética, la
 > clasificación dinámica de atractividad y radio de agentes y fuentes (claves en el registro,
 > cota de radio por perceptor y su costo), y las
-> decisiones de fidelidad del legacy que se corrigieron a propósito. No inventes mediciones:
+> decisiones de fidelidad del legacy que se corrigieron a propósito, la sección de JSON de
+> `ARCHITECTURE.md` (tipo `reproduction_set` y campos nuevos de prototipo del ítem 22) y la columna
+> `Court_Copulate` del eje de conductas. No inventes mediciones:
 > si no se pudo medir algo, dilo.
 
 **Aceptación.** Cifras verificables con el comando indicado; ninguna métrica sin respaldo.
@@ -1116,3 +1143,41 @@ agruparse con lo que revele el repaso, y la primera requiere una decisión.
 
 **Aceptación.** Decisión registrada en un comentario; test de redondeo; test de IDs no
 contiguos.
+
+---
+
+## Ítem 33. Exportar e importar matrices de interacción en JSON
+
+**Prioridad:** baja. **Depende de:** ítem 22.
+
+**Por qué es necesario.** El ítem 22 llevó al JSON las tendencias, las matrices de combate y cortejo
+y la reproducción, pero no las matrices de interacción y atractividad de sustratos, fuentes y
+agentes. Esas referencian etapas, prototipos, sustratos y nutrientes, y tienen `behavior_index`.
+
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: agrega al intercambio JSON (editor Dart
+> en `editor_flutter/lib/src/exchange` y el importador Go) un tipo para las matrices de interacción
+> y atractividad de sustratos, fuentes y agentes. Las referencias van por nombre, y un perceptor
+> "cualquiera" es nulo. Valida `behavior_index` contra el eje de conductas
+> (`world.NumBehaviorsFor`) y reporta las referencias desconocidas como errores sin abortar. Tests
+> de ida y vuelta en Dart y Go.
+
+**Aceptación.** Exportar e importar en una base vacía reproduce las matrices; las referencias
+desconocidas se reportan.
+
+---
+
+## Ítem 34. Test de ida y vuelta del intercambio JSON en el editor
+
+**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 33).
+
+**Por qué es necesario.** El código Dart de exportar e importar del ítem 22 solo pasó
+`flutter analyze`; no hay test ni prueba manual.
+
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: en `editor_flutter/test/`, con una base
+> Drift en memoria (como `schema_test.dart`), exporta con `JsonExporter` sustratos, loci,
+> prototipos (con tendencias y matrices) y reproducción, importa en una base vacía con
+> `JsonImporter` y compara.
+
+**Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.

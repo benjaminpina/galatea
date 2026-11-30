@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart';
+
 import '../database/database.dart';
 import '../database/daos.dart';
 import 'models.dart';
@@ -81,28 +83,110 @@ class JsonExporter {
     await _writeJson(filePath, export.toJson());
   }
 
-  /// Export all prototypes to a JSON file.
+  /// Export all prototypes to a JSON file, with their movement tendencies and
+  /// combat/courtship strategy matrices.
   Future<void> exportPrototypes(String filePath) async {
     final dao = PrototypeDao(db);
     final prototypes = await dao.getAll();
-
-    final exports = prototypes
-        .map(
-          (p) => PrototypeExport(
-            name: p.name,
-            sex: p.sex,
-            color: p.color,
-            longevityFormula: p.longevityFormula,
-            refractoryCombatFormula: p.refractoryCombatFormula,
-            refractoryCourtshipFormula: p.refractoryCourtshipFormula,
-            sexRatioMalesFormula: p.sexRatioMalesFormula,
-            sexRatioFemalesFormula: p.sexRatioFemalesFormula,
-            sortOrder: p.sortOrder,
-          ),
-        )
-        .toList();
-
+    final exports = <PrototypeExport>[];
+    for (final p in prototypes) {
+      final tendencies = await (db.select(db.prototypeTendencies)
+            ..where((t) => t.prototypeId.equals(p.id))
+            ..orderBy([(t) => OrderingTerm.asc(t.turnIndex)]))
+          .get();
+      final combat = await (db.select(db.prototypeCombat)
+            ..where((t) => t.prototypeId.equals(p.id))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.action),
+              (t) => OrderingTerm.asc(t.opponentAction),
+            ]))
+          .get();
+      final courtship = await (db.select(db.prototypeCourtship)
+            ..where((t) => t.prototypeId.equals(p.id))
+            ..orderBy([
+              (t) => OrderingTerm.asc(t.action),
+              (t) => OrderingTerm.asc(t.opponentAction),
+            ]))
+          .get();
+      exports.add(
+        PrototypeExport(
+          name: p.name,
+          sex: p.sex,
+          color: p.color,
+          longevityFormula: p.longevityFormula,
+          refractoryCombatFormula: p.refractoryCombatFormula,
+          refractoryCourtshipFormula: p.refractoryCourtshipFormula,
+          sexRatioMalesFormula: p.sexRatioMalesFormula,
+          sexRatioFemalesFormula: p.sexRatioFemalesFormula,
+          sortOrder: p.sortOrder,
+          tendencies: tendencies
+              .map((t) =>
+                  TendencyExport(turnIndex: t.turnIndex, formula: t.formula))
+              .toList(),
+          combat: combat
+              .map((c) => StrategyCellExport(
+                  action: c.action,
+                  opponentAction: c.opponentAction,
+                  formula: c.formula))
+              .toList(),
+          courtship: courtship
+              .map((c) => StrategyCellExport(
+                  action: c.action,
+                  opponentAction: c.opponentAction,
+                  formula: c.formula))
+              .toList(),
+        ),
+      );
+    }
     final export = PrototypeSetExport(prototypes: exports);
+    await _writeJson(filePath, export.toJson());
+  }
+
+  /// Export the reproduction configuration and the gamete costs (by nutrient
+  /// name) to a JSON file.
+  Future<void> exportReproduction(String filePath) async {
+    final r = await (db.select(db.reproduction)
+          ..where((t) => t.id.equals(1)))
+        .getSingleOrNull();
+    final d = r ?? ReproductionData(
+      id: 1,
+      maxEggsFormula: '10',
+      maxSpermPacksFormula: '10',
+      packsTransferredFormula: '1',
+      fractionFertilizedFormula: '0.5',
+      paternityFormula: '100',
+      maxStoredPacksFormula: '5',
+      consumptionRateFormula: '0.1',
+      eggsPerCycleFormula: '1',
+      eggFractionFormula: '0.5',
+      packFractionFormula: '0.5',
+      spermDegradationFormula: '0.05',
+    );
+    final nutrients = await NutrientDao(db).getAll();
+    final costs = await db.select(db.gameteCosts).get();
+    final gameteCosts = <GameteCostExport>[];
+    for (final c in costs) {
+      final nut = nutrients.where((n) => n.id == c.nutrientId).firstOrNull;
+      if (nut == null) continue;
+      gameteCosts.add(GameteCostExport(
+          sex: c.sex, nutrient: nut.name, costFormula: c.costFormula));
+    }
+    final export = ReproductionSetExport(
+      formulas: {
+        'max_eggs_formula': d.maxEggsFormula,
+        'max_sperm_packs_formula': d.maxSpermPacksFormula,
+        'packs_transferred_formula': d.packsTransferredFormula,
+        'fraction_fertilized_formula': d.fractionFertilizedFormula,
+        'paternity_formula': d.paternityFormula,
+        'max_stored_packs_formula': d.maxStoredPacksFormula,
+        'consumption_rate_formula': d.consumptionRateFormula,
+        'eggs_per_cycle_formula': d.eggsPerCycleFormula,
+        'egg_fraction_formula': d.eggFractionFormula,
+        'pack_fraction_formula': d.packFractionFormula,
+        'sperm_degradation_formula': d.spermDegradationFormula,
+      },
+      gameteCosts: gameteCosts,
+    );
     await _writeJson(filePath, export.toJson());
   }
 

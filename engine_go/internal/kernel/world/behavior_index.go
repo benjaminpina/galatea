@@ -21,6 +21,9 @@ package world
 // Die is the legacy "Morir" decision (index 12): an agent that picks it dies
 // (TAgente.Morirse). It lets a toxic substrate or source kill through the
 // interaction matrices. It is last on the axis, so it shifted no stored index.
+// Court_Copulate (legacy 17 "Copular") is a cost-only column, like Retreat,
+// Accept and Reject. The legacy "Ganar" (16) has no column: the winner of a
+// combat pays the Rest cost (CobraNutrimentos maps 16 to CostoReposar).
 // A Die weight must be positive to be chosen: the uniform fallback of the
 // regular roulette (all weights zero) never picks it.
 //
@@ -54,6 +57,11 @@ const (
 	// BehOffDie is the legacy decision 12 "Morir" (TAgente.Morirse). It is last
 	// on the axis on purpose (item 17): no stored behavior_index shifts.
 	BehOffDie
+	// BehOffCourtCopulate is the legacy decision 17 "Copular": the cost column
+	// charged to both partners when a courtship ends in copulation
+	// (TerminarCortejoConCopula + CobraNutrimentos inside TProyecto.Copula). It
+	// is not an agent action. Appended last (item 22) so no stored index shifts.
+	BehOffCourtCopulate
 	// behOffCount is the number of post-feed behaviors.
 	behOffCount
 )
@@ -72,6 +80,7 @@ var behaviorTailNames = [behOffCount]string{
 	BehOffEggSurvive:    "Egg_Survive",
 	BehOffEggDie:        "Egg_Die",
 	BehOffDie:           "Die",
+	BehOffCourtCopulate: "Court_Copulate",
 }
 
 // NumBehaviorsFor returns the size of the behavior axis for n nutrients.
@@ -90,7 +99,7 @@ func (c Config) FeedBehaviorIdx(n int) int { return BehFeedBase + n }
 func (c Config) IsRegularBehavior(b int) bool {
 	switch b - (BehFeedBase + c.NumResourceTypes) {
 	case BehOffFightRetreat, BehOffCourtAccept, BehOffCourtReject,
-		BehOffEggSurvive, BehOffEggDie:
+		BehOffEggSurvive, BehOffEggDie, BehOffCourtCopulate:
 		return false
 	}
 	return b >= 0 && b < c.NumBehaviors

@@ -16,9 +16,9 @@ type LocusConfig struct {
 
 // GeneticsConfig holds the per-locus configuration needed for crossover and mutation.
 type GeneticsConfig struct {
-	NumLoci    int
-	LociCont   []LocusConfig // len = NumLoci
-	LociDisc   []LocusConfig // len = NumLoci
+	NumLoci  int
+	LociCont []LocusConfig // len = NumLoci
+	LociDisc []LocusConfig // len = NumLoci
 }
 
 // ExpressLocusCont calculates the expressed continuous phenotype for an agent at a specific locus.

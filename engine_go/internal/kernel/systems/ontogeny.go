@@ -710,6 +710,15 @@ func ResolveCourtshipDynamics(
 			}
 			Copulate(w, maleIdx, femaleIdx, cfgForPair, genCfg)
 			copulations++
+			// Legacy Copula: TerminarCortejoConCopula (Decision := 17) and then
+			// CobraNutrimentos for both partners, i.e. CostoCopular.
+			if reg != nil && eval != nil && ref != nil {
+				copIdx := w.Config.BehaviorIdx(world.BehOffCourtCopulate)
+				for _, p := range [2]int{maleIdx, femaleIdx} {
+					EvalRefValues(w, p, reg, eval, envBuilder, ref)
+					ChargeBehavior(w, p, copIdx, ref.BehaviorCosts)
+				}
+			}
 			continue
 		}
 
@@ -726,8 +735,6 @@ func ResolveCourtshipDynamics(
 
 // --- Logic helpers ---
 
-// combineLogic applies the legacy 3-level boolean logic:
-// result = logic1(cycles, reqs) logic2(prev_result, conditions)
 // combineLogic combines the three transition predicates exactly as the legacy
 // EvaluaPasoEstadio/EvaluaHuevo does, respecting Pascal operator precedence
 // (and > or). logicCyclesReqs is the legacy Y_O flag (cycles vs reqs) and

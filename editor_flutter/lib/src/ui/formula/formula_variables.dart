@@ -138,6 +138,7 @@ List<VariableCategory> buildFormulaVariables({
         'Egg_Survive',
         'Egg_Die',
         'Die',
+        'Court_Copulate',
       ].expand(
         (b) => [
           FormulaVariable('MemoryLast$b', 'Last tick of behavior $b'),

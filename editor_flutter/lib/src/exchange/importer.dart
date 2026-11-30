@@ -133,7 +133,7 @@ class JsonImporter {
         skipped++;
         continue;
       }
-      await dao.add(
+      final protoId = await dao.add(
         PrototypesCompanion.insert(
           name: proto.name,
           sex: proto.sex,
@@ -147,9 +147,106 @@ class JsonImporter {
         ),
       );
       imported++;
+      for (final t in proto.tendencies) {
+        if (t.turnIndex < 0 || t.turnIndex > 7) continue;
+        await db.into(db.prototypeTendencies).insert(
+              PrototypeTendenciesCompanion.insert(
+                prototypeId: protoId,
+                turnIndex: t.turnIndex,
+                formula: Value(t.formula),
+              ),
+            );
+      }
+      for (final c in proto.combat) {
+        await db.into(db.prototypeCombat).insert(
+              PrototypeCombatCompanion.insert(
+                prototypeId: protoId,
+                action: c.action,
+                opponentAction: c.opponentAction,
+                formula: Value(c.formula),
+              ),
+            );
+      }
+      for (final c in proto.courtship) {
+        await db.into(db.prototypeCourtship).insert(
+              PrototypeCourtshipCompanion.insert(
+                prototypeId: protoId,
+                action: c.action,
+                opponentAction: c.opponentAction,
+                formula: Value(c.formula),
+              ),
+            );
+      }
     }
 
     return ImportResult(imported: imported, skipped: skipped);
+  }
+
+  /// Import the reproduction configuration. Unlike the name-keyed sets, the
+  /// reproduction row is a singleton, so the imported formulas REPLACE the
+  /// current ones. Gamete costs are matched to nutrients by name; costs for
+  /// nutrients missing in this project are reported as errors.
+  Future<ImportResult> importReproduction(String filePath) async {
+    final json = await _readJson(filePath);
+    if (json['type'] != 'reproduction_set') {
+      return ImportResult(
+        errors: ['Invalid file type: expected reproduction_set'],
+      );
+    }
+    final data = ReproductionSetExport.fromJson(json);
+    final f = data.formulas;
+    final existing = await (db.select(db.reproduction)
+          ..where((t) => t.id.equals(1)))
+        .getSingleOrNull();
+    if (existing == null) {
+      await db
+          .into(db.reproduction)
+          .insert(ReproductionCompanion.insert(id: const Value(1)));
+    }
+    Value<String> v(String key) =>
+        f.containsKey(key) ? Value(f[key]!) : const Value.absent();
+    await (db.update(db.reproduction)..where((t) => t.id.equals(1))).write(
+      ReproductionCompanion(
+        maxEggsFormula: v('max_eggs_formula'),
+        maxSpermPacksFormula: v('max_sperm_packs_formula'),
+        packsTransferredFormula: v('packs_transferred_formula'),
+        fractionFertilizedFormula: v('fraction_fertilized_formula'),
+        paternityFormula: v('paternity_formula'),
+        maxStoredPacksFormula: v('max_stored_packs_formula'),
+        consumptionRateFormula: v('consumption_rate_formula'),
+        eggsPerCycleFormula: v('eggs_per_cycle_formula'),
+        eggFractionFormula: v('egg_fraction_formula'),
+        packFractionFormula: v('pack_fraction_formula'),
+        spermDegradationFormula: v('sperm_degradation_formula'),
+      ),
+    );
+    var imported = 1;
+    final errors = <String>[];
+    final nutrients = await NutrientDao(db).getAll();
+    for (final c in data.gameteCosts) {
+      final nut = nutrients.where((n) => n.name == c.nutrient).firstOrNull;
+      if (nut == null || (c.sex != 'M' && c.sex != 'F')) {
+        errors.add('gamete cost ${c.sex}/${c.nutrient}: unknown nutrient or sex');
+        continue;
+      }
+      final row = await (db.select(db.gameteCosts)
+            ..where((t) => t.sex.equals(c.sex) & t.nutrientId.equals(nut.id)))
+          .getSingleOrNull();
+      if (row == null) {
+        await db.into(db.gameteCosts).insert(
+              GameteCostsCompanion.insert(
+                sex: c.sex,
+                nutrientId: nut.id,
+                costFormula: Value(c.costFormula),
+              ),
+            );
+      } else {
+        await (db.update(db.gameteCosts)..where((t) => t.id.equals(row.id)))
+            .write(GameteCostsCompanion(costFormula: Value(c.costFormula)));
+      }
+      imported++;
+    }
+    return ImportResult(imported: imported, errors: errors);
   }
 
   Future<Map<String, dynamic>> _readJson(String filePath) async {

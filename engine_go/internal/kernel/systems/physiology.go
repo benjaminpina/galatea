@@ -1,34 +1,45 @@
 package systems
 
 import (
+	"math"
+
 	"galatea/engine/internal/kernel/world"
 )
 
 // ChargeNutrients deducts the metabolic cost of the executed behavior from the agent's reserves.
-// costs is a flat array: [behavior * numNutrients + nutrient] = cost amount.
-// If costs is nil, a default cost of 1 per nutrient is applied for non-rest behaviors.
+// costs is the flat [behavior*numNutrients + nutrient] table for this agent.
 func ChargeNutrients(w *world.World, idx int, costs []int32) {
-	a := w.Agents
-	cfg := w.Config
-	decision := int(a.Decision[idx])
-	numNut := cfg.NumNutrients
-
-	reserveBase := idx * numNut
-
-	if costs != nil && decision >= 0 && decision < cfg.NumBehaviors {
-		costBase := decision * numNut
-		for n := 0; n < numNut; n++ {
-			if costBase+n < len(costs) {
-				a.Reserves[reserveBase+n] -= costs[costBase+n]
-				if a.Reserves[reserveBase+n] < 0 {
-					a.Reserves[reserveBase+n] = 0
-				}
-			}
-		}
-	} else if decision != behaviorRest {
+	decision := int(w.Agents.Decision[idx])
+	if costs != nil && decision >= 0 && decision < w.Config.NumBehaviors {
+		ChargeBehavior(w, idx, decision, costs)
+		return
+	}
+	if decision != behaviorRest {
 		// Default: deduct 1 per nutrient for non-rest behaviors.
+		a := w.Agents
+		numNut := w.Config.NumNutrients
+		reserveBase := idx * numNut
 		for n := 0; n < numNut; n++ {
 			a.Reserves[reserveBase+n]--
+			if a.Reserves[reserveBase+n] < 0 {
+				a.Reserves[reserveBase+n] = 0
+			}
+		}
+	}
+}
+
+// ChargeBehavior deducts the cost of the given behavior (a column of the
+// behavior axis) from the agent's reserves, clamped at 0 (legacy RestaMin).
+// It is used both for the agent's own decision and for costs that the legacy
+// charges outside the decision: Copular on copulation (item 22).
+func ChargeBehavior(w *world.World, idx int, behavior int, costs []int32) {
+	a := w.Agents
+	numNut := w.Config.NumNutrients
+	reserveBase := idx * numNut
+	costBase := behavior * numNut
+	for n := 0; n < numNut; n++ {
+		if costBase+n < len(costs) {
+			a.Reserves[reserveBase+n] -= costs[costBase+n]
 			if a.Reserves[reserveBase+n] < 0 {
 				a.Reserves[reserveBase+n] = 0
 			}
@@ -72,8 +83,9 @@ func UpdateAgent(w *world.World, idx int, longevity int32, minReserves, optimalR
 }
 
 // RegenerateResources updates all dynamic resource levels by their regeneration rate.
-// Level = min(floor(Level * Rate), MaxLevel). If level is 0, it's reset to a minimum of 1
-// to prevent permanent depletion (legacy behavior).
+// Mirrors legacy TDinamico.Actualiza: Level = min(Round(Level * Rate), MaxLevel),
+// and a level of 0 is reset to 10 so the source is never permanently depleted.
+// Round is Delphi's banker's rounding (half to even), as in math.RoundToEven.
 func RegenerateResources(w *world.World) {
 	r := w.Resources
 	for i := 0; i < r.Count; i++ {
@@ -82,13 +94,14 @@ func RegenerateResources(w *world.World) {
 		if r.TypeID[i] == world.ResourceTypeOvipositionSite {
 			continue
 		}
-		newLevel := int32(float64(r.Level[i]) * r.RegenRate[i])
+		newLevel := int32(math.RoundToEven(float64(r.Level[i]) * r.RegenRate[i]))
 		if newLevel > r.MaxLevel[i] {
 			newLevel = r.MaxLevel[i]
 		}
-		// Prevent permanent zero (legacy: Nivel := 10 if Nivel = 0).
-		if newLevel <= 0 && r.MaxLevel[i] > 0 {
-			newLevel = 1
+		// Legacy: Nivel := 10 if Nivel = 0 (applied after the cap, even when
+		// Maximo < 10).
+		if newLevel == 0 {
+			newLevel = 10
 		}
 		r.Level[i] = newLevel
 	}

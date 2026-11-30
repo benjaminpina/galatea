@@ -179,21 +179,21 @@ func printPopulationCounts(engine *kernel.Engine) {
 		if stageID >= 0 && int(stageID) < cfg.NumStages {
 			stageCounts[stageID]++
 		} else if stageID == -1 {
-			// Adult — count by prototype and sex.
+			// Adult: count by prototype and sex. PrototypeID is NOT the index
+			// within the sex; Config.ProtoIDsM/F map one to the other.
 			protoID := a.PrototypeID[i]
 			switch a.Sex[i] {
 			case 1: // Male
-				if int(protoID) < cfg.NumPrototypesM {
-					maleCounts[protoID]++
+				if k := withinSexIndex(cfg.ProtoIDWithinSex, cfg.NumPrototypesM, protoID, false); k >= 0 {
+					maleCounts[k]++
 				}
 			case 2: // Female
-				if int(protoID) < cfg.NumPrototypesF {
-					femaleCounts[protoID]++
+				if k := withinSexIndex(cfg.ProtoIDWithinSex, cfg.NumPrototypesF, protoID, true); k >= 0 {
+					femaleCounts[k]++
 				}
 			}
 		}
 	}
-
 	fmt.Printf("  Eggs:     %d\n", eggs)
 	for i, count := range stageCounts {
 		name := fmt.Sprintf("Stage%d", i+1)
@@ -218,6 +218,18 @@ func printPopulationCounts(engine *kernel.Engine) {
 	}
 	total := eggs + a.Count
 	fmt.Printf("  Total:    %d\n", total)
+}
+
+// withinSexIndex returns the 0-based index within the sex of the prototype with
+// the given PrototypeID, or -1 if there is none. It inverts
+// Config.ProtoIDWithinSex.
+func withinSexIndex(idOf func(female bool, i int) int32, n int, protoID int32, female bool) int {
+	for k := 0; k < n; k++ {
+		if idOf(female, k) == protoID {
+			return k
+		}
+	}
+	return -1
 }
 
 // formatDuration formats a duration as HH:MM:SS.

@@ -164,6 +164,7 @@ func actCombatSignal(w *world.World, idx int) {
 	if interactant < 0 || int(interactant) >= a.Count {
 		// Opponent gone — win by default.
 		winCombat(a, idx)
+		chargeAsWinner(a, idx)
 		return
 	}
 
@@ -172,6 +173,7 @@ func actCombatSignal(w *world.World, idx int) {
 	if decision == retreatIdx {
 		// Retreat: opponent wins, self returns to regular.
 		winCombat(a, int(interactant))
+		chargeAsWinner(a, int(interactant))
 		a.Situation[idx] = world.SituationRegular
 		a.InteractantIdx[idx] = -1
 		a.LastOpponentAction[idx] = 0
@@ -236,6 +238,16 @@ func winCombat(a *world.AgentArrays, winnerIdx int) {
 	a.InteractantIdx[winnerIdx] = -1
 	a.LastOpponentAction[winnerIdx] = 0
 	a.TimeInInteraction[winnerIdx] = 0
+}
+
+// chargeAsWinner makes the winner pay the Rest cost this tick. The legacy
+// Ganador sets Decision := 16 and CobraNutrimentos maps 16 to CostoReposar, so
+// the victory replaces the winner's own decision for the charge. Only used by
+// wins that happen before the nutrient-charge phase (Act); later wins (timeouts,
+// death of the opponent) correspond to the legacy case where the winner was
+// already processed and paid its own decision.
+func chargeAsWinner(a *world.AgentArrays, winnerIdx int) {
+	a.Decision[winnerIdx] = behaviorRest
 }
 
 // rejectCourtship returns an agent to regular state after courtship ends.

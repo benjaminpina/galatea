@@ -236,6 +236,11 @@ func EvalRefValues(
 			if b == 1 { // Rest has no cost.
 				defaultCost = 0
 			}
+			// Court_Copulate is a new cost-only column (item 22): free by
+			// default so databases without it keep their previous behavior.
+			if b == cfg.BehaviorIdx(world.BehOffCourtCopulate) {
+				defaultCost = 0
+			}
 			i := b*cfg.NumNutrients + n
 			ref.BehaviorCosts[i] = evalIntFormula(reg, eval, keys.behaviorCost[i], defaultCost)
 		}

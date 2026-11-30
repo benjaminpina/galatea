@@ -674,6 +674,9 @@ class _BehaviorCostsEditor extends ConsumerWidget {
     (name: 'Court_Reject', label: 'Court — Reject'),
     (name: 'Oviposit', label: 'Oviposit'),
     (name: 'Die', label: 'Die'),
+    // Cost charged to both partners when a courtship ends in copulation
+    // (legacy CostoCopular). Not a decision, so it has no interaction column.
+    (name: 'Court_Copulate', label: 'Court — Copulate'),
   ];
 
   @override

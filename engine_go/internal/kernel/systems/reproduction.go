@@ -43,6 +43,13 @@ func Gametogenesis(w *world.World, idx int, cfg ReproductionConfig) {
 	}
 
 	// Determine how many gametes can be afforded.
+	//
+	// Legacy bug corrected (TAgente.DinamicaGametos): the legacy counts with
+	// "i := 1; while (cost*i <= reserve) and (i <= MaxGametos) do Inc(i);
+	// CanPosible := i", so the loop exits at the first i that is NOT affordable
+	// and CanPosible is one gamete more than the reserves can pay (it then
+	// subtracts and stores that extra gamete too). Here produced counts only affordable
+	// gametes, capped by the free room under MaxGametos.
 	produced := int32(0)
 	for produced < maxProducible {
 		canAfford := true
