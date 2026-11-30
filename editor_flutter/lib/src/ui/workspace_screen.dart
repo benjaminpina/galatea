@@ -344,8 +344,10 @@ class WorkspaceScreen extends ConsumerWidget {
     );
     final cells = int.tryParse(capController.text.trim());
     final seedText = seedController.text.trim();
-    capController.dispose();
-    seedController.dispose();
+    // The controllers are not disposed here: the dialog's exit animation is
+    // still building the TextFields when showDialog returns, and disposing
+    // them now throws "used after being disposed". No listener outlives the
+    // dialog, so the garbage collector reclaims them.
     if (saved != true || cells == null) return;
     await dao.setMaxPerceptionRadius(cells);
     await dao.setSeed(seedText.isEmpty ? null : int.parse(seedText));

@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 es la validación final y el 49 cierra con la documentación.
-Los ítems 1 a 45 ya están hechos.
+Los ítems 1 a 47 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -64,7 +64,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 44 | ~~Test de ida y vuelta del intercambio JSON en el editor~~ **HECHO** | Baja |
 | 45 | ~~Criterios de asignación de prototipo en el intercambio JSON~~ **HECHO** | Baja |
 | 46 | Operador `!=` de los criterios de asignación se evalúa como igualdad | Media |
-| 47 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 47 | ~~Test del diálogo "Project settings" y de la migración Drift v3~~ **HECHO** | Baja |
 | 48 | Validación final legacy contra nuevo | Final |
 | 49 | Actualizar la documentación y las métricas | Final |
 
@@ -1439,13 +1439,14 @@ de los seis operadores del editor.
 > con `>`, `>=`, `<`, `<=`, `==`, `!=`, como en `stage_edit_screen.dart`.
 **Aceptación.** El diálogo solo permite operadores válidos; `flutter analyze lib/src` pasa.
 ---
-## Ítem 47. Test del diálogo "Project settings" y de la migración Drift v3
+## Ítem 47. Test del diálogo "Project settings" y de la migración Drift v3 (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 25.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de
 > `max_perception_radius` (valor inicial, validación, guardado) y test de `onUpgrade` de la versión 2
 > a la 3 de Drift.
 **Aceptación.** Los tests fallan si el diálogo no guarda o si la migración no agrega la columna.
+**Nota (ítem 47).** Tests en `editor_flutter/test/project_settings_test.dart`. Se corrigió además el `dispose()` prematuro de los controladores en `_showProjectSettingsDialog`, que lanzaba "used after being disposed" al cerrar el diálogo.
 ---
 
 ## Ítem 48. Validación final legacy contra nuevo
