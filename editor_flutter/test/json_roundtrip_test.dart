@@ -150,6 +150,21 @@ void main() {
       }
     }
 
+    var prio = 0;
+    for (final proto in [m, f]) {
+      for (final op in ['>', '>=', '<', '<=', '==', '!=']) {
+        await src.into(src.prototypeAssignmentCriteria).insert(
+            PrototypeAssignmentCriteriaCompanion.insert(
+              prototypeId: proto,
+              priority: Value(prio % 6 + (prio ~/ 6) * 10),
+              formula: Value('Age+$prio'),
+              operator: Value(op),
+              threshold: Value(prio + 0.25),
+            ));
+        prio++;
+      }
+    }
+
     final path = '${tmp.path}/p.json';
     await JsonExporter(src).exportPrototypes(path);
     final r = await JsonImporter(dst).importPrototypes(path);
@@ -175,12 +190,16 @@ void main() {
         out['court/${key(c.prototypeId)}/${c.action}/${c.opponentAction}'] =
             c.formula;
       }
+      for (final c in await db.select(db.prototypeAssignmentCriteria).get()) {
+        out['assign/${key(c.prototypeId)}/${c.priority}'] =
+            clean(c.toJson(), {'id', 'prototypeId'});
+      }
       return out;
     }
 
     final a = await dump(src);
     final b = await dump(dst);
-    expect(a.length, 2 + 9 + 12 + 12);
+    expect(a.length, 2 + 9 + 12 + 12 + 12);
     expect(b, a);
   });
 
@@ -238,5 +257,16 @@ void main() {
 
     expect(await costs(dst), {'M/Water': '3', 'F/Water': '4', 'F/Food': '6'});
     expect(await costs(dst), await costs(src));
+  });
+
+  test('duplicate assignment criterion priorities are reported', () async {
+    final path = '${tmp.path}/dup.json';
+    File(path).writeAsStringSync('{"type":"prototype_set","prototypes":['
+        '{"name":"D","sex":"M","assignment_criteria":['
+        '{"priority":1,"formula":"1"},{"priority":1,"formula":"2"}]}]}');
+    final r = await JsonImporter(dst).importPrototypes(path);
+    expect(r.imported, 1);
+    expect(r.errors, hasLength(1));
+    expect(await dst.select(dst.prototypeAssignmentCriteria).get(), hasLength(1));
   });
 }

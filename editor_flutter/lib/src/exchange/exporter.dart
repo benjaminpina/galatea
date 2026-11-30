@@ -108,6 +108,10 @@ class JsonExporter {
               (t) => OrderingTerm.asc(t.opponentAction),
             ]))
           .get();
+      final criteria = await (db.select(db.prototypeAssignmentCriteria)
+            ..where((t) => t.prototypeId.equals(p.id))
+            ..orderBy([(t) => OrderingTerm.asc(t.priority)]))
+          .get();
       exports.add(
         PrototypeExport(
           name: p.name,
@@ -134,6 +138,13 @@ class JsonExporter {
                   action: c.action,
                   opponentAction: c.opponentAction,
                   formula: c.formula))
+              .toList(),
+          assignmentCriteria: criteria
+              .map((c) => AssignmentCriterionExport(
+                  priority: c.priority,
+                  formula: c.formula,
+                  operator: c.operator,
+                  threshold: c.threshold))
               .toList(),
         ),
       );

@@ -76,6 +76,18 @@ type PrototypeExport struct {
 	Tendencies []TendencyExport     `json:"tendencies,omitempty"`
 	Combat     []StrategyCellExport `json:"combat,omitempty"`
 	Courtship  []StrategyCellExport `json:"courtship,omitempty"`
+	// Optional: files written before item 45 do not have it.
+	AssignmentCriteria []AssignmentCriterionExport `json:"assignment_criteria,omitempty"`
+}
+
+// AssignmentCriterionExport is one prototype_assignment_criteria row: the
+// ontogeny compares Formula against Threshold with Operator to pick the
+// prototype on hatching; Priority orders the criteria.
+type AssignmentCriterionExport struct {
+	Priority  int      `json:"priority"`
+	Formula   *string  `json:"formula"`
+	Operator  *string  `json:"operator"`
+	Threshold *float64 `json:"threshold"`
 }
 
 // TendencyExport is one relative-turn tendency formula (turn_index 0..7).
@@ -280,8 +292,8 @@ func ImportPrototypes(db *storage.DB, filePath string) (*ImportResult, error) {
 	return result, nil
 }
 
-// importPrototypeTables inserts the tendencies and the combat/courtship
-// strategy matrices of a freshly created prototype.
+// importPrototypeTables inserts the tendencies, the combat/courtship
+// strategy matrices and the assignment criteria of a freshly created prototype.
 func importPrototypeTables(db *storage.DB, protoID int64, proto PrototypeExport) error {
 	for _, t := range proto.Tendencies {
 		if t.TurnIndex < 0 || t.TurnIndex > 7 {
@@ -306,6 +318,31 @@ func importPrototypeTables(db *storage.DB, protoID int64, proto PrototypeExport)
 				protoID, c.Action, c.OpponentAction, c.Formula); err != nil {
 				return fmt.Errorf("%s (%d,%d): %w", m.table, c.Action, c.OpponentAction, err)
 			}
+		}
+	}
+	seen := map[int]bool{}
+	for _, c := range proto.AssignmentCriteria {
+		// (prototype_id, priority) is unique; a repeat is a file error.
+		if seen[c.Priority] {
+			return fmt.Errorf("duplicate assignment criterion priority %d", c.Priority)
+		}
+		seen[c.Priority] = true
+		// Absent fields take the schema defaults.
+		formula, op, threshold := "0", ">", 0.0
+		if c.Formula != nil {
+			formula = *c.Formula
+		}
+		if c.Operator != nil {
+			op = *c.Operator
+		}
+		if c.Threshold != nil {
+			threshold = *c.Threshold
+		}
+		if _, err := db.Conn.Exec(
+			`INSERT INTO prototype_assignment_criteria (prototype_id, priority, formula, operator, threshold)
+			 VALUES (?, ?, ?, ?, ?)`,
+			protoID, c.Priority, formula, op, threshold); err != nil {
+			return fmt.Errorf("assignment criterion %d: %w", c.Priority, err)
 		}
 	}
 	return nil

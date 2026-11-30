@@ -132,6 +132,7 @@ class JsonImporter {
 
     var imported = 0;
     var skipped = 0;
+    final errors = <String>[];
 
     for (final proto in data.prototypes) {
       if (existingNames.contains(proto.name)) {
@@ -154,7 +155,9 @@ class JsonImporter {
       imported++;
       for (final t in proto.tendencies) {
         if (t.turnIndex < 0 || t.turnIndex > 7) continue;
-        await db.into(db.prototypeTendencies).insert(
+        await db
+            .into(db.prototypeTendencies)
+            .insert(
               PrototypeTendenciesCompanion.insert(
                 prototypeId: protoId,
                 turnIndex: t.turnIndex,
@@ -163,7 +166,9 @@ class JsonImporter {
             );
       }
       for (final c in proto.combat) {
-        await db.into(db.prototypeCombat).insert(
+        await db
+            .into(db.prototypeCombat)
+            .insert(
               PrototypeCombatCompanion.insert(
                 prototypeId: protoId,
                 action: c.action,
@@ -173,7 +178,9 @@ class JsonImporter {
             );
       }
       for (final c in proto.courtship) {
-        await db.into(db.prototypeCourtship).insert(
+        await db
+            .into(db.prototypeCourtship)
+            .insert(
               PrototypeCourtshipCompanion.insert(
                 prototypeId: protoId,
                 action: c.action,
@@ -182,9 +189,32 @@ class JsonImporter {
               ),
             );
       }
+
+      final seenPriorities = <int>{};
+      for (final c in proto.assignmentCriteria) {
+        // (prototype, priority) is unique; report repeats instead of aborting.
+        if (!seenPriorities.add(c.priority)) {
+          errors.add(
+            'prototype ${proto.name}: duplicate assignment '
+            'criterion priority ${c.priority}',
+          );
+          continue;
+        }
+        await db
+            .into(db.prototypeAssignmentCriteria)
+            .insert(
+              PrototypeAssignmentCriteriaCompanion.insert(
+                prototypeId: protoId,
+                priority: Value(c.priority),
+                formula: Value(c.formula),
+                operator: Value(c.operator),
+                threshold: Value(c.threshold),
+              ),
+            );
+      }
     }
 
-    return ImportResult(imported: imported, skipped: skipped);
+    return ImportResult(imported: imported, skipped: skipped, errors: errors);
   }
 
   /// Import the reproduction configuration. Unlike the name-keyed sets, the
@@ -200,9 +230,9 @@ class JsonImporter {
     }
     final data = ReproductionSetExport.fromJson(json);
     final f = data.formulas;
-    final existing = await (db.select(db.reproduction)
-          ..where((t) => t.id.equals(1)))
-        .getSingleOrNull();
+    final existing = await (db.select(
+      db.reproduction,
+    )..where((t) => t.id.equals(1))).getSingleOrNull();
     if (existing == null) {
       await db
           .into(db.reproduction)
@@ -231,14 +261,20 @@ class JsonImporter {
     for (final c in data.gameteCosts) {
       final nut = nutrients.where((n) => n.name == c.nutrient).firstOrNull;
       if (nut == null || (c.sex != 'M' && c.sex != 'F')) {
-        errors.add('gamete cost ${c.sex}/${c.nutrient}: unknown nutrient or sex');
+        errors.add(
+          'gamete cost ${c.sex}/${c.nutrient}: unknown nutrient or sex',
+        );
         continue;
       }
-      final row = await (db.select(db.gameteCosts)
-            ..where((t) => t.sex.equals(c.sex) & t.nutrientId.equals(nut.id)))
-          .getSingleOrNull();
+      final row =
+          await (db.select(db.gameteCosts)..where(
+                (t) => t.sex.equals(c.sex) & t.nutrientId.equals(nut.id),
+              ))
+              .getSingleOrNull();
       if (row == null) {
-        await db.into(db.gameteCosts).insert(
+        await db
+            .into(db.gameteCosts)
+            .insert(
               GameteCostsCompanion.insert(
                 sex: c.sex,
                 nutrientId: nut.id,
@@ -375,9 +411,12 @@ class JsonImporter {
     // --- Substrates ---
     final subIntSeen = {
       for (final r in await db.select(db.interactionSubstrates).get())
-        [r.substrateId, r.perceiverStageId, r.perceiverPrototypeId, r.behaviorIndex]
-            .map(k)
-            .join(','),
+        [
+          r.substrateId,
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+          r.behaviorIndex,
+        ].map(k).join(','),
     };
     await run(
       'substrate_interaction',
@@ -389,7 +428,9 @@ class JsonImporter {
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
         behavior(r),
       ].map(k).toList(),
-      (r) => db.into(db.interactionSubstrates).insert(
+      (r) => db
+          .into(db.interactionSubstrates)
+          .insert(
             InteractionSubstratesCompanion.insert(
               substrateId: substrates[r.substrate]!,
               perceiverStageId: Value(stages[r.perceiverStage]),
@@ -401,9 +442,11 @@ class JsonImporter {
     );
     final subAttrSeen = {
       for (final r in await db.select(db.attractivenessSubstrates).get())
-        [r.substrateId, r.perceiverStageId, r.perceiverPrototypeId]
-            .map(k)
-            .join(','),
+        [
+          r.substrateId,
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+        ].map(k).join(','),
     };
     await run(
       'substrate_attractiveness',
@@ -414,7 +457,9 @@ class JsonImporter {
         ref(stages, 'perceiver stage', r.perceiverStage),
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
       ].map(k).toList(),
-      (r) => db.into(db.attractivenessSubstrates).insert(
+      (r) => db
+          .into(db.attractivenessSubstrates)
+          .insert(
             AttractivenessSubstratesCompanion.insert(
               substrateId: substrates[r.substrate]!,
               perceiverStageId: Value(stages[r.perceiverStage]),
@@ -428,9 +473,12 @@ class JsonImporter {
     // --- Nutrient sources ---
     final srcIntSeen = {
       for (final r in await db.select(db.interactionSources).get())
-        [r.nutrientId, r.perceiverStageId, r.perceiverPrototypeId, r.behaviorIndex]
-            .map(k)
-            .join(','),
+        [
+          r.nutrientId,
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+          r.behaviorIndex,
+        ].map(k).join(','),
     };
     await run(
       'source_interaction',
@@ -442,7 +490,9 @@ class JsonImporter {
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
         behavior(r),
       ].map(k).toList(),
-      (r) => db.into(db.interactionSources).insert(
+      (r) => db
+          .into(db.interactionSources)
+          .insert(
             InteractionSourcesCompanion.insert(
               nutrientId: nutrients[r.nutrient]!,
               perceiverStageId: Value(stages[r.perceiverStage]),
@@ -454,9 +504,11 @@ class JsonImporter {
     );
     final srcAttrSeen = {
       for (final r in await db.select(db.attractivenessSources).get())
-        [r.nutrientId, r.perceiverStageId, r.perceiverPrototypeId]
-            .map(k)
-            .join(','),
+        [
+          r.nutrientId,
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+        ].map(k).join(','),
     };
     await run(
       'source_attractiveness',
@@ -467,7 +519,9 @@ class JsonImporter {
         ref(stages, 'perceiver stage', r.perceiverStage),
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
       ].map(k).toList(),
-      (r) => db.into(db.attractivenessSources).insert(
+      (r) => db
+          .into(db.attractivenessSources)
+          .insert(
             AttractivenessSourcesCompanion.insert(
               nutrientId: nutrients[r.nutrient]!,
               perceiverStageId: Value(stages[r.perceiverStage]),
@@ -500,7 +554,9 @@ class JsonImporter {
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
         behavior(r),
       ].map(k).toList(),
-      (r) => db.into(db.interactionAgents).insert(
+      (r) => db
+          .into(db.interactionAgents)
+          .insert(
             InteractionAgentsCompanion.insert(
               observedStageId: Value(stages[r.observedStage]),
               observedPrototypeId: Value(protos[r.observedPrototype]),
@@ -530,7 +586,9 @@ class JsonImporter {
         ref(stages, 'perceiver stage', r.perceiverStage),
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
       ].map(k).toList(),
-      (r) => db.into(db.attractivenessAgents).insert(
+      (r) => db
+          .into(db.attractivenessAgents)
+          .insert(
             AttractivenessAgentsCompanion.insert(
               observedStageId: Value(stages[r.observedStage]),
               observedPrototypeId: Value(protos[r.observedPrototype]),
@@ -545,9 +603,11 @@ class JsonImporter {
     // --- Oviposition sites (no observed element) ---
     final ovIntSeen = {
       for (final r in await db.select(db.interactionOvipositionSites).get())
-        [r.perceiverStageId, r.perceiverPrototypeId, r.behaviorIndex]
-            .map(k)
-            .join(','),
+        [
+          r.perceiverStageId,
+          r.perceiverPrototypeId,
+          r.behaviorIndex,
+        ].map(k).join(','),
     };
     await run(
       'oviposition_interaction',
@@ -558,7 +618,9 @@ class JsonImporter {
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
         behavior(r),
       ].map(k).toList(),
-      (r) => db.into(db.interactionOvipositionSites).insert(
+      (r) => db
+          .into(db.interactionOvipositionSites)
+          .insert(
             InteractionOvipositionSitesCompanion.insert(
               perceiverStageId: Value(stages[r.perceiverStage]),
               perceiverPrototypeId: Value(protos[r.perceiverPrototype]),
@@ -579,7 +641,9 @@ class JsonImporter {
         ref(stages, 'perceiver stage', r.perceiverStage),
         ref(protos, 'perceiver prototype', r.perceiverPrototype),
       ].map(k).toList(),
-      (r) => db.into(db.attractivenessOvipositionSites).insert(
+      (r) => db
+          .into(db.attractivenessOvipositionSites)
+          .insert(
             AttractivenessOvipositionSitesCompanion.insert(
               perceiverStageId: Value(stages[r.perceiverStage]),
               perceiverPrototypeId: Value(protos[r.perceiverPrototype]),

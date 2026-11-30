@@ -11,8 +11,8 @@ Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 47 es la validación final y el 48 cierra con la documentación.
-Los ítems 1 a 44 ya están hechos.
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 es la validación final y el 49 cierra con la documentación.
+Los ítems 1 a 45 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -62,10 +62,11 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 42 | ~~Semilla de azar guardada en el proyecto y en el editor~~ **HECHO** | Baja |
 | 43 | ~~Exportar e importar matrices de interacción en JSON~~ **HECHO** | Baja |
 | 44 | ~~Test de ida y vuelta del intercambio JSON en el editor~~ **HECHO** | Baja |
-| 45 | Criterios de asignación de prototipo en el intercambio JSON | Baja |
-| 46 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
-| 47 | Validación final legacy contra nuevo | Final |
-| 48 | Actualizar la documentación y las métricas | Final |
+| 45 | ~~Criterios de asignación de prototipo en el intercambio JSON~~ **HECHO** | Baja |
+| 46 | Operador `!=` de los criterios de asignación se evalúa como igualdad | Media |
+| 47 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 48 | Validación final legacy contra nuevo | Final |
+| 49 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -224,7 +225,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 48 usa estas mediciones).
+documentando cifras (el ítem 49 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -1145,7 +1146,7 @@ legacy solo decide ovipositar con un sitio contiguo; el engine también con cual
 (huevos en portador, ítem 19), lo que duplica puestas y eclosiones. Con solo la causa 1 corregida la
 validación da 51 de 80 pruebas KS significativas (antes 55); restringir además a sitios acercaba el
 engine al legacy en 8 corridas de 300 ciclos (experimento no conservado). Detalle en
-`docs/validacion/README.md`. La diferencia aceptada se arrastra al ítem 47.
+`docs/validacion/README.md`. La diferencia aceptada se arrastra al ítem 48.
 **Por qué va en este lugar.** Hallado al hacer el ítem 32. Es una discrepancia de fidelidad
 funcional en el tamaño de la población, el resultado principal que el criterio del usuario exige
 que sea semejante.
@@ -1307,7 +1308,7 @@ materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `Inserta
 
 **Prioridad:** media. **Depende de:** ítem 39 (hallado allí).
 **Por qué va en este lugar.** Afecta a los resultados de todo proyecto con loci que defina mutación,
-y la validación estadística final (ítem 47) compararía poblaciones que en el engine nunca mutan.
+y la validación estadística final (ítem 48) compararía poblaciones que en el engine nunca mutan.
 **Por qué es necesario.** En `Build` (`kernel/engine.go`, ~600) `GeneticsCfg` se crea con
 `LociCont` y `LociDisc` en cero ("defaults: no mutation") y nada los rellena. Las columnas
 `mutation_rate_dom/rec` y `mutation_range_dom/rec` de `loci` no se leen, así que `MutateCont` y
@@ -1404,7 +1405,7 @@ referencias desconocidas se reportan.
 
 **Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.
 ---
-## Ítem 45. Criterios de asignación de prototipo en el intercambio JSON
+## Ítem 45. Criterios de asignación de prototipo en el intercambio JSON (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 44.
 **Por qué es necesario.** `exportPrototypes` e `importPrototypes` (Dart) y el importador Go no
 llevan `prototype_assignment_criteria` (prioridad, fórmula, operador, umbral), que usa la ontogenia
@@ -1415,7 +1416,21 @@ para asignar prototipo al eclosionar. Un proyecto exportado e importado los pier
 > `editor_flutter/test/json_roundtrip_test.dart`.
 **Aceptación.** La ida y vuelta conserva los criterios; `go test` y `flutter analyze lib/src` pasan.
 ---
-## Ítem 46. Test del diálogo "Project settings" y de la migración Drift v3
+## Ítem 46. Operador `!=` de los criterios de asignación se evalúa como igualdad
+**Prioridad:** media. **Depende de:** ninguno.
+**Por qué es necesario.** `evalLogic` (`engine_go/internal/kernel/systems/ontogeny.go`) reconoce `=`,
+`<>`, `<`, `>`, `<=`, `>=`, `=<` y `=>`; cualquier otro operador cae en igualdad. El editor ofrece `==` y
+`!=` en los criterios de asignación (`prototype_edit_screen.dart` ~989). `==` funciona por casualidad,
+pero `!=` se evalúa como `==` e invierte la condición al eclosionar. No se verificó si algún paso
+normaliza el operador antes de llegar a `evalLogic`. Descubierto al hacer el ítem 45.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: haz que `evalLogic` acepte `==` y `!=`
+> además de `=` y `<>`, con test. Revisa si las condiciones de estadio usan el mismo conjunto de
+> operadores en el editor y si el motor los interpreta igual.
+**Aceptación.** Un criterio con `!=` asigna el prototipo cuando la fórmula difiere del umbral. Tests
+de los seis operadores del editor.
+---
+## Ítem 47. Test del diálogo "Project settings" y de la migración Drift v3
 **Prioridad:** baja. **Depende de:** ítem 25.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de
@@ -1424,12 +1439,12 @@ para asignar prototipo al eclosionar. Un proyecto exportado e importado los pier
 **Aceptación.** Los tests fallan si el diálogo no guarda o si la migración no agrega la columna.
 ---
 
-## Ítem 47. Validación final legacy contra nuevo
+## Ítem 48. Validación final legacy contra nuevo
 **Nota (ítem 33).** La comparación arrastra una diferencia aceptada: el engine permite ovipositar
 sobre un agente portador contiguo y el legacy solo con un sitio contiguo. Hay que contarla al
 interpretar discrepancias de población, o decidir si la batería restringe temporalmente el engine a
 sitios.
-**Prioridad:** final. **Depende de:** todos los ítems pendientes anteriores (33 a 46). Se corre una sola vez, con el engine en su estado final.
+**Prioridad:** final. **Depende de:** todos los ítems pendientes anteriores (33 a 47). Se corre una sola vez, con el engine en su estado final.
 **Por qué va en este lugar.** El ítem 32 fue una validación rápida (un escenario, N=16, 1000
 ciclos, solo conteos) para detectar diferencias gruesas. Esta es la validación que respalda la
 migración: sin escatimar tiempo de máquina, con varios escenarios y con criterios que distingan
@@ -1484,7 +1499,7 @@ independientes. Y los conteos agregados no dicen en qué fase está una diferenc
    `docs/validacion/final/` quedan los escenarios, los resúmenes y el informe.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: validación final legacy contra
-> nuevo según los criterios del ítem 47. Antes de correr nada, presenta al usuario la batería de
+> nuevo según los criterios del ítem 48. Antes de correr nada, presenta al usuario la batería de
 > escenarios, la lista de diferencias intencionales, los márgenes de equivalencia, la ventana
 > estacionaria y la estimación de tiempo de máquina, y espera su aprobación. Extiende los
 > arneses (`docs/validacion/legacy/galateac_val.lpr`, `engine_go/cmd/validate`) con los
@@ -1495,10 +1510,10 @@ controles del criterio 6 equivalentes, cada diferencia explicada o convertida en
 cifras de rendimiento.
 ---
 
-## Ítem 48. Actualizar la documentación y las métricas
+## Ítem 49. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). También de los ítems 32 y 46 (validación rápida y validación final, en `docs/validacion/`).
+fidelidad). También de los ítems 32 y 48 (validación rápida y validación final, en `docs/validacion/`).
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -1511,7 +1526,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
 > y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados de los ítems 32 y 46 en `docs/validacion/`. Cuenta los tests reales
+> existen, los resultados de los ítems 32 y 48 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta

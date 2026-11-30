@@ -103,3 +103,48 @@ func TestImportReproduction(t *testing.T) {
 		t.Error("wrong type must fail")
 	}
 }
+
+func TestImportPrototypeAssignmentCriteria(t *testing.T) {
+	db, _ := storage.OpenMemory()
+	defer db.Close()
+	p := writeFile(t, `{"type":"prototype_set","prototypes":[
+	  {"name":"A","sex":"M","assignment_criteria":[
+	    {"priority":2,"formula":"Age*2","operator":"<=","threshold":3.5},
+	    {"priority":0,"formula":"Energy","operator":"!=","threshold":-1},
+	    {"priority":5}]},
+	  {"name":"Dup","sex":"F","assignment_criteria":[
+	    {"priority":1,"formula":"1"},{"priority":1,"formula":"2"}]}]}`)
+	res, err := ImportPrototypes(db, p)
+	if err != nil || res.Imported != 2 || len(res.Errors) != 1 {
+		t.Fatalf("import: %+v %v", res, err)
+	}
+	rows, err := db.Conn.Query(`SELECT c.priority, c.formula, c.operator, c.threshold
+		FROM prototype_assignment_criteria c JOIN prototypes p ON p.id=c.prototype_id
+		WHERE p.name='A' ORDER BY c.priority`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	type row struct {
+		prio int
+		f, o string
+		th   float64
+	}
+	var got []row
+	for rows.Next() {
+		var r row
+		if err := rows.Scan(&r.prio, &r.f, &r.o, &r.th); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, r)
+	}
+	want := []row{{0, "Energy", "!=", -1}, {2, "Age*2", "<=", 3.5}, {5, "0", ">", 0}}
+	if len(got) != len(want) {
+		t.Fatalf("got %v want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("row %d: got %v want %v", i, got[i], want[i])
+		}
+	}
+}

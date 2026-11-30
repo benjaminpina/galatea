@@ -220,6 +220,8 @@ class PrototypeExport {
   final List<TendencyExport> tendencies;
   final List<StrategyCellExport> combat;
   final List<StrategyCellExport> courtship;
+  // Optional: files written before item 45 do not have it.
+  final List<AssignmentCriterionExport> assignmentCriteria;
 
   PrototypeExport({
     required this.name,
@@ -234,6 +236,7 @@ class PrototypeExport {
     this.tendencies = const [],
     this.combat = const [],
     this.courtship = const [],
+    this.assignmentCriteria = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -249,6 +252,8 @@ class PrototypeExport {
         'tendencies': tendencies.map((t) => t.toJson()).toList(),
         'combat': combat.map((c) => c.toJson()).toList(),
         'courtship': courtship.map((c) => c.toJson()).toList(),
+        'assignment_criteria':
+            assignmentCriteria.map((c) => c.toJson()).toList(),
       };
 
   factory PrototypeExport.fromJson(Map<String, dynamic> json) => PrototypeExport(
@@ -264,6 +269,40 @@ class PrototypeExport {
         tendencies: _list(json['tendencies'], TendencyExport.fromJson),
         combat: _list(json['combat'], StrategyCellExport.fromJson),
         courtship: _list(json['courtship'], StrategyCellExport.fromJson),
+        assignmentCriteria: _list(
+            json['assignment_criteria'], AssignmentCriterionExport.fromJson),
+      );
+}
+
+/// One prototype assignment criterion (prototype_assignment_criteria row):
+/// the ontogeny compares [formula] against [threshold] with [operator] to pick
+/// the prototype on hatching; [priority] orders the criteria.
+class AssignmentCriterionExport {
+  final int priority;
+  final String formula;
+  final String operator;
+  final double threshold;
+
+  AssignmentCriterionExport({
+    required this.priority,
+    this.formula = '0',
+    this.operator = '>',
+    this.threshold = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'priority': priority,
+        'formula': formula,
+        'operator': operator,
+        'threshold': threshold,
+      };
+
+  factory AssignmentCriterionExport.fromJson(Map<String, dynamic> json) =>
+      AssignmentCriterionExport(
+        priority: json['priority'] as int? ?? 0,
+        formula: json['formula'] as String? ?? '0',
+        operator: json['operator'] as String? ?? '>',
+        threshold: (json['threshold'] as num?)?.toDouble() ?? 0,
       );
 }
 
