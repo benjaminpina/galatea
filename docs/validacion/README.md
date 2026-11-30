@@ -1,11 +1,9 @@
 # Validación estadística legacy contra nuevo (ítem 32)
 
-Estado: **arnés listo; falta la corrida con N=30**. Los dos bloqueos del
-engine están resueltos (ítems 29 y 31 de `docs/PENDIENTES.md`). El escenario
-ya sostiene población durante 2000 ciclos en los dos sistemas. Los dos fallos
-del legacy que interrumpían las corridas tienen corrección en el arnés (ver
-"Correcciones del legacy"). La corrección de `Copula` compila, pero falta
-comprobar con corridas que ya no aparece el `EAccessViolation`.
+Estado: **hecho**. Veredicto: **los dos sistemas son diferentes** (55 de 80
+pruebas KS significativas con Bonferroni). Resultados completos en
+`resultados.md`; resumen en "Resultados". La búsqueda de la causa es el ítem 33
+de `docs/PENDIENTES.md`.
 
 ## Contenido
 
@@ -66,7 +64,8 @@ liberada.
 2. **Agente o pareja liberados en `Copula`** (`Proyectos.pas`, línea 916).
    `Itera` retira y libera los muertos antes de las cópulas, así que un agente
    de `ListaCopulantes` o su pareja pueden estar ya liberados. Ocurrió en 5 de
-   16 corridas de 1000 ciclos. La copia `legacy/Proyectos.pas` agrega una
+   16 corridas de 1000 ciclos; con la guarda, las 16 corridas de la
+   comparación terminaron sin errores. La copia `legacy/Proyectos.pas` agrega una
    guarda al inicio de `Copula`: si el agente no está en la lista, sale; si
    falta la pareja, la descarta y llama a `Rechazado`.
 
@@ -82,10 +81,10 @@ python3 escenario.py /tmp/val            # genera legacy/ y nuevo/
 fpc -Mobjfpc -Fulegacy -Fu../../legacy_pascal -FU/tmp/val -FE/tmp/val legacy/galateac_val.lpr
 (cd ../../engine_go && go build -o /tmp/val/validate ./cmd/validate)
 mkdir -p /tmp/val/L /tmp/val/N
-for i in $(seq 1 30); do
-  /tmp/val/galateac_val /tmp/val/legacy/escenario.ngl 2000 /tmp/val/L/$i.csv $((RANDOM*32768+RANDOM)) &
+for i in $(seq 1 16); do
+  /tmp/val/galateac_val /tmp/val/legacy/escenario.ngl 1000 /tmp/val/L/$i.csv $((RANDOM*32768+RANDOM)) &
   cp /tmp/val/nuevo/escenario.db /tmp/val/N/$i.db
-  /tmp/val/validate --file /tmp/val/N/$i.db --cycles 2000 --out /tmp/val/N/$i.csv &
+  /tmp/val/validate --file /tmp/val/N/$i.db --cycles 1000 --out /tmp/val/N/$i.csv &
 done; wait
 python3 compare.py /tmp/val/L /tmp/val/N --every 100 > resultados.md
 ```
@@ -94,9 +93,11 @@ python3 compare.py /tmp/val/L /tmp/val/N --every 100 > resultados.md
 la copia de `Proyectos.pas`. Cada `validate` necesita su propia copia de la
 base, porque el engine escribe sus resultados en ella.
 
-Duración: el legacy tarda de 5 a 10 minutos por corrida de 2000 ciclos (de 37
-a 72 agentes de media) y el engine de 6 a 16 segundos. Las 30 repeticiones
-llevan de 30 a 40 minutos en 16 núcleos, casi todo por el legacy.
+Se usan 16 repeticiones de 1000 ciclos por sistema (decisión del usuario): en
+16 núcleos tardan unos 10 minutos, casi todo por el legacy. Con N=30 y 2000
+ciclos, la corrida original prevista, serían de 30 a 40 minutos. El legacy
+tarda de 5 a 10 minutos por corrida de 2000 ciclos y el engine de 6 a 16
+segundos.
 
 ## Criterio estadístico
 
@@ -109,13 +110,22 @@ inmaduros, machos, hembras, proporción de machos entre adultos, reservas medias
 
 Los dos sistemas se consideran semejantes si ninguna prueba es significativa.
 
-## Resultados preliminares (sin prueba estadística)
+## Resultados
 
-En una tanda de 8 corridas por sistema con 2000 ciclos, el engine sostuvo una
-población media de unos 136 agentes en el ciclo 2000, sin extinciones. Las 5
-corridas del legacy que terminaron sostuvieron entre 40 y 56 agentes (las
-otras 3 fallaron en `Copula`, antes de la corrección 2). La diferencia, de unas
-2.5 veces, está pendiente de confirmar con N=30.
+N=16 por sistema, 1000 ciclos, muestreo cada 100: 80 pruebas KS, umbral
+p < 0.00063, 55 significativas. Medias en el ciclo 1000:
+
+| Variable | Legacy | Engine |
+|---|---|---|
+| Población | 59 | 139 |
+| Machos | 44 | 88 |
+| Hembras | 12 | 40 |
+| Proporción de machos | 0.80 | 0.69 |
+| Reserva media (Agua, Azúcar) | 157, 159 | 114, 116 |
+
+La población ya difiere en el ciclo 100 (41 contra 54) y las hembras difieren
+en los 10 ticks de muestreo. Huevos e inmaduros casi nunca dan diferencia
+significativa (pocos por tick y mucha variación).
 
 ## Rendimiento
 

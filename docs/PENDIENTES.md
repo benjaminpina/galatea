@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31, 33 a 37, 39 y 40 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32. El ítem 32 es opcional. El ítem 38 cierra con la documentación.
-Los ítems 1 a 31 ya están hechos.
+Los ítems 1 a 32 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -49,7 +49,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 29 | ~~Pánico en `perceiveResources` con sitios de oviposición~~ **HECHO** | Alta |
 | 30 | ~~Editor y JSON para la atractividad e interacción de sitios de oviposición~~ **HECHO** | Alta |
 | 31 | ~~Combate y cortejo nunca se inician en `Tick`~~ **HECHO** | Alta |
-| 32 | Validación estadística legacy contra nuevo | Opcional |
+| 32 | ~~Validación estadística legacy contra nuevo~~ **HECHO** | Opcional |
 | 33 | Diferencia de población entre el engine y el legacy | Alta |
 | 34 | Copulación con pareja muerta en el mismo ciclo | Baja |
 | 35 | Memoria de percepción de sustratos mixtos | Baja |
@@ -1093,25 +1093,22 @@ con los pasos 4 y 5 fusionados aparecen cortejos y huevos. Bloquea el ítem 32.
 **Aceptación.** Con adultos de ambos sexos contiguos y peso de cortejo positivo, `Tick` produce
 cortejos y cópulas, y el test falla con el código anterior.
 ---
-## Ítem 32. Validación estadística legacy contra nuevo (opcional)
+## Ítem 32. Validación estadística legacy contra nuevo (opcional) (HECHO)
 
 **Prioridad:** opcional. **Depende de:** ítems 10 a 27 (necesita saber qué diferencias quedan
 abiertas para interpretar las discrepancias) e ítems 29 y 31 (bloquean la comparación).
 
-**Estado:** pendiente, avance parcial. El legacy compila con `fpc` y corre en esta máquina. El
-arnés está en `docs/validacion/` (ver su `README.md`): `escenario.py` genera el mismo escenario para
-los dos sistemas, `legacy/galateac_val.lpr` y `engine_go/cmd/validate` escriben un CSV por tick y
-`compare.py` aplica el criterio (intervalos 2.5–97.5 % entre repeticiones y KS por tick con
-Bonferroni). Hecho: ítems 29 y 31 corregidos; escenario ajustado (matriz de cortejo que permite
-copular y rechazar, longevidad 500) para que la población se sostenga 2000 ciclos en los dos
-sistemas; semilla por corrida en el arnés del legacy; dos fallos del legacy por punteros a agentes
-liberados corregidos sin tocar `legacy_pascal/` (en el arnés para `ProveeValoresReferencia` y en la
-copia `docs/validacion/legacy/Proyectos.pas` para `Copula`, opción A elegida por el usuario);
-rendimiento medido (unas 110 veces más rápido por agente-ciclo). Falta: comprobar con corridas que
-la guarda de `Copula` elimina el `EAccessViolation`, correr N=30 con 2000 ciclos (decisión del
-usuario; lleva de 30 a 40 minutos), generar `docs/validacion/resultados.md` e interpretarlo. Las
-corridas preliminares muestran que el engine sostiene unas 2.5 veces la población del legacy.
-
+**Estado:** hecho. Veredicto: **diferentes** (55 de 80 pruebas KS significativas con Bonferroni,
+p < 0.00063); resultados en `docs/validacion/resultados.md`. Por decisión del usuario, para que la
+corrida tarde unos 10 minutos y no 40, se usaron N=16 repeticiones por sistema y 1000 ciclos en
+lugar de N=30 y 2000. Con 16 contra 16 el KS con Bonferroni todavía detecta diferencias como la
+observada. Hecho además: escenario ajustado (matriz de cortejo que permite copular y rechazar,
+longevidad 500) para sostener la población en los dos sistemas; semilla por corrida en el arnés del
+legacy; dos fallos del legacy por punteros a agentes liberados corregidos sin tocar
+`legacy_pascal/` (en el arnés para `ProveeValoresReferencia` y en la copia
+`docs/validacion/legacy/Proyectos.pas` para `Copula`, opción A elegida por el usuario; las 16
+corridas terminaron sin errores); rendimiento medido (unas 110 veces más rápido por agente-ciclo).
+La búsqueda de la causa de la diferencia es el ítem 33.
 **Por qué va en este lugar.** El criterio del usuario es que los resultados sean
 estadísticamente semejantes al legacy. Hasta ahora la fidelidad se ha verificado por lectura
 de código y tests unitarios, no por comparación de corridas. Comparar antes de cerrar los
@@ -1135,19 +1132,21 @@ qué no es posible y una alternativa propuesta.
 ---
 
 ## Ítem 33. Diferencia de población entre el engine y el legacy
-**Prioridad:** alta. **Depende de:** ítem 32 (la corrida con N=30 confirma o descarta la
-diferencia).
-**Por qué va en este lugar.** Hallado al avanzar el ítem 32. Si se confirma, es una
-discrepancia de fidelidad funcional en el tamaño de la población, el resultado principal que
-el criterio del usuario exige que sea semejante.
-**Por qué es necesario.** En una tanda preliminar de 8 corridas por sistema con el escenario de
-`docs/validacion/` y 2000 ciclos, el engine sostuvo una población media de unos 136 agentes en el
-ciclo 2000, sin extinciones. Las 5 corridas del legacy que terminaron sostuvieron entre 40 y 56
-agentes. Es una diferencia de unas 2.5 veces, todavía sin prueba estadística.
+**Prioridad:** alta. **Depende de:** ítem 32 (hecho: la diferencia está confirmada).
+**Por qué va en este lugar.** Hallado al hacer el ítem 32. Es una discrepancia de fidelidad
+funcional en el tamaño de la población, el resultado principal que el criterio del usuario exige
+que sea semejante.
+**Por qué es necesario.** La comparación del ítem 32 (`docs/validacion/resultados.md`, N=16 por
+sistema, 1000 ciclos) da 55 de 80 pruebas KS significativas. En el ciclo 1000 (medias): población
+59 en el legacy contra 139 en el engine; machos 44 contra 88; hembras 12 contra 40; proporción de
+machos 0.80 contra 0.69; reserva media unas 157 contra unas 115. La población ya difiere en el
+ciclo 100 (41 contra 54) y las hembras difieren en los 10 ticks de muestreo. Pista sin verificar:
+el legacy pierde muchas más hembras que machos y sus agentes tienen más reserva, lo que encaja con
+que en el legacy la reproducción (huevos u oviposición) les cueste más a las hembras, o con
+diferencias en alimentación o supervivencia.
 **Prompt.**
-> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: con los resultados del ítem 32 en
-> `docs/validacion/resultados.md`, confirma si la población del engine difiere de la del legacy.
-> Si difiere, busca la causa comparando por fase con el mismo escenario: tasa de cortejos y
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: la población del engine difiere de la del
+> legacy (ítem 32, `docs/validacion/resultados.md`). Empieza por las hembras. Busca la causa comparando por fase con el mismo escenario: tasa de cortejos y
 > cópulas, paquetes transferidos, huevos fertilizados y ovipositados, mortalidad de huevos,
 > eclosiones, muertes por inanición y por vejez. Agrega contadores temporales a los dos arneses
 > (`docs/validacion/legacy/galateac_val.lpr`, `engine_go/cmd/validate`) sin dejarlos en el
