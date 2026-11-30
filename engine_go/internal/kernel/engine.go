@@ -466,6 +466,9 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 	if err := compileInteractionSources(db, registry, w.Config); err != nil {
 		return nil, fmt.Errorf("engine build: load interactions: %w", err)
 	}
+	if err := compileInteractionSites(db, registry, w.Config); err != nil {
+		return nil, fmt.Errorf("engine build: load interactions: %w", err)
+	}
 	if err := compileInteractionSubstrates(db, registry, w.Config); err != nil {
 		return nil, fmt.Errorf("engine build: load interactions: %w", err)
 	}
@@ -1314,7 +1317,9 @@ func buildResourceAttractiveness(
 	db *storage.DB, cfg world.Config, registry *formulas.Registry,
 	eval *formulas.Evaluator, defaultRadius float64,
 ) (attr []int32, radii []float64, dyn *systems.DynamicPairs, err error) {
-	n := cfg.NumResourceTypes * cfg.NumPrototypes
+	// One extra row after the nutrient types holds the oviposition sites
+	// (legacy dynamic element 5), see systems.ResourceRow.
+	n := (cfg.NumResourceTypes + 1) * cfg.NumPrototypes
 	attr = make([]int32, n) // all zeros (no attraction) by default
 	radii = make([]float64, n)
 	for i := range radii {
@@ -1361,7 +1366,43 @@ func buildResourceAttractiveness(
 	if err := rows.Err(); err != nil {
 		return nil, nil, nil, fmt.Errorf("attractiveness_sources: %w", err)
 	}
+	if err := loadSiteAttractiveness(db, cfg, protoMap, all, pb, n); err != nil {
+		return nil, nil, nil, err
+	}
 	return attr, radii, pb.finish(), nil
+}
+
+// loadSiteAttractiveness fills the oviposition-site row (legacy row 5 of
+// MatrizDinamicosA) from attractiveness_oviposition_sites. "Any" rows come
+// first so specific rows replace them, as in the other attractiveness tables.
+func loadSiteAttractiveness(db *storage.DB, cfg world.Config, protoMap map[int64]int, all []int, pb *pairBuilder, n int) error {
+	rows, err := db.Conn.Query(
+		`SELECT perceiver_stage_id, perceiver_prototype_id, attractiveness_formula, radius_formula
+		 FROM attractiveness_oviposition_sites
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, id`)
+	if err != nil {
+		return fmt.Errorf("attractiveness_oviposition_sites: %w", err)
+	}
+	defer rows.Close()
+	siteRow := cfg.NumResourceTypes
+	for rows.Next() {
+		var perStage, perProto *int64
+		var formula, radiusFormula string
+		if err := rows.Scan(&perStage, &perProto, &formula, &radiusFormula); err != nil {
+			continue
+		}
+		for _, perceiverIdx := range resolveIdxOrAll(perStage, perProto, protoMap, all) {
+			key := siteRow*cfg.NumPrototypes + perceiverIdx
+			if key < 0 || key >= n {
+				continue
+			}
+			pb.set(key, siteRow, perceiverIdx, formula, radiusFormula)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("attractiveness_oviposition_sites: %w", err)
+	}
+	return nil
 }
 
 // pairBuilder fills the attractiveness/radius arrays of agents or resources
@@ -2152,6 +2193,43 @@ func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg 
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("interaction_sources: %w", err)
+	}
+	return nil
+}
+
+// compileInteractionSites loads interaction_oviposition_sites (legacy row 5 of
+// MatrizDinamicos) and compiles each cell under the extra source row
+// NumResourceTypes (see systems.ResourceRow).
+func compileInteractionSites(db *storage.DB, registry *formulas.Registry, cfg world.Config) error {
+	protoMap, err := buildProtoPerceiverMap(db, cfg)
+	if err != nil {
+		return fmt.Errorf("interaction_oviposition_sites: %w", err)
+	}
+	rows, err := db.Conn.Query(
+		`SELECT perceiver_stage_id, perceiver_prototype_id, behavior_index, formula
+		 FROM interaction_oviposition_sites
+		 ORDER BY (perceiver_stage_id IS NULL AND perceiver_prototype_id IS NULL) DESC, id`)
+	if err != nil {
+		return fmt.Errorf("interaction_oviposition_sites: %w", err)
+	}
+	defer rows.Close()
+	all := allPerceiverIndices(cfg)
+	for rows.Next() {
+		var perStage, perProto *int64
+		var behaviorIdx int
+		var formula string
+		if err := rows.Scan(&perStage, &perProto, &behaviorIdx, &formula); err != nil {
+			continue
+		}
+		if behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
+			continue
+		}
+		for _, p := range resolveIdxOrAll(perStage, perProto, protoMap, all) {
+			_ = registry.Compile(systems.InteractionKeySource(cfg.NumResourceTypes, p, behaviorIdx), formula)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("interaction_oviposition_sites: %w", err)
 	}
 	return nil
 }

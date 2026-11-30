@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 11 a 30, 32 a 34, 36 y 37 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+Los ítems 1 a 9, 11 a 31, 33 a 35, 37 y 38 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27. Los ítems 29 y 30 salieron al intentar el 31 y lo bloquean. El ítem 31 es opcional. El ítem 35 cierra con la documentación.
-Los ítems 1 a 28 ya están hechos.
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. El ítem 32 es opcional. El ítem 36 cierra con la documentación.
+Los ítems 1 a 29 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -46,18 +46,19 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 26 | ~~Documentar el orden de fases~~ **HECHO** | Baja |
 | 27 | ~~Alinear la lista "Tick Pipeline" de ARCHITECTURE.md con `Tick`~~ **HECHO** | Baja |
 | 28 | ~~Corregir el comentario "fused with step 5" en `Tick`~~ **HECHO** | Baja |
-| 29 | Pánico en `perceiveResources` con sitios de oviposición | Alta |
-| 30 | Combate y cortejo nunca se inician en `Tick` | Alta |
-| 31 | Validación estadística legacy contra nuevo | Opcional |
-| 32 | Memoria de percepción de sustratos mixtos | Baja |
-| 33 | Semilla de azar opcional para depuración | Baja |
-| 34 | Orden total en la carga de interacción de agentes y fuentes | Baja |
-| 35 | Actualizar la documentación y las métricas | Final |
-| 36 | Genotipo de los agentes iniciales | Media |
-| 37 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
-| 38 | Exportar e importar matrices de interacción en JSON | Baja |
-| 39 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
-| 40 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 29 | ~~Pánico en `perceiveResources` con sitios de oviposición~~ **HECHO** | Alta |
+| 30 | Editor y JSON para la atractividad e interacción de sitios de oviposición | Alta |
+| 31 | Combate y cortejo nunca se inician en `Tick` | Alta |
+| 32 | Validación estadística legacy contra nuevo | Opcional |
+| 33 | Memoria de percepción de sustratos mixtos | Baja |
+| 34 | Semilla de azar opcional para depuración | Baja |
+| 35 | Orden total en la carga de interacción de agentes y fuentes | Baja |
+| 36 | Actualizar la documentación y las métricas | Final |
+| 37 | Genotipo de los agentes iniciales | Media |
+| 38 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
+| 39 | Exportar e importar matrices de interacción en JSON | Baja |
+| 40 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
+| 41 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
 
 ---
 
@@ -216,7 +217,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 35 usa estas mediciones).
+documentando cifras (el ítem 36 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -898,8 +899,8 @@ no se probó a mano.
   estaba documentada (ítem 18). `gofmt` aplicado y comentario suelto de `combineLogic` retirado.
 - Tests: `systems/item22_test.go`, `TestRegenerateResources`, contrato de `behavior_index_test.go`.
 - No verificado: el código Dart de exportar/importar solo pasa `flutter analyze` (sin test ni prueba
-  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 38) y la ausencia de
-  test de ida y vuelta (ítem 39).
+  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 39) y la ausencia de
+  test de ida y vuelta (ítem 40).
 
 ---
 
@@ -1025,13 +1026,13 @@ el paso 5, pero el código ejecuta decidir y establecer interacciones en pasadas
 > el comportamiento.
 **Aceptación.** El comentario describe las pasadas separadas.
 ---
-## Ítem 29. Pánico en `perceiveResources` con sitios de oviposición
-**Prioridad:** alta. **Depende de:** ninguno. Hallado al intentar el ítem 31 (validación).
+## Ítem 29. Pánico en `perceiveResources` con sitios de oviposición (HECHO)
+**Prioridad:** alta. **Depende de:** ninguno. Hallado al intentar el ítem 32 (validación).
 **Por qué es necesario.** En `systems/perception.go` (`perceiveResources`, cerca de la línea 667) un
 sitio de oviposición tiene `TypeID = ResourceTypeOvipositionSite = -2`. El `radiusKey` resultante es
 negativo y se usa como índice sin comprobarlo, así que el engine entra en pánico
 (`index out of range [-6]`) en cuanto un sitio queda dentro del radio de consulta de fuentes. Con el
-escenario de `docs/validacion/` ocurre en el primer tick. Bloquea el ítem 31.
+escenario de `docs/validacion/` ocurre en el primer tick. Bloquea el ítem 32.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: corrige el pánico de `perceiveResources`
 > con sitios de oviposición. Decide cómo perciben los agentes los sitios: el legacy usa la fila 5 de
@@ -1039,9 +1040,33 @@ escenario de `docs/validacion/` ocurre en el primer tick. Bloquea el ítem 31.
 > (`ProveePercepcionesDinamicos`). Agrega un test de `Tick` con fuentes y sitios a distancia menor
 > que el radio.
 **Aceptación.** Un `Tick` con fuentes y sitios cercanos no entra en pánico y el test cubre el caso.
+**Estado:** hecho. Decisión del usuario: los sitios se perciben como en el legacy (fila 5), no se omiten.
+`systems.ResourceRow` manda los sitios (`TypeID < 0`) a una fila extra `NumResourceTypes` de los arrays de
+atractividad y radio y de las claves de interacción de fuentes, y se protegió el índice negativo. Tablas
+nuevas `attractiveness_oviposition_sites` e `interaction_oviposition_sites`, creadas de forma idempotente
+por `ensureTables` en `storage/db.go` (el editor crea el archivo con su propio esquema). Cargan
+`loadSiteAttractiveness` y `compileInteractionSites` en `engine.go`. Sin filas: atractividad 0, radio por
+defecto, sin interacción. Tests: `TestTickWithSourcesAndSitesNearby` (falla con `index out of range [-5]`
+sin el arreglo), `TestPerceiveSite*`, `TestSiteRowLoadedFromTables`. Sin verificar: el escenario de
+`docs/validacion/` (ítem 32) y la interacción Oviposit, que los filtros de contigüidad anulan en el test.
+La edición desde el editor y el JSON quedan en el ítem 30.
 ---
-## Ítem 30. Combate y cortejo nunca se inician en `Tick`
-**Prioridad:** alta. **Depende de:** ninguno. Hallado al intentar el ítem 31 (validación).
+## Ítem 30. Editor y JSON para la atractividad e interacción de sitios de oviposición
+**Prioridad:** alta. **Depende de:** ítem 29. Hallado al hacer el 29.
+**Por qué es necesario.** El engine lee `attractiveness_oviposition_sites` e `interaction_oviposition_sites`
+(fila 5 de `MatrizDinamicosA` y `MatrizDinamicos` del legacy), pero el editor no las conoce: no se pueden
+editar ni exportar. `oviposition_site_config` en el esquema dice "NOT read by the engine", comentario que
+hay que revisar.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: agrega las dos tablas a Drift (esquema v4 con
+> `onUpgrade`, que no falle si la tabla ya existe porque el engine la creó), a las pantallas de matrices
+> de atractividad e interacción (fila "Sitios de oviposición") y al intercambio JSON. Valores por defecto
+> iguales a los del engine.
+**Aceptación.** Se pueden editar y guardar las dos matrices desde el editor, el engine las lee, y
+`flutter analyze lib/src` pasa.
+---
+## Ítem 31. Combate y cortejo nunca se inician en `Tick`
+**Prioridad:** alta. **Depende de:** ninguno. Hallado al intentar el ítem 32 (validación).
 **Por qué es necesario.** En `Engine.Tick` el paso 4 marca a todos los agentes como `StateDecided`
 antes del paso 5, y `findContiguousAgent` (`systems/decision.go`) descarta el objetivo si no está
 `StateUndecided`. Por eso ningún combate ni cortejo empieza, y no hay cópulas ni descendencia. En el
@@ -1049,7 +1074,7 @@ legacy (`TProyecto.Itera`) `Decide` y `EstableceInteracciones` van en el mismo r
 así que los agentes posteriores en la lista siguen indecisos. Medido con el escenario de
 `docs/validacion/` (pánico del ítem 29 eludido en una copia): en 300 ticks, 0 decisiones de cortejo,
 con 4547 agente-ticks con peso de cortejo positivo y 980 pares de sexo opuesto contiguos. En una copia
-con los pasos 4 y 5 fusionados aparecen cortejos y huevos. Bloquea el ítem 31.
+con los pasos 4 y 5 fusionados aparecen cortejos y huevos. Bloquea el ítem 32.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: haz que combate y cortejo puedan iniciarse
 > en `Tick`. Elige la corrección (fusionar los pasos 4 y 5 como el legacy, o cambiar el criterio de
@@ -1059,16 +1084,16 @@ con los pasos 4 y 5 fusionados aparecen cortejos y huevos. Bloquea el ítem 31.
 **Aceptación.** Con adultos de ambos sexos contiguos y peso de cortejo positivo, `Tick` produce
 cortejos y cópulas, y el test falla con el código anterior.
 ---
-## Ítem 31. Validación estadística legacy contra nuevo (opcional)
+## Ítem 32. Validación estadística legacy contra nuevo (opcional)
 
 **Prioridad:** opcional. **Depende de:** ítems 10 a 27 (necesita saber qué diferencias quedan
-abiertas para interpretar las discrepancias) e ítems 29 y 30 (bloquean la comparación).
+abiertas para interpretar las discrepancias) e ítems 29 y 31 (bloquean la comparación).
 
 **Estado:** pendiente, avance parcial. El legacy compila con `fpc` y corre en esta máquina. El
 arnés está en `docs/validacion/` (ver su `README.md`): `escenario.py` genera el mismo escenario para
 los dos sistemas, `legacy/galateac_val.lpr` y `engine_go/cmd/validate` escriben un CSV por tick y
 `compare.py` aplica el criterio (intervalos 2.5–97.5 % entre repeticiones y KS por tick con
-Bonferroni). Falta: corregir los ítems 29 y 30, ajustar el escenario para que la población se
+Bonferroni). Falta: corregir los ítems 29 y 31, ajustar el escenario para que la población se
 sostenga 2000 ciclos en el legacy (con los valores actuales se extingue antes) y correr N=30 con
 2000 ciclos (decisión del usuario).
 
@@ -1094,7 +1119,7 @@ qué no es posible y una alternativa propuesta.
 
 ---
 
-## Ítem 32. Memoria de percepción de sustratos mixtos
+## Ítem 33. Memoria de percepción de sustratos mixtos
 
 **Prioridad:** baja. **Depende de:** decisión del usuario.
 
@@ -1126,7 +1151,7 @@ fija.
 
 ---
 
-## Ítem 33. Semilla de azar opcional para depuración
+## Ítem 34. Semilla de azar opcional para depuración
 
 **Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 10 para no tocar
 código de azar que el repaso vaya a modificar.
@@ -1149,7 +1174,7 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 34. Orden total en la carga de interacción de agentes y fuentes
+## Ítem 35. Orden total en la carga de interacción de agentes y fuentes
 **Prioridad:** baja. **Depende de:** ítem 5.
 **Por qué va en este lugar.** Hallado en el ítem 5. Solo afecta a configuraciones con filas
 duplicadas para el mismo par y conducta, que el editor normalmente no genera. No bloquea nada.
@@ -1164,10 +1189,10 @@ por `rowid`.
 > Agrega un test con dos filas específicas duplicadas para el mismo par y conducta.
 **Aceptación.** Con dos filas duplicadas, siempre gana la de mayor `id`.
 ---
-## Ítem 35. Actualizar la documentación y las métricas
+## Ítem 36. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). Idealmente también del 31 (validación estadística) si se hizo.
+fidelidad). Idealmente también del 32 (validación estadística) si se hizo.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -1180,7 +1205,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
 > y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados del ítem 31 en `docs/validacion/`. Cuenta los tests reales
+> existen, los resultados del ítem 32 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
@@ -1197,13 +1222,13 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 
 ---
 
-## Ítem 36. Genotipo de los agentes iniciales
+## Ítem 37. Genotipo de los agentes iniciales
 
 **Prioridad:** media. **Depende de:** ítem 8 (hallado allí).
 
 **Por qué va en este lugar.** Es una diferencia confirmada que afecta a los resultados de
 todo proyecto con loci, y las fórmulas de reservas iniciales (ítem 8), morfología y longevidad
-leen esas variables. Si el ítem 31 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
+leen esas variables. Si el ítem 32 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
 
 **Por qué es necesario.** `loadAgents` (`world/loader.go`) no asigna genotipo ni dominancia a
 los agentes iniciales: quedan en 0. El legacy fija cada locus continuo y discreto, paterno y
@@ -1224,7 +1249,7 @@ materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `Inserta
 
 ---
 
-## Ítem 37. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
+## Ítem 38. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
 
 **Prioridad:** baja. **Depende de:** ítem 10 (para decidir con el repaso completo) y decisión
 del usuario.
@@ -1254,7 +1279,7 @@ contiguos.
 
 ---
 
-## Ítem 38. Exportar e importar matrices de interacción en JSON
+## Ítem 39. Exportar e importar matrices de interacción en JSON
 
 **Prioridad:** baja. **Depende de:** ítem 22.
 
@@ -1275,9 +1300,9 @@ desconocidas se reportan.
 
 ---
 
-## Ítem 39. Test de ida y vuelta del intercambio JSON en el editor
+## Ítem 40. Test de ida y vuelta del intercambio JSON en el editor
 
-**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 38).
+**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 39).
 
 **Por qué es necesario.** El código Dart de exportar e importar del ítem 22 solo pasó
 `flutter analyze`; no hay test ni prueba manual.
@@ -1290,7 +1315,7 @@ desconocidas se reportan.
 
 **Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.
 ---
-## Ítem 40. Test del diálogo "Project settings" y de la migración Drift v3
+## Ítem 41. Test del diálogo "Project settings" y de la migración Drift v3
 **Prioridad:** baja. **Depende de:** ítem 25.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de

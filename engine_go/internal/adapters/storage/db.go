@@ -56,6 +56,10 @@ func Open(dbPath string) (*DB, error) {
 		conn.Close()
 		return nil, err
 	}
+	if err := db.ensureTables(); err != nil {
+		conn.Close()
+		return nil, err
+	}
 
 	return db, nil
 }
@@ -81,6 +85,10 @@ func OpenMemory() (*DB, error) {
 		return nil, err
 	}
 	if err := db.ensureColumns(); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	if err := db.ensureTables(); err != nil {
 		conn.Close()
 		return nil, err
 	}
@@ -215,6 +223,40 @@ func (db *DB) ensureColumns() error {
 		stmt := "ALTER TABLE " + add.table + " ADD COLUMN " + add.column + " " + add.ddl
 		if _, err := db.Conn.Exec(stmt); err != nil {
 			return fmt.Errorf("storage: add column %s.%s: %w", add.table, add.column, err)
+		}
+	}
+	return nil
+}
+
+// ensureTables creates tables introduced after a database was created. Like
+// ensureColumns it is idempotent (CREATE TABLE IF NOT EXISTS) because the
+// editor creates the file with its own schema.
+//
+// The oviposition-site tables hold the legacy row 5 of MatrizDinamicosA and
+// MatrizDinamicos (oviposition sites perceived as the fifth "dynamic element"):
+// attractiveness/radius and interaction of each perceiver toward sites. Without
+// rows, sites are perceived with attractiveness 0, the default radius and no
+// interaction. NULL perceiver ids mean "Any".
+func (db *DB) ensureTables() error {
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS attractiveness_oviposition_sites (
+			id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+			perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
+			perceiver_prototype_id INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
+			attractiveness_formula TEXT NOT NULL DEFAULT '0',
+			radius_formula         TEXT NOT NULL DEFAULT '5'
+		)`,
+		`CREATE TABLE IF NOT EXISTS interaction_oviposition_sites (
+			id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+			perceiver_stage_id     INTEGER REFERENCES stages(id) ON DELETE CASCADE,
+			perceiver_prototype_id INTEGER REFERENCES prototypes(id) ON DELETE CASCADE,
+			behavior_index         INTEGER NOT NULL,
+			formula                TEXT    NOT NULL DEFAULT '0'
+		)`,
+	}
+	for _, stmt := range stmts {
+		if _, err := db.Conn.Exec(stmt); err != nil {
+			return fmt.Errorf("storage: ensure tables: %w", err)
 		}
 	}
 	return nil

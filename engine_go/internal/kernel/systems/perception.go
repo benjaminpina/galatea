@@ -130,6 +130,18 @@ func AgentAttractKey(observedIdx, perceiverIdx int) string {
 func AgentRadiusKey(observedIdx, perceiverIdx int) string {
 	return fmt.Sprintf("agent_radius.%d.%d", observedIdx, perceiverIdx)
 }
+
+// ResourceRow maps a resource TypeID to its row in the resource attractiveness
+// and interaction tables. Nutrient sources use their 0-based type. Oviposition
+// sites (TypeID < 0) use the extra row NumResourceTypes, the legacy fifth
+// dynamic element (MatrizDinamicos/MatrizDinamicosA row 5).
+func ResourceRow(typeID int32, numResourceTypes int) int {
+	if typeID < 0 {
+		return numResourceTypes
+	}
+	return int(typeID)
+}
+
 func ResourceAttractKey(resourceType, perceiverIdx int) string {
 	return fmt.Sprintf("source_attract.%d.%d", resourceType, perceiverIdx)
 }
@@ -666,8 +678,11 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 		dist := distance(ax, ay, rx, ry)
 		resourceType := int(r.TypeID[rIdx])
 
-		radiusKey := resourceType*cfg.NumPrototypes + perceiverIdx
-		if radiusKey >= len(ctx.ResourceRadii) {
+		// Oviposition sites (negative TypeID) are the legacy dynamic element 5:
+		// they use the extra table row instead of a nutrient row.
+		row := ResourceRow(r.TypeID[rIdx], cfg.NumResourceTypes)
+		radiusKey := row*cfg.NumPrototypes + perceiverIdx
+		if radiusKey < 0 || radiusKey >= len(ctx.ResourceRadii) {
 			continue
 		}
 
@@ -699,19 +714,17 @@ func perceiveResources(ctx *PerceptionContext, idx int) {
 		// Accumulate this source's interaction-matrix contribution to every
 		// behavior (legacy PromediaProbaDecision). Expose the element's
 		// variables so formulas can reference DynamicElementLevel/Quality.
-		if resourceType >= 0 {
-			// Perceived this source type this tick (only real nutrient
-			// sources have a memory slot; oviposition sites do not).
-			if resourceType < cfg.NumResourceTypes {
-				markPerceived(ctx, cfg.MemSlotSource(resourceType))
-			}
-			if !varsSet {
-				ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
-			}
-			accumulateInteraction(ctx, func(b int) string {
-				return InteractionKeySource(resourceType, perceiverIdx, b)
-			}, cfg.NumBehaviors)
+		// Perceived this source type this tick (only real nutrient sources
+		// have a memory slot; oviposition sites do not).
+		if resourceType >= 0 && resourceType < cfg.NumResourceTypes {
+			markPerceived(ctx, cfg.MemSlotSource(resourceType))
 		}
+		if !varsSet {
+			ctx.EnvBuilder.SetResourceVars(w, int(rIdx))
+		}
+		accumulateInteraction(ctx, func(b int) string {
+			return InteractionKeySource(row, perceiverIdx, b)
+		}, cfg.NumBehaviors)
 	}
 	_ = vdBase
 }
@@ -1135,7 +1148,7 @@ func distanceFalloff(attr int32, dist float64) int32 {
 }
 
 func getResourceAttractiveness(ctx *PerceptionContext, radiusKey int, dist float64) int32 {
-	if radiusKey >= len(ctx.ResourceAttr) {
+	if radiusKey < 0 || radiusKey >= len(ctx.ResourceAttr) {
 		return 0
 	}
 	attr := ctx.ResourceAttr[radiusKey]
