@@ -1,10 +1,54 @@
-# Validación estadística legacy contra nuevo (ítem 32)
+# Validación estadística legacy contra nuevo
+
+Dos validaciones, en orden:
+
+1. **Ítem 32 (rápida):** un escenario, 16 corridas, 1000 ciclos, solo conteos.
+   Detectó diferencias gruesas que llevaron a los ítems 33 a 36. Queda abajo
+   como anexo.
+2. **Ítem 48 (final):** seis escenarios, 30 corridas por sistema, 2000 ciclos,
+   pruebas de equivalencia y controles. Veredicto: **la migración no se valida**
+   (33 de 42 métricas primarias diferentes, 3 equivalentes, 6 no concluyentes).
+   El informe es `final/informe.md`; el protocolo fijado antes de correr, en
+   `final/protocolo.md`; el rendimiento, en `final/rendimiento.md`. Las
+   diferencias abrieron ítems nuevos (ver el informe).
+
+## Contenido
+
+| Archivo | Qué hace |
+|---|---|
+| `escenario.py` | Define los escenarios S0 a S5 (y S6a, S6, S6b para rendimiento) y los genera en los dos formatos: `legacy/escenario.ngl` y `nuevo/escenario.db`. Uso: `python3 escenario.py S3 DIR`. |
+| `legacy/galateac_val.lpr` | Arnés del legacy. Escribe un CSV por ciclo con conteos, reservas, contadores de eventos, ocupación espacial, distancia a la fuente y alelos. Acepta la semilla como 4.º argumento. |
+| `legacy/ValContadores.pas`, `legacy/Agentes.pas`, `legacy/Proyectos.pas` | Copias de las unidades del legacy con contadores de eventos (marcados `VALIDACION`) y las guardas de punteros liberados. `legacy_pascal/` no se modifica. |
+| `../../engine_go/cmd/validate` | Arnés del engine. Mismas columnas. Banderas `--seed`, `--sites-only` y `--legacy-sperm`. |
+| `setup_root.sh` | Compila los dos arneses, genera los escenarios y registra el entorno. |
+| `run_batch.py` | Lanza las corridas por tandas, en paralelo y reanudables. Imprime una línea de avance por minuto. |
+| `compare.py` | Análisis: resúmenes por corrida, TOST, Welch, KS, log-rank, Holm, controles, N por potencia, curvas. |
+| `inicial.py`, `resumen.py` | Diagnóstico de los ciclos 1 a 50 y tablas del informe. |
+| `perf.py` | Rendimiento por agente-ciclo. |
+| `final/` | Protocolo, informe, resultados por escenario, controles, semillas y rendimiento. |
+
+Columnas del CSV: `tick,eggs,immature,males,females,mean_r1,mean_r2`, 24
+contadores por ciclo (decisiones por categoría, combates y cortejos iniciados,
+victorias, cópulas, paquetes, huevos fertilizados en la cópula, puestos, eclosiones
+y muertes por inanición, vejez, decisión de morir y huevo inviable), `occ_cells`
+(celdas ocupadas), `dist_src` (distancia media a la fuente más cercana),
+`allele_mean` y `allele_dom` (primer locus continuo).
+
+## Bugs del legacy que afectan a la batería
+
+Además de los dos del ítem 32 (anexo): `Combate[i, 0]` fuera de rango en el
+iniciador de un combate, fórmulas con espacios en las celdas de las matrices
+(`CommaText`), transición entre estadios no ligados con prototipo 0 y
+`Coordenadas fuera de intervalo` con muchos agentes. Detalle en
+`final/informe.md`.
+
+## Anexo: Validación estadística legacy contra nuevo (ítem 32)
 
 Estado: **hecho**. Veredicto: **los dos sistemas son diferentes** (51 de 80
 pruebas KS significativas con Bonferroni tras el ítem 33). Resultados completos en
 `resultados.md`; resumen y causas en "Resultados".
 
-## Contenido
+### Contenido
 
 | Archivo | Qué hace |
 |---|---|
@@ -17,9 +61,9 @@ pruebas KS significativas con Bonferroni tras el ítem 33). Resultados completos
 Columnas del CSV: `tick,eggs,immature,males,females,mean_r1,mean_r2`. `mean_r*`
 es la reserva media de los agentes (los huevos no cuentan).
 
-## Escenario
+### Escenario
 
-Mapa de 30×30 de un solo sustrato. Dos nutrimentos (Agua y Azúcar) con fuentes
+Mapa de 30×30 de un solo sustrato (en esta fecha; hoy S0 usa 20×20, ver `final/protocolo.md`). Dos nutrimentos (Agua y Azúcar) con fuentes
 en una retícula cada 4 celdas. Hay 9 sitios de oviposición. La población inicial
 es de 15 machos y 15 hembras adultos (posiciones fijas, semilla 20240229), con
 dos estadios (huevo e inmaduro) y un prototipo por sexo. La longevidad es de
@@ -47,7 +91,7 @@ Traducciones entre formatos que hace `escenario.py`, comentadas en el código:
   elegida para que ese iniciador lea lo mismo que la fila 1 del engine,
   (0, 0, 100, 100). Ver el comentario de `COURT_STRATEGY`.
 
-## Correcciones del legacy
+### Correcciones del legacy
 
 `legacy_pascal/` no se modifica. Las dos correcciones viven en esta carpeta y
 solo comparan punteros con la lista de agentes, sin desreferenciar memoria
@@ -72,11 +116,11 @@ Además, `Randomize` siembra con el reloj en segundos, así que las corridas
 lanzadas en paralelo salían idénticas. Por eso el arnés recibe la semilla como
 argumento.
 
-## Cómo ejecutar
+### Cómo ejecutar
 
 ```
 cd docs/validacion
-python3 escenario.py /tmp/val            # genera legacy/ y nuevo/
+python3 escenario.py S0 /tmp/val        # genera legacy/ y nuevo/ (S0 = escenario del ítem 32, hoy de 20×20)
 fpc -Mobjfpc -Fulegacy -Fu../../legacy_pascal -FU/tmp/val -FE/tmp/val legacy/galateac_val.lpr
 (cd ../../engine_go && go build -o /tmp/val/validate ./cmd/validate)
 mkdir -p /tmp/val/L /tmp/val/N
@@ -85,7 +129,7 @@ for i in $(seq 1 16); do
   cp /tmp/val/nuevo/escenario.db /tmp/val/N/$i.db
   /tmp/val/validate --file /tmp/val/N/$i.db --cycles 1000 --out /tmp/val/N/$i.csv &
 done; wait
-python3 compare.py /tmp/val/L /tmp/val/N --every 100 > resultados.md
+# compare.py de entonces (KS por ciclo con Bonferroni): ver el historial de git (commit 5060ded)
 ```
 
 `-Fulegacy` tiene que ir antes de `-Fu../../legacy_pascal` para que se compile
@@ -98,7 +142,7 @@ ciclos, la corrida original prevista, serían de 30 a 40 minutos. El legacy
 tarda de 5 a 10 minutos por corrida de 2000 ciclos y el engine de 6 a 16
 segundos.
 
-## Criterio estadístico
+### Criterio estadístico
 
 Por cada tick de muestreo (cada 100) y cada variable (población total, huevos,
 inmaduros, machos, hembras, proporción de machos entre adultos, reservas medias):
@@ -109,7 +153,7 @@ inmaduros, machos, hembras, proporción de machos entre adultos, reservas medias
 
 Los dos sistemas se consideran semejantes si ninguna prueba es significativa.
 
-## Resultados
+### Resultados
 Tras el ítem 33 (corrección de `zeroIfValid`, ver abajo): N=16 por sistema,
 1000 ciclos, muestreo cada 100: 80 pruebas KS, umbral p < 0.00063, 51
 significativas. Veredicto: **diferentes**, por una diferencia aceptada (causa 2).
@@ -122,7 +166,7 @@ Medias en el ciclo 1000:
 | Proporción de machos | 0.78 | 0.70 |
 | Reserva media (Agua) | 161 | 118 |
 Antes de la corrección eran 55 pruebas significativas y población 59 contra 139.
-## Causa de la diferencia (ítem 33)
+### Causa de la diferencia (ítem 33)
 Se instrumentaron los dos arneses con contadores temporales (no se conservan) y
 se compararon por fase con 8 corridas de 300 ciclos. Hallazgos:
 1. **Bug del engine, corregido.** `zeroIfValid` (`systems/perception.go`)
@@ -146,7 +190,7 @@ se compararon por fase con 8 corridas de 300 ciclos. Hallazgos:
 3. Descartado: el bug del legacy en `DinamicaGametos` (gasta un gameto de más y
    deja reservas negativas, que el engine corrige a propósito). Reintroducirlo
    hacía colapsar a las hembras, no reproducía lo observado.
-## Rendimiento
+### Rendimiento
 
 Medido con este escenario:
 

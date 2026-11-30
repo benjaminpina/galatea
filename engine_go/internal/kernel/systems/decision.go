@@ -339,7 +339,10 @@ func EstablishInteraction(w *world.World, idx int, agentGrid, resourceGrid *spat
 		}
 		// No site: try a contiguous adult agent as carrier. The legacy uses
 		// AgenteAdultoContiguo (any adult, either sex).
-		carrier := findContiguousAgent(w, idx, ax, ay, agentGrid, false)
+		carrier := int32(-1)
+		if !cfg.OvipositSitesOnly {
+			carrier = findContiguousAgent(w, idx, ax, ay, agentGrid, false)
+		}
 		a.InteractantIdx[idx] = carrier
 		a.OvipositCarrierIsAgent[idx] = carrier >= 0
 		if carrier < 0 {
@@ -494,6 +497,7 @@ func findContiguousAgent(w *world.World, selfIdx int, ax, ay float64, grid *spat
 // the target's LastOpponentAction is set to the initiator's opening move
 // (1=display, 2=escalate; legacy Decision-6). The initiator starts clean (0).
 func initiateCombat(a *world.AgentArrays, initiatorIdx, targetIdx, fightDisplayIdx int) {
+	a.Stats.CombatsStarted++
 	a.LastOpponentAction[targetIdx] = openingAction(int(a.Decision[initiatorIdx])-fightDisplayIdx+1, 2)
 	a.LastOpponentAction[initiatorIdx] = 0
 	a.Situation[initiatorIdx] = world.SituationCombat
@@ -507,6 +511,7 @@ func initiateCombat(a *world.AgentArrays, initiatorIdx, targetIdx, fightDisplayI
 // Pretencion, the target's LastOpponentAction is set to the suitor's opening
 // move (1=display, 2=escalate; legacy Decision-8). The initiator starts clean.
 func initiateCourtship(a *world.AgentArrays, initiatorIdx, targetIdx, courtDisplayIdx int) {
+	a.Stats.CourtshipsStarted++
 	a.LastOpponentAction[targetIdx] = openingAction(int(a.Decision[initiatorIdx])-courtDisplayIdx+1, 2)
 	a.LastOpponentAction[initiatorIdx] = 0
 	a.Situation[initiatorIdx] = world.SituationCourtship

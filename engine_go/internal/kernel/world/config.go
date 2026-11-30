@@ -7,6 +7,12 @@ package world
 // These values are determined once during the Cold Path (loading from DB)
 // and remain immutable during the simulation Hot Path.
 type Config struct {
+	// OvipositSitesOnly restricts oviposition to contiguous oviposition sites,
+	// as in the legacy (no eggs on carrier agents). Validation option
+	// (docs/validacion/, item 48); off by default, so normal runs keep the
+	// carrier-agent path accepted in item 33.
+	OvipositSitesOnly bool
+
 	// ProjectName is the human-readable name of this project.
 	ProjectName string
 

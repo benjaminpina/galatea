@@ -164,6 +164,7 @@ func EvaluateEggViability(
 			died++
 		}
 	}
+	a.Stats.DeathsEgg += int64(died)
 	return died
 }
 
@@ -206,6 +207,7 @@ func EvaluateEggs(w *world.World, ontCfg OntogenyConfig, genCfg GeneticsConfig) 
 			eclosed++
 		}
 	}
+	w.Agents.Stats.Hatched += int64(eclosed)
 	return eclosed
 }
 

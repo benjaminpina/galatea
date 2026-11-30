@@ -5,7 +5,7 @@ unit Proyectos;
 interface
 
 uses
-  Comunes, Entornos, Agentes, Mediadores,
+  Comunes, Entornos, Agentes, Mediadores, ValContadores,
   Promediadores, Carruseles, Elementos, Classes;
 
 type
@@ -172,6 +172,7 @@ var
   ListaMuertos,
   ListaCopulantes: array of TAgente;
   Cont: array of Integer;
+  EclosionesAntes: Int64; //VALIDACION
 begin
   with Entorno.Juego do
     SetLength(Cont, NumEstadios + NumPrototiposM + NumPrototiposH);
@@ -213,6 +214,22 @@ begin
       Agente := ListaAgentes.Elementos[i];
      	//ProveeValoresReferencia(Agente);
       Agente.Actua;
+      { VALIDACION: histograma de decisiones tras actuar (16 = ganar pelea
+        paga Reposar, como en el engine). }
+      case Agente.Decision of
+        1: Inc(ValC[vcDecMover]);
+        2, 16: Inc(ValC[vcDecReposar]);
+        3..6: Inc(ValC[vcDecComer]);
+        7: Inc(ValC[vcDecDesplegarPelea]);
+        8: Inc(ValC[vcDecEscalarPelea]);
+        13: Inc(ValC[vcDecRetirarse]);
+        9: Inc(ValC[vcDecDesplegarCortejo]);
+        10: Inc(ValC[vcDecEscalarCortejo]);
+        14: Inc(ValC[vcDecAceptar]);
+        15: Inc(ValC[vcDecRechazar]);
+        11: Inc(ValC[vcDecOvipositar]);
+        12: Inc(ValC[vcDecMorir]);
+      end;
       CobraNutrimentos(Agente);
       Agente.Actualiza;
       if not Agente.Adulto then
@@ -243,6 +260,7 @@ begin
     for i := 1 to k do
       if Assigned(ListaCopulantes[i-1]) then
         Copula(ListaCopulantes[i-1]);           //Realizando cópulas
+    EclosionesAntes := ValC[vcEclosiones]; //VALIDACION
     for i := 1 to ListaHuevos.Contador do
     begin
       Huevo := ListaHuevos.Elementos[i];
@@ -262,6 +280,9 @@ begin
         ListaHuevosMuertos[j-1] := Huevo;
       end;
     end;
+    { VALIDACION: huevos retirados que no eclosionaron = inviables. }
+    ValC[vcMuertesHuevo] := ValC[vcMuertesHuevo] + j
+        - (ValC[vcEclosiones] - EclosionesAntes);
     for i := 1 to j do
       ListaHuevos.Retira(ListaHuevosMuertos[i-1]);  //Elimina huevos muertos
     for i := 1 to ListaDinamicos.Contador do
@@ -512,6 +533,7 @@ var
   Estadio,
   i: Integer;
 begin
+  Inc(ValC[vcEclosiones]); //VALIDACION
   Huevo.Decision := 2;
   i := Entorno.ListaAgentes.Agrega(TAgente.Create{(Plataforma)});
   Agente := Entorno.ListaAgentes.Elementos[i];
@@ -904,6 +926,7 @@ var
   Macho,
   Hembra: TAgente;
   Paquete: TPaqEspermatico;
+  FertAntes: Integer; //VALIDACION
 begin
   { VALIDACION (docs/validacion/README.md): única diferencia con
     legacy_pascal/Proyectos.pas. Itera retira y libera los muertos antes de las
@@ -959,6 +982,8 @@ begin
       Hembra.Espermateca.Agrega(Paquete);
       Macho.Gonada.Retira(1);
     end;
+  Inc(ValC[vcCopulas]); //VALIDACION
+  ValC[vcPaquetes] := ValC[vcPaquetes] + Transferidos;
   Macho.Memoria.UltConductas[16] := 0;
   Hembra.Memoria.UltConductas[16] := 0;
   Inc(Macho.Memoria.NumConductas[16]);
@@ -967,7 +992,10 @@ begin
   Hembra.TerminarCortejoConCopula;
   CobraNutrimentos(Macho);
   CobraNutrimentos(Hembra);
+  FertAntes := Hembra.Fertilizados.Contador; //VALIDACION
   Hembra.FertilizaFraccion;
+  ValC[vcFertilizados] := ValC[vcFertilizados]
+      + Hembra.Fertilizados.Contador - FertAntes;
 end;
 
 procedure TProyecto.Oviposita(Agente: TAgente);
@@ -987,6 +1015,7 @@ begin
       Genotipo := Huevo.Genotipo;
     end;
     Agente.Fertilizados.Retira(Huevo);
+    Inc(ValC[vcPuestos]); //VALIDACION
     Huevo := Entorno.ListaHuevos.Elementos[j];
     if Assigned(FOnNuevoHuevo) then
       TEventoNuevoHuevo(FOnNuevoHuevo)(Self, Huevo);

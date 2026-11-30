@@ -969,7 +969,7 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 		// (8 runs, 300 cycles, docs/validacion/README.md): about twice the
 		// eggs and hatchings of the legacy. Restricting this to sites
 		// reproduces the legacy population.
-		hasCarrier := hasContender || (ctx.ResourceGrid != nil &&
+		hasCarrier := (hasContender && !cfg.OvipositSitesOnly) || (ctx.ResourceGrid != nil &&
 			contiguousSource(w, a.PosX[idx], a.PosY[idx], a.Direction[idx],
 				world.ResourceTypeOvipositionSite, true, true, ctx.ResourceGrid) >= 0)
 		// Decision (item 19.1): the legacy fertilizes on demand when laying, so

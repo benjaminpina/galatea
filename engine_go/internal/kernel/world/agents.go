@@ -30,6 +30,9 @@ type AgentArrays struct {
 	Count int // Number of active agents.
 	Cap   int // Allocated capacity of all slices.
 
+	// Stats counts events for the statistical validation (see EventStats).
+	Stats *EventStats
+
 	// Spatial
 	PosX      []float64 // X position in world coordinates.
 	PosY      []float64 // Y position in world coordinates.
@@ -157,6 +160,7 @@ func NewAgentArrays(cap int, cfg Config) *AgentArrays {
 		PrototypeID: make([]int32, cap),
 		Age:         make([]int32, cap),
 
+		Stats:          &EventStats{},
 		State:          make([]uint8, cap),
 		Situation:      make([]uint8, cap),
 		Decision:       make([]uint8, cap),

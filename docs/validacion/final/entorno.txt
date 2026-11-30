@@ -1,0 +1,7 @@
+fecha: 2026-11-30T14:22:42-06:00
+commit: 5060dedca9d599d536b04888158ad3c8f9a7ba00 (con cambios sin confirmar: 21 archivos)
+fpc: 3.2.2 x86_64/linux, opciones: -Mobjfpc (sin -O, sin -g)
+go: go version go1.27.2 linux/amd64, opciones: go build (sin banderas), GOMAXPROCS=1 en las corridas
+maquina:  AMD Ryzen 7 5700U with Radeon Graphics, 16 hilos, 30 GB de RAM
+kernel: Linux 7.0.0-44-generic
+escenarios: S0 S1 S2 S3 S4 S5 S6a S6 S6b

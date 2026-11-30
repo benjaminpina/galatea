@@ -32,6 +32,7 @@ func Act(w *world.World, idx int, ref *AgentRef) {
 	case decision == cfg.BehaviorIdx(world.BehOffDie):
 		// Legacy decision 12 "Morir" (TAgente.Morirse). The combat/courtship
 		// partner is released when the dead agent is removed.
+		a.Stats.DeathsDecide++
 		markDead(a, idx)
 	default:
 		// Unknown decision: nothing to do.
@@ -232,6 +233,7 @@ func actOviposit(w *world.World, idx int) {
 
 // winCombat resolves a combat victory for the given agent.
 func winCombat(a *world.AgentArrays, winnerIdx int) {
+	a.Stats.CombatWins++
 	a.Situation[winnerIdx] = world.SituationRegular
 	a.InteractantIdx[winnerIdx] = -1
 	a.LastOpponentAction[winnerIdx] = 0

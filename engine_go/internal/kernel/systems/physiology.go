@@ -67,6 +67,7 @@ func UpdateAgent(w *world.World, idx int, longevity int32, minReserves, optimalR
 
 	adult := a.StageID[idx] == -1
 	if !(adult && atOptimalLevel(a, idx, cfg, optimalReserves)) && isStarving(a, idx, cfg, minReserves) {
+		a.Stats.DeathsStarvation++
 		markDead(a, idx)
 		return
 	}
@@ -78,6 +79,7 @@ func UpdateAgent(w *world.World, idx int, longevity int32, minReserves, optimalR
 	// always exceeds the current age (e.g. "Age + 1"), which is explicit and
 	// mathematically self-evident rather than a memorized convention.
 	if a.StageID[idx] == -1 && a.Age[idx] > longevity {
+		a.Stats.DeathsAge++
 		markDead(a, idx)
 	}
 }

@@ -11,8 +11,8 @@ Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 es la validación final y el 49 cierra con la documentación.
-Los ítems 1 a 47 ya están hechos.
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 fue la validación final; de ella salieron los ítems 49 a 53, y el 54 cierra con la documentación.
+Los ítems 1 a 48 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -63,10 +63,15 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 43 | ~~Exportar e importar matrices de interacción en JSON~~ **HECHO** | Baja |
 | 44 | ~~Test de ida y vuelta del intercambio JSON en el editor~~ **HECHO** | Baja |
 | 45 | ~~Criterios de asignación de prototipo en el intercambio JSON~~ **HECHO** | Baja |
-| 46 | Operador `!=` de los criterios de asignación se evalúa como igualdad | Media |
+| 46 | ~~Operador `!=` de los criterios de asignación se evalúa como igualdad~~ **HECHO** | Media |
 | 47 | ~~Test del diálogo "Project settings" y de la migración Drift v3~~ **HECHO** | Baja |
-| 48 | Validación final legacy contra nuevo | Final |
-| 49 | Actualizar la documentación y las métricas | Final |
+| 48 | ~~Validación final legacy contra nuevo~~ **HECHO** (veredicto: no validada) | Final |
+| 49 | El engine inicia menos cortejos y cópulas desde el ciclo 1 | Alta |
+| 50 | El engine pone el doble de huevos con el mismo decaimiento espermático | Alta |
+| 51 | Inanición temprana y extinción en escasez (S5) | Alta |
+| 52 | Repetir la validación y ampliar la batería | Media |
+| 53 | Bugs del legacy hallados por la batería de validación | Baja |
+| 54 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -1449,7 +1454,11 @@ de los seis operadores del editor.
 **Nota (ítem 47).** Tests en `editor_flutter/test/project_settings_test.dart`. Se corrigió además el `dispose()` prematuro de los controladores en `_showProjectSettingsDialog`, que lanzaba "used after being disposed" al cerrar el diálogo.
 ---
 
-## Ítem 48. Validación final legacy contra nuevo
+## Ítem 48. Validación final legacy contra nuevo (HECHO)
+**Resultado.** Veredicto: **no validada** (33 de 42 métricas primarias diferentes, 3 equivalentes,
+6 no concluyentes). Informe en `docs/validacion/final/informe.md`. No se cumplieron el N por potencia
+(30 corridas en vez de 90 a 700), los controles equivalentes (tandas de 15) ni varios estadios en S3
+(bug del legacy). Origen de los ítems 49 a 53.
 **Nota (ítem 33).** La comparación arrastra una diferencia aceptada: el engine permite ovipositar
 sobre un agente portador contiguo y el legacy solo con un sitio contiguo. Hay que contarla al
 interpretar discrepancias de población, o decidir si la batería restringe temporalmente el engine a
@@ -1520,10 +1529,56 @@ controles del criterio 6 equivalentes, cada diferencia explicada o convertida en
 cifras de rendimiento.
 ---
 
-## Ítem 49. Actualizar la documentación y las métricas
+## Ítem 49. El engine inicia menos cortejos y cópulas desde el ciclo 1
+**Prioridad:** alta. **Depende de:** ninguno. **Origen:** ítem 48 (`docs/validacion/final/ventana_inicial.md`).
+**Por qué es necesario.** Con los mismos agentes iniciales, en los ciclos 1 a 50 el engine inicia entre 25 y 40 % menos
+cortejos y logra cerca de la mitad de las cópulas y paquetes, en los seis escenarios (S0: 0.735 contra 0.477 cortejos por
+ciclo, 0.159 contra 0.082 cópulas). No lo explica ninguna diferencia declarada.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: localiza por qué el engine inicia menos cortejos y
+> cópulas que el legacy en los ciclos 1 a 50 de S0. Compara fase por fase (peso de cortejo percibido, filtros,
+> contigüidad, orden de decisión, establecimiento de la interacción). Corrige solo lo que sea bug del engine.
+**Aceptación.** En los ciclos 1 a 50 de S0, S1, S2, S4 y S5, cortejos, cópulas y paquetes por ciclo equivalentes (±20 %).
+---
+## Ítem 50. El engine pone el doble de huevos con el mismo decaimiento espermático
+**Prioridad:** alta. **Depende de:** ítem 49. **Origen:** ítem 48 (`S0_engine_ls.md`).
+**Por qué es necesario.** Con `--legacy-sperm` el engine aún pone 0.176 huevos por ciclo contra 0.087, decide ovipositar
+1.8 veces más y tiene más hembras e inmaduros. Además hay que decidir si el mínimo de 1 de `spermStep` se conserva
+(diferencia intencional 10 en `final/protocolo.md`).
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: presenta al usuario la decisión sobre `spermStep` y
+> localiza por qué el engine oviposita más (legacy `Ovipositar`/`FertilizaCantidad` contra `Oviposit`).
+**Aceptación.** Con `--legacy-sperm`, huevos puestos y hembras equivalentes en S0, S2 y S4.
+---
+## Ítem 51. Inanición temprana y extinción en escasez (S5)
+**Prioridad:** alta. **Depende de:** ítems 49 y 50. **Origen:** ítem 48 (`final/S5.md`).
+**Por qué es necesario.** En S5 el engine tiene 17 veces más muertes por inanición en los ciclos 1 a 50 con reservas
+medias iguales, y 24 de 30 corridas se extinguen en el ciclo 501 (7 de 30 en el legacy).
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: compara alimentación y regeneración de fuentes con nivel bajo
+> (ganancia, agotamiento, reinicio a 10) entre `actFeed`/`RegenerateResources` y el legacy.
+**Aceptación.** Muertes por inanición de los ciclos 1 a 50 y mediana de extinción equivalentes en S5.
+---
+## Ítem 52. Repetir la validación y ampliar la batería
+**Prioridad:** media. **Depende de:** ítems 49 a 51.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: repite la validación reutilizando las corridas del legacy
+> (`docs/validacion/run_batch.py`, solo engine) y amplía la batería: S4 con fundadores heterocigotos, S3 con estadios
+> ligados, y controles con N suficiente para demostrar equivalencia.
+**Aceptación.** Informe nuevo en `docs/validacion/final/` con veredicto por métrica.
+---
+## Ítem 53. Bugs del legacy hallados por la batería de validación
+**Prioridad:** baja. **Depende de:** ninguno.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: documenta en `docs/MIGRATION_REPORT.md` `Combate[i,0]`
+> fuera de rango, fórmulas con espacios (`CommaText`), transición entre estadios no ligados con prototipo 0 y
+> `Coordenadas fuera de intervalo` con muchos agentes; decide con el usuario cuáles replicar.
+**Aceptación.** Sección en `MIGRATION_REPORT.md` con cada bug y su decisión.
+---
+## Ítem 54. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). También de los ítems 32 y 48 (validación rápida y validación final, en `docs/validacion/`).
+fidelidad). También de los ítems 32 y 48 (validación rápida y validación final, en `docs/validacion/`) y de los ítems 49 a 53.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.

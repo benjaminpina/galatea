@@ -8,6 +8,12 @@ import (
 
 // ReproductionConfig holds the parameters for reproduction mechanics.
 type ReproductionConfig struct {
+	// LegacySpermRounding reproduces the legacy sperm-pack decay (plain
+	// Round(x*rate), no floor of 1): packs whose remainder is below 0.5/rate
+	// never deplete and hold their spermatheca slot forever. Validation option
+	// (docs/validacion, item 48); off by default (the engine keeps the floor).
+	LegacySpermRounding bool
+
 	MaxGametes         int32   // Maximum gametes an agent can produce.
 	GameteCosts        []int32 // Cost per gamete per nutrient: [nutrient] = cost.
 	PacksTransferred   int32   // Sperm packs transferred per copulation.
@@ -160,7 +166,12 @@ func Copulate(w *world.World, maleIdx, femaleIdx int, cfg ReproductionConfig, ge
 	if fertilizeCount > a.GametesCount[femaleIdx] {
 		fertilizeCount = a.GametesCount[femaleIdx]
 	}
-	FertilizeGametes(w, femaleIdx, fertilizeCount, cfg, genCfg)
+	a.Stats.Copulations++
+	a.Stats.PacketsTransferred += int64(transfer)
+	// Only fertilization at copulation is counted (legacy FertilizaFraccion);
+	// the on-demand fertilization when laying (legacy FertilizaCantidad) is
+	// not instrumented in the legacy harness, so it is not counted here either.
+	a.Stats.EggsFertilized += int64(FertilizeGametes(w, femaleIdx, fertilizeCount, cfg, genCfg))
 
 	// Return both to regular state.
 	a.Situation[maleIdx] = world.SituationRegular
@@ -409,6 +420,7 @@ func Oviposit(w *world.World, femaleIdx int, cfg ReproductionConfig, genCfg Gene
 		laid++
 	}
 
+	a.Stats.EggsLaid += int64(laid)
 	return laid
 }
 
@@ -446,7 +458,7 @@ func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig, ref
 		// reserve; the excess taken from the pack is lost.
 		if cfg.ConsumptionRate > 0 {
 			for n := 0; n < numNut && n < len(pack.Reserves); n++ {
-				take := spermStep(pack.Reserves[n], cfg.ConsumptionRate)
+				take := cfg.spermStep(pack.Reserves[n], cfg.ConsumptionRate)
 				pack.Reserves[n] -= take
 				v := a.Reserves[femResBase+n] + take
 				if n < len(maxRes) && v > maxRes[n] {
@@ -461,7 +473,7 @@ func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig, ref
 
 		// Degrade paternity weight.
 		if cfg.SpermDegradation > 0 && pack.Paternity > 0 {
-			pack.Paternity -= spermStep(pack.Paternity, cfg.SpermDegradation)
+			pack.Paternity -= cfg.spermStep(pack.Paternity, cfg.SpermDegradation)
 		}
 
 		// Remove packs that are fully exhausted.
@@ -478,6 +490,20 @@ func SpermConsumption(w *world.World, femaleIdx int, cfg ReproductionConfig, ref
 // left, 1 unit is taken instead (documented deviation: it only affects the
 // tail of the decay and lets packs deplete in finite time). The result never
 // exceeds x.
+func (cfg ReproductionConfig) spermStep(x int32, rate float64) int32 {
+	if cfg.LegacySpermRounding {
+		if x <= 0 {
+			return 0
+		}
+		step := int32(math.RoundToEven(float64(x) * rate))
+		if step > x {
+			step = x
+		}
+		return step
+	}
+	return spermStep(x, rate)
+}
+
 func spermStep(x int32, rate float64) int32 {
 	if x <= 0 {
 		return 0

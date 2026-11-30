@@ -812,6 +812,9 @@ func (e *Engine) Tick() {
 		systems.Act(w, idx, &e.tickRefs[idx])
 	}
 
+	for _, idx := range perm {
+		systems.CountDecisions(w, idx)
+	}
 	// 6b. Oviposition: females that decided to oviposit deposit their retained
 	// fertilized eggs into the world (mirrors the legacy Oviposita call in the
 	// action phase). Runs right after Act so egg-laying costs are charged in
