@@ -583,6 +583,9 @@ func TestEvalLogicOperators(t *testing.T) {
 		{5, "<=", 5, true}, {6, "<=", 5, false},
 		{5, ">=", 5, true}, {4, ">=", 5, false},
 		{5, "=<", 5, true}, {5, "=>", 5, true},
+		// Editor spellings.
+		{5, "==", 5, true}, {5, "==", 6, false},
+		{5, "!=", 6, true}, {5, "!=", 5, false},
 		{5, "??", 5, true}, {5, "??", 6, false}, // unknown → equality
 	}
 	for i, c := range cases {
@@ -692,6 +695,57 @@ func TestAssignPrototypeUsesCriteria(t *testing.T) {
 	a.Age[idx] = 150
 	if got := AssignPrototype(w, idx, ontCfg); got != 0 {
 		t.Fatalf("Age=150: expected prototype 0, got %d", got)
+	}
+}
+
+// TestAssignPrototypeEditorOperators verifies that each of the six operators
+// the editor offers in assignment criteria (>, >=, <, <=, ==, !=) assigns the
+// prototype exactly when the formula (Age) satisfies it against the threshold.
+func TestAssignPrototypeEditorOperators(t *testing.T) {
+	cases := []struct {
+		op   string
+		age  int32
+		want bool
+	}{
+		{">", 6, true}, {">", 5, false},
+		{">=", 5, true}, {">=", 4, false},
+		{"<", 4, true}, {"<", 5, false},
+		{"<=", 5, true}, {"<=", 6, false},
+		{"==", 5, true}, {"==", 6, false},
+		{"!=", 6, true}, {"!=", 5, false},
+	}
+	for _, c := range cases {
+		cfg := testCfg()
+		cfg.NumPrototypesM = 2
+		w := world.New(cfg)
+		reg := formulas.NewRegistry()
+		eval := formulas.NewEvaluator(32)
+		env := formulas.NewEnvBuilder(eval, cfg)
+		_ = reg.Compile("assign.M.0", "Age")
+		_ = reg.Compile("assign.M.1", "Age")
+		ontCfg := OntogenyConfig{
+			NumStages:      1,
+			NumPrototypesM: 2,
+			NumPrototypesF: 1,
+			// Prototype 0 is chosen only if its criterion (the operator under
+			// test) passes; otherwise prototype 1 (Age >= 0) is chosen.
+			AssignmentPriorityM: []int{0, 1},
+			AssignmentCriteriaM: []AssignmentCriterion{
+				{Key: "assign.M.0", Op: c.op, Threshold: 5},
+				{Key: "assign.M.1", Op: ">=", Threshold: 0},
+			},
+			AssignmentPriorityF: []int{0},
+			Registry:            reg,
+			Eval:                eval,
+			EnvBuilder:          env,
+		}
+		idx := w.AddAgent()
+		w.Agents.Sex[idx] = world.SexMale
+		w.Agents.Age[idx] = c.age
+		got := AssignPrototype(w, idx, ontCfg) == 0
+		if got != c.want {
+			t.Errorf("op %q age %v: prototype 0 assigned=%v, want %v", c.op, c.age, got, c.want)
+		}
 	}
 }
 

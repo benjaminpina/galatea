@@ -1416,7 +1416,7 @@ para asignar prototipo al eclosionar. Un proyecto exportado e importado los pier
 > `editor_flutter/test/json_roundtrip_test.dart`.
 **Aceptación.** La ida y vuelta conserva los criterios; `go test` y `flutter analyze lib/src` pasan.
 ---
-## Ítem 46. Operador `!=` de los criterios de asignación se evalúa como igualdad
+## Ítem 46. Operador `!=` de los criterios de asignación se evalúa como igualdad (HECHO)
 **Prioridad:** media. **Depende de:** ninguno.
 **Por qué es necesario.** `evalLogic` (`engine_go/internal/kernel/systems/ontogeny.go`) reconoce `=`,
 `<>`, `<`, `>`, `<=`, `>=`, `=<` y `=>`; cualquier otro operador cae en igualdad. El editor ofrece `==` y
@@ -1429,6 +1429,15 @@ normaliza el operador antes de llegar a `evalLogic`. Descubierto al hacer el ít
 > operadores en el editor y si el motor los interpreta igual.
 **Aceptación.** Un criterio con `!=` asigna el prototipo cuando la fórmula difiere del umbral. Tests
 de los seis operadores del editor.
+---
+## Ítem 46b. Operador libre en el diálogo de condiciones de estadio
+**Prioridad:** baja. **Depende de:** ítem 46.
+**Por qué es necesario.** `stage_list_screen.dart` (~117) pide el operador de las condiciones 1 y 2 en un
+`TextField`. Un valor mal escrito se evalúa como igualdad en el motor sin avisar.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: reemplaza esos `TextField` por un desplegable
+> con `>`, `>=`, `<`, `<=`, `==`, `!=`, como en `stage_edit_screen.dart`.
+**Aceptación.** El diálogo solo permite operadores válidos; `flutter analyze lib/src` pasa.
 ---
 ## Ítem 47. Test del diálogo "Project settings" y de la migración Drift v3
 **Prioridad:** baja. **Depende de:** ítem 25.

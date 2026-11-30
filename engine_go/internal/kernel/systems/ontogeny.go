@@ -840,13 +840,14 @@ func evalStageConditions(stage StageConfig, ontCfg OntogenyConfig, setupVars fun
 }
 
 // evalLogic implements the legacy Logica(v1, op, v2): compares two reals with
-// the given string operator. Unknown operators fall back to equality, matching
-// the legacy OpLogico default.
+// the given string operator. Besides the legacy spellings ("=", "<>", "=<",
+// "=>") it accepts the editor's "==" and "!=". Unknown operators fall back to
+// equality, matching the legacy OpLogico default.
 func evalLogic(v1 float64, op string, v2 float64) bool {
 	switch op {
-	case "=":
+	case "=", "==":
 		return v1 == v2
-	case "<>":
+	case "<>", "!=":
 		return v1 != v2
 	case "<":
 		return v1 < v2
