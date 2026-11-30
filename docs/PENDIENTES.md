@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 28, 30 a 32, 34 y 35 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27. El ítem 29 es opcional. El ítem 33 cierra con la documentación.
-Los ítems 1 a 27 ya están hechos.
+Los ítems 1 a 28 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -45,7 +45,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 25 | ~~Tope configurable del radio dinámico de percepción~~ **HECHO** | Baja |
 | 26 | ~~Documentar el orden de fases~~ **HECHO** | Baja |
 | 27 | ~~Alinear la lista "Tick Pipeline" de ARCHITECTURE.md con `Tick`~~ **HECHO** | Baja |
-| 28 | Corregir el comentario "fused with step 5" en `Tick` | Baja |
+| 28 | ~~Corregir el comentario "fused with step 5" en `Tick`~~ **HECHO** | Baja |
 | 29 | Validación estadística legacy contra nuevo | Opcional |
 | 30 | Memoria de percepción de sustratos mixtos | Baja |
 | 31 | Semilla de azar opcional para depuración | Baja |
@@ -1013,7 +1013,8 @@ huevo, oviposición).
 > `docs/ARCHITECTURE.md` para que coincida con los pasos de `Engine.Tick`. No cambies el comportamiento.
 **Aceptación.** Cada paso de la lista corresponde a un paso del código, en el mismo orden.
 ---
-## Ítem 28. Corregir el comentario "fused with step 5" en `Engine.Tick`
+## Ítem 28. Corregir el comentario "fused with step 5" en `Engine.Tick` (HECHO)
+**Estado:** hecho. Comentarios de los pasos 4 y 5 de `Engine.Tick` describen las dos pasadas separadas. Sin cambios de comportamiento.
 **Prioridad:** baja. **Depende de:** ítem 27 (hallado allí).
 **Por qué es necesario.** El comentario del paso 4 de `Engine.Tick` dice que Decide está fusionado con
 el paso 5, pero el código ejecuta decidir y establecer interacciones en pasadas separadas.

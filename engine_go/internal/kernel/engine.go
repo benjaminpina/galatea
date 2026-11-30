@@ -757,8 +757,9 @@ func (e *Engine) Tick() {
 		systems.Perceive(ctx, idx)
 	}
 
-	// 4. Decide (fused with step 5). Combat/courtship read the prototype strategy
-	// matrices via the decision context.
+	// 4. Decide (own pass over all agents, completed before step 5 starts).
+	// Combat/courtship read the prototype strategy matrices via the decision
+	// context.
 	dctx := &systems.DecisionContext{
 		Registry:   e.Registry,
 		Eval:       e.Eval,
@@ -768,7 +769,8 @@ func (e *Engine) Tick() {
 		systems.Decide(w, idx, dctx)
 	}
 
-	// 5. Establish interactions.
+	// 5. Establish interactions (second, separate pass over all agents, after
+	// every agent has decided in step 4).
 	for _, idx := range perm {
 		systems.EstablishInteraction(w, idx, e.AgentGrid, e.ResourceGrid)
 	}
