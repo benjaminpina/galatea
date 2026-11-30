@@ -94,21 +94,26 @@ Each simulation tick executes these systems in sequence:
 
 1. Build perception context
 2. Shuffle agent processing order (Fisher-Yates)
-3. Perceive (spatial hash → tendencies + VDecision)
-4. Decide (roulette selection per situation)
+   - 2b. Evaluate reference values once per agent (`refreshRefs`)
+3. Perceive (spatial hash → tendencies + VDecision). Agents in combat or courtship skip perception and only age their memory
+4. Decide (roulette selection per situation; combat and courtship read the strategy matrices)
 5. Establish interactions (find contiguous targets)
-6. Act (execute behaviors: move, feed, signal, oviposit)
+6. Act (execute behaviors: move, feed, signal)
+   - 6b. Oviposition (females that decided to oviposit deposit their retained fertilized eggs)
 7. Charge nutrient costs
 8. Physiological update (age, starvation, old-age death)
 9. Gametogenesis (adults at optimal reserves)
 10. Sperm consumption (females)
-11. Resolve combat dynamics (timeout → retreat)
-12. Resolve courtship dynamics (mutual accept → copulation)
-13. Ontogeny: evaluate eggs + stage transitions
-14. Remove dead agents (swap-and-pop + grid rebuild)
-15. Regenerate resources
-16. Reset agent states for next tick
-17. Record results to write buffer
+11. Resolve combat dynamics (timeout → retreat), then courtship dynamics (mutual accept → copulation)
+12. Ontogeny: egg viability, egg ageing, eclosion, then stage transitions
+13. Remove dead agents (swap-and-pop + grid rebuild, or grid position update if none died)
+14. Regenerate resources
+15. Reset agent states for next tick
+16. Record results to write buffer
+17. `OnTick` callback
+
+The numbering follows the step comments of `Engine.Tick`. Steps 2b and 6b are
+sub-steps with their own comment in the code.
 
 ### Phase order versus the legacy `TProyecto.Itera`
 
