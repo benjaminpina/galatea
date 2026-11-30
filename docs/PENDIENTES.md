@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 11 a 26, 28 a 30, 32 y 33 son hallazgos concretos con archivo y línea aproximada. El ítem 10
-fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 27 es opcional. El ítem 31 cierra con la documentación.
-Los ítems 1 a 25 ya están hechos.
+Los ítems 1 a 9, 11 a 27, 29 a 31, 33 y 34 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 es opcional. El ítem 32 cierra con la documentación.
+Los ítems 1 a 26 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -43,17 +43,18 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 23 | ~~Fórmulas `vdecision.*` que nadie compila~~ **HECHO** | Baja |
 | 24 | ~~Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico~~ **HECHO** | Baja |
 | 25 | ~~Tope configurable del radio dinámico de percepción~~ **HECHO** | Baja |
-| 26 | Documentar el orden de fases | Baja |
-| 27 | Validación estadística legacy contra nuevo | Opcional |
-| 28 | Memoria de percepción de sustratos mixtos | Baja |
-| 29 | Semilla de azar opcional para depuración | Baja |
-| 30 | Orden total en la carga de interacción de agentes y fuentes | Baja |
-| 31 | Actualizar la documentación y las métricas | Final |
-| 32 | Genotipo de los agentes iniciales | Media |
-| 33 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
-| 34 | Exportar e importar matrices de interacción en JSON | Baja |
-| 35 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
-| 36 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
+| 26 | ~~Documentar el orden de fases~~ **HECHO** | Baja |
+| 27 | Alinear la lista "Tick Pipeline" de ARCHITECTURE.md con `Tick` | Baja |
+| 28 | Validación estadística legacy contra nuevo | Opcional |
+| 29 | Memoria de percepción de sustratos mixtos | Baja |
+| 30 | Semilla de azar opcional para depuración | Baja |
+| 31 | Orden total en la carga de interacción de agentes y fuentes | Baja |
+| 32 | Actualizar la documentación y las métricas | Final |
+| 33 | Genotipo de los agentes iniciales | Media |
+| 34 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
+| 35 | Exportar e importar matrices de interacción en JSON | Baja |
+| 36 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
+| 37 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
 
 ---
 
@@ -212,7 +213,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 31 usa estas mediciones).
+documentando cifras (el ítem 32 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -894,8 +895,8 @@ no se probó a mano.
   estaba documentada (ítem 18). `gofmt` aplicado y comentario suelto de `combineLogic` retirado.
 - Tests: `systems/item22_test.go`, `TestRegenerateResources`, contrato de `behavior_index_test.go`.
 - No verificado: el código Dart de exportar/importar solo pasa `flutter analyze` (sin test ni prueba
-  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 34) y la ausencia de
-  test de ida y vuelta (ítem 35).
+  manual); el CLI no tiene tests. Quedan fuera las matrices de interacción (ítem 35) y la ausencia de
+  test de ida y vuelta (ítem 36).
 
 ---
 
@@ -980,7 +981,9 @@ radio efectivo se recorta (test); mediciones antes y después; el editor muestra
 
 ---
 
-## Ítem 26. Documentar el orden de fases
+## Ítem 26. Documentar el orden de fases (HECHO)
+**Estado:** hecho. Comentario en `Engine.Tick` y sección "Phase order versus the legacy `TProyecto.Itera`"
+en `docs/ARCHITECTURE.md`. Sin cambios de comportamiento. De aquí salió el ítem 27.
 
 **Prioridad:** baja. **Depende de:** ítem 10 (H15).
 
@@ -998,15 +1001,25 @@ de fidelidad, pero no está documentado.
 
 ---
 
-## Ítem 27. Validación estadística legacy contra nuevo (opcional)
+## Ítem 27. Alinear la lista "Tick Pipeline" de ARCHITECTURE.md con `Tick`
+**Prioridad:** baja. **Depende de:** ítem 26 (hallado allí).
+**Por qué es necesario.** La lista numerada "Tick Pipeline (17 steps)" de `docs/ARCHITECTURE.md` ya
+no coincide con `Engine.Tick`: agrupa y numera los pasos distinto (combate y cortejo, viabilidad del
+huevo, oviposición).
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: actualiza la lista numerada de
+> `docs/ARCHITECTURE.md` para que coincida con los pasos de `Engine.Tick`. No cambies el comportamiento.
+**Aceptación.** Cada paso de la lista corresponde a un paso del código, en el mismo orden.
+---
+## Ítem 28. Validación estadística legacy contra nuevo (opcional)
 
-**Prioridad:** opcional. **Depende de:** ítems 10 a 26 (necesita saber qué diferencias quedan
+**Prioridad:** opcional. **Depende de:** ítems 10 a 27 (necesita saber qué diferencias quedan
 abiertas para interpretar las discrepancias).
 
 **Por qué va en este lugar.** El criterio del usuario es que los resultados sean
 estadísticamente semejantes al legacy. Hasta ahora la fidelidad se ha verificado por lectura
 de código y tests unitarios, no por comparación de corridas. Comparar antes de cerrar los
-ítems 1 a 26 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
+ítems 1 a 27 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
 FreePascal) se puede compilar y ejecutar en esta máquina.
 
 **Prompt.**
@@ -1026,7 +1039,7 @@ qué no es posible y una alternativa propuesta.
 
 ---
 
-## Ítem 28. Memoria de percepción de sustratos mixtos
+## Ítem 29. Memoria de percepción de sustratos mixtos
 
 **Prioridad:** baja. **Depende de:** decisión del usuario.
 
@@ -1058,7 +1071,7 @@ fija.
 
 ---
 
-## Ítem 29. Semilla de azar opcional para depuración
+## Ítem 30. Semilla de azar opcional para depuración
 
 **Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 10 para no tocar
 código de azar que el repaso vaya a modificar.
@@ -1081,7 +1094,7 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 30. Orden total en la carga de interacción de agentes y fuentes
+## Ítem 31. Orden total en la carga de interacción de agentes y fuentes
 **Prioridad:** baja. **Depende de:** ítem 5.
 **Por qué va en este lugar.** Hallado en el ítem 5. Solo afecta a configuraciones con filas
 duplicadas para el mismo par y conducta, que el editor normalmente no genera. No bloquea nada.
@@ -1096,10 +1109,10 @@ por `rowid`.
 > Agrega un test con dos filas específicas duplicadas para el mismo par y conducta.
 **Aceptación.** Con dos filas duplicadas, siempre gana la de mayor `id`.
 ---
-## Ítem 31. Actualizar la documentación y las métricas
+## Ítem 32. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). Idealmente también del 27 (validación estadística) si se hizo.
+fidelidad). Idealmente también del 28 (validación estadística) si se hizo.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -1112,7 +1125,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
 > y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados del ítem 27 en `docs/validacion/`. Cuenta los tests reales
+> existen, los resultados del ítem 28 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
@@ -1129,13 +1142,13 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 
 ---
 
-## Ítem 32. Genotipo de los agentes iniciales
+## Ítem 33. Genotipo de los agentes iniciales
 
 **Prioridad:** media. **Depende de:** ítem 8 (hallado allí).
 
 **Por qué va en este lugar.** Es una diferencia confirmada que afecta a los resultados de
 todo proyecto con loci, y las fórmulas de reservas iniciales (ítem 8), morfología y longevidad
-leen esas variables. Si el ítem 27 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
+leen esas variables. Si el ítem 28 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
 
 **Por qué es necesario.** `loadAgents` (`world/loader.go`) no asigna genotipo ni dominancia a
 los agentes iniciales: quedan en 0. El legacy fija cada locus continuo y discreto, paterno y
@@ -1156,7 +1169,7 @@ materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `Inserta
 
 ---
 
-## Ítem 33. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
+## Ítem 34. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
 
 **Prioridad:** baja. **Depende de:** ítem 10 (para decidir con el repaso completo) y decisión
 del usuario.
@@ -1186,7 +1199,7 @@ contiguos.
 
 ---
 
-## Ítem 34. Exportar e importar matrices de interacción en JSON
+## Ítem 35. Exportar e importar matrices de interacción en JSON
 
 **Prioridad:** baja. **Depende de:** ítem 22.
 
@@ -1207,9 +1220,9 @@ desconocidas se reportan.
 
 ---
 
-## Ítem 35. Test de ida y vuelta del intercambio JSON en el editor
+## Ítem 36. Test de ida y vuelta del intercambio JSON en el editor
 
-**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 34).
+**Prioridad:** baja. **Depende de:** ítem 22 (y conviene hacerlo junto con el 35).
 
 **Por qué es necesario.** El código Dart de exportar e importar del ítem 22 solo pasó
 `flutter analyze`; no hay test ni prueba manual.
@@ -1222,7 +1235,7 @@ desconocidas se reportan.
 
 **Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.
 ---
-## Ítem 36. Test del diálogo "Project settings" y de la migración Drift v3
+## Ítem 37. Test del diálogo "Project settings" y de la migración Drift v3
 **Prioridad:** baja. **Depende de:** ítem 25.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de

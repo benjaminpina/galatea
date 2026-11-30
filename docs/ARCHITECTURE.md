@@ -110,6 +110,38 @@ Each simulation tick executes these systems in sequence:
 16. Reset agent states for next tick
 17. Record results to write buffer
 
+### Phase order versus the legacy `TProyecto.Itera`
+
+The engine does not reproduce the legacy order of operations step by step. The
+differences are deliberate and are also documented in the comment of
+`Engine.Tick` (`engine_go/internal/kernel/engine.go`).
+
+| Aspect | Legacy (`Itera`, `Proyectos.pas`) | Engine (`Tick`) |
+|---|---|---|
+| Perception order | Carousel: random starting agent, random direction | Random permutation of all agents (Fisher-Yates), new each tick |
+| Decide and interact | One pass in list order, `Decide` then `EstableceInteracciones` per agent | Separate passes over the permutation: all decide, then all establish interactions |
+| Act, costs, physiology | Per agent in list order inside one pass: `Actua`, `CobraNutrimentos`, `Actualiza`, stage evaluation, `Oviposita` | Act and oviposition over the permutation. Then costs, physiology, gametogenesis and sperm consumption as separate passes in index order |
+| Ageing | `IncrementaEdad` at the start of the tick, before perception | Inside the physiological update, after acting |
+| Copulation | Collected during the pass and run after it | Resolved in the courtship resolution phase after physiology |
+| Dead agents | Collected and removed after the pass | Removed after ontogeny, followed by the spatial grid update |
+| Eggs | Perceive, decide, update and evaluate each tick | Viability, ageing and eclosion as separate passes |
+
+Why the differences are acceptable. The fidelity criterion asks for statistically
+similar results, not identical runs, and randomness is part of the model.
+
+- A uniform random permutation includes every start and direction the carousel
+  can produce and removes the bias of a fixed list order.
+- Perception reads the world and writes only the agent's own tendencies, so
+  doing it as a full pass gives every agent the same snapshot of the world.
+- The remaining order effect (an agent that acts earlier in a tick can change
+  what a later one sees) is random in direction and averages out across agents
+  and ticks.
+- Moving ageing after acting shifts every agent by the same phase and does not
+  change rates such as longevity or stage duration in ticks.
+
+Changing the phase order requires updating this section and the comment in
+`Engine.Tick`.
+
 ## Database Schema (per project)
 
 One SQLite file per project containing:

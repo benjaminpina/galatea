@@ -680,6 +680,39 @@ func evalInitialReserve(reg *formulas.Registry, eval *formulas.Evaluator, nutrie
 }
 
 // Tick executes one simulation cycle.
+//
+// Phase order and differences with the legacy TProyecto.Itera (Proyectos.pas).
+// Legacy: a first pass walks the agents with a "carousel" (random starting
+// agent and random direction) doing IncrementaEdad, ProveeValoresReferencia and
+// perception (or combat/courtship dynamics). A second pass, in list order, does
+// Decide + EstableceInteracciones per agent. A third pass, in list order, does
+// Actua, CobraNutrimentos, Actualiza, stage evaluation and Oviposita per agent
+// within the same iteration. Deaths are removed and copulations run after that
+// pass, then eggs are processed.
+//
+// Engine: the carousel is replaced by a full random permutation of the agents
+// (shuffleAgents), reused by perception, decision, interaction, action and
+// oviposition. Phases are separate full passes over all agents: perception,
+// decision, interaction, action, oviposition, then costs, physiology,
+// gametogenesis, sperm consumption, combat/courtship resolution, ontogeny,
+// removal of dead agents, regeneration. Costs, ageing and physiology run in
+// index order after every agent has acted, not interleaved per agent.
+//
+// Why this is statistically acceptable (fidelity criterion: same parameters,
+// statistically similar results, no determinism required):
+//   - Perception only reads state that decision, interaction and action change
+//     later, so a random order of perception is equivalent to the carousel.
+//   - A uniform permutation removes the systematic bias of list order and is a
+//     superset of the carousel orders (any start and direction).
+//   - Separating phases means every agent decides on the same snapshot of the
+//     world, which is what the legacy perception pass already provides; the
+//     only legacy effect lost is that an agent acting early in the list can
+//     alter what a later agent in the same tick sees at the interaction and
+//     action steps, an order effect that is random and averages out.
+//   - Ageing happens after acting instead of before perceiving, which shifts
+//     every agent by the same single phase and does not change rates.
+//
+// Do not change the order of phases without updating docs/ARCHITECTURE.md.
 func (e *Engine) Tick() {
 	w := e.World
 	a := w.Agents
