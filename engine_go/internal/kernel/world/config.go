@@ -12,6 +12,10 @@ type Config struct {
 
 	// NumNutrients is the number of nutrient types defined (0..N).
 	NumNutrients int
+	// NutrientIDToIdx maps a nutrient's database ID to its 0-based index
+	// (its position in the nutrient list). IDs need not be contiguous or start
+	// at 1. Use NutrientIndex instead of computing id-1.
+	NutrientIDToIdx map[int64]int
 
 	// NumLoci is the number of genetic loci defined (0..N).
 	NumLoci int
@@ -125,6 +129,18 @@ func (cfg Config) PerceiverIndexOfProto(female bool, protoID int32) int {
 // database ID, and false if no such substrate exists.
 func (cfg Config) SubstrateIndex(id int64) (int, bool) {
 	idx, ok := cfg.SubstrateIDToIdx[id]
+	return idx, ok
+}
+
+// NutrientIndex returns the 0-based index of the nutrient with the given
+// database ID, and false if no such nutrient exists. A Config without a table
+// (hand-built in tests) falls back to id-1 within [0, NumNutrients).
+func (cfg Config) NutrientIndex(id int64) (int, bool) {
+	if cfg.NutrientIDToIdx == nil {
+		idx := int(id - 1)
+		return idx, idx >= 0 && idx < cfg.NumNutrients
+	}
+	idx, ok := cfg.NutrientIDToIdx[id]
 	return idx, ok
 }
 

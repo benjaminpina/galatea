@@ -108,13 +108,14 @@ func (e *Evaluator) Run(program *vm.Program) (any, error) {
 	return result, nil
 }
 
-// RunInt executes a compiled program and returns the result as int.
+// RunInt executes a compiled program and returns the result as int, rounded
+// to the nearest integer like the legacy Calculate.GetInt (see roundToInt).
 func (e *Evaluator) RunInt(program *vm.Program) (int, error) {
 	result, err := e.Run(program)
 	if err != nil {
 		return 0, err
 	}
-	return toInt(result), nil
+	return roundToInt(result), nil
 }
 
 // RunFloat executes a compiled program and returns the result as float64.

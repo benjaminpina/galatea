@@ -245,7 +245,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			if err := metabRows.Scan(&nutID, &minF, &critF, &optF, &maxF, &initF); err != nil {
 				continue
 			}
-			nIdx := int(nutID - 1)
+			nIdx, ok := w.Config.NutrientIndex(nutID)
+			if !ok {
+				continue
+			}
 			registry.Compile(fmt.Sprintf("metabolism.%d.min", nIdx), minF)
 			registry.Compile(fmt.Sprintf("metabolism.%d.critical", nIdx), critF)
 			registry.Compile(fmt.Sprintf("metabolism.%d.optimal", nIdx), optF)
@@ -300,7 +303,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			if err := costRows.Scan(&behavior, &nutID, &costF); err != nil {
 				continue
 			}
-			nIdx := int(nutID - 1)
+			nIdx, ok := w.Config.NutrientIndex(nutID)
+			if !ok {
+				continue
+			}
 			// Map the editor's behavior name to the engine's numeric behavior
 			// index, then compile under the SAME key reference.go reads
 			// ("behavior_cost.<behaviorIdx>.<nutrientIdx>"). Previously this
@@ -331,8 +337,8 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			if err := feedRows.Scan(&nutID, &gainF); err != nil {
 				continue
 			}
-			nIdx := int(nutID - 1)
-			if nIdx < 0 {
+			nIdx, ok := w.Config.NutrientIndex(nutID)
+			if !ok {
 				continue
 			}
 			registry.Compile(fmt.Sprintf("feeding_gain.%d", nIdx), gainF)
@@ -447,7 +453,10 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			if err := gameteCostRows.Scan(&sex, &nutID, &costF); err != nil {
 				continue
 			}
-			nIdx := int(nutID - 1)
+			nIdx, ok := w.Config.NutrientIndex(nutID)
+			if !ok {
+				continue
+			}
 			registry.Compile(fmt.Sprintf("gamete_cost.%s.%d", sex, nIdx), costF)
 		}
 		err = gameteCostRows.Err()
@@ -1368,8 +1377,8 @@ func buildResourceAttractiveness(
 		if err := rows.Scan(&nutrientID, &perStage, &perProto, &formula, &radiusFormula); err != nil {
 			continue
 		}
-		resourceType := int(nutrientID - 1) // 1-based nutrient id -> 0-based type.
-		if resourceType < 0 {
+		resourceType, ok := cfg.NutrientIndex(nutrientID)
+		if !ok {
 			continue
 		}
 		// NULL perceiver = "Any", expanded to every perceiver; "Any" rows come
@@ -2016,8 +2025,8 @@ func buildStagesFromDB(
 			if err := reqRows.Scan(&stageID, &nutID, &reqF, &costF); err != nil {
 				continue
 			}
-			nIdx := int(nutID - 1)
-			if nIdx < 0 || nIdx >= numNut {
+			nIdx, ok := cfg.NutrientIndex(nutID)
+			if !ok || nIdx >= numNut {
 				continue
 			}
 			if reqByStage[stageID] == nil {
@@ -2202,8 +2211,8 @@ func compileInteractionSources(db *storage.DB, registry *formulas.Registry, cfg 
 		if err := rows.Scan(&nutrientID, &perStage, &perProto, &behaviorIdx, &formula); err != nil {
 			continue
 		}
-		resourceType := int(nutrientID - 1)
-		if resourceType < 0 || behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
+		resourceType, ok := cfg.NutrientIndex(nutrientID)
+		if !ok || behaviorIdx < 0 || behaviorIdx >= cfg.NumBehaviors {
 			continue
 		}
 		for _, p := range resolveIdxOrAll(perStage, perProto, protoMap, all) {

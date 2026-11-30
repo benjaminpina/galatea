@@ -331,6 +331,8 @@ func toFloat64(v any) float64 {
 	}
 }
 
+// toInt truncates toward zero. It is used for formula ARGUMENTS (dice faces,
+// RandInt bounds), where a whole number is expected.
 func toInt(v any) int {
 	switch val := v.(type) {
 	case int:
@@ -348,4 +350,27 @@ func toInt(v any) int {
 	default:
 		return 0
 	}
+}
+
+// roundToInt converts a formula RESULT to an integer by rounding to the
+// nearest value, halves away from zero. Decision (item 41): the legacy turns
+// every integer formula into an integer with Calculate.GetInt, i.e.
+// StrToInt(FormatFloat('0', x)), which rounds; there is no Trunc on formula
+// results anywhere in legacy_pascal. NaN and infinities give 0.
+func roundToInt(v any) int {
+	switch val := v.(type) {
+	case float64:
+		return roundFloat(val)
+	case float32:
+		return roundFloat(float64(val))
+	default:
+		return toInt(v)
+	}
+}
+
+func roundFloat(f float64) int {
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0
+	}
+	return int(math.Round(f))
 }

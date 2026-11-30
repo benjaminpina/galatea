@@ -75,6 +75,10 @@ func loadConfig(db *storage.DB, environmentID int64) (Config, error) {
 		return cfg, err
 	}
 	cfg.NumNutrients = len(nutrients)
+	cfg.NutrientIDToIdx = make(map[int64]int, len(nutrients))
+	for i, n := range nutrients {
+		cfg.NutrientIDToIdx[n.ID] = i
+	}
 
 	// Loci.
 	locRepo := storage.NewLocusRepo(db)
@@ -281,10 +285,14 @@ func loadResources(db *storage.DB, w *World, environmentID int64) error {
 		return err
 	}
 	for _, s := range sources {
+		nutIdx, ok := w.Config.NutrientIndex(s.NutrientID)
+		if !ok {
+			return fmt.Errorf("source references unknown nutrient id %d", s.NutrientID)
+		}
 		idx := reserveResourceSlot(w)
 		w.Resources.PosX[idx] = float64(s.PosX)
 		w.Resources.PosY[idx] = float64(s.PosY)
-		w.Resources.TypeID[idx] = int32(s.NutrientID - 1) // 1-based nutrient ID to 0-based index.
+		w.Resources.TypeID[idx] = int32(nutIdx)
 		w.Resources.Level[idx] = int32(s.Level)
 		w.Resources.MaxLevel[idx] = int32(s.MaxLevel)
 		w.Resources.Quality[idx] = int32(s.Quality)
