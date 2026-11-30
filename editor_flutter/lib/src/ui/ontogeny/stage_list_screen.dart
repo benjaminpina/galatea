@@ -77,7 +77,7 @@ class StageListScreen extends ConsumerWidget {
     final nameCtrl = TextEditingController();
     final cyclesCtrl = TextEditingController(text: '100');
     final cond1Ctrl = TextEditingController(text: '0');
-    final cond1OpCtrl = TextEditingController(text: '>');
+    var cond1Op = '>';
     final cond1ValCtrl = TextEditingController(text: '0');
     var logicCyclesReqs = 'AND';
 
@@ -113,11 +113,20 @@ class StageListScreen extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: cond1OpCtrl,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: cond1Op,
                         decoration: const InputDecoration(
                           labelText: 'Operator',
                         ),
+                        items: const [
+                          DropdownMenuItem(value: '>', child: Text('>')),
+                          DropdownMenuItem(value: '>=', child: Text('>=')),
+                          DropdownMenuItem(value: '<', child: Text('<')),
+                          DropdownMenuItem(value: '<=', child: Text('<=')),
+                          DropdownMenuItem(value: '==', child: Text('==')),
+                          DropdownMenuItem(value: '!=', child: Text('!=')),
+                        ],
+                        onChanged: (v) => setState(() => cond1Op = v ?? '>'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -176,7 +185,7 @@ class StageListScreen extends ConsumerWidget {
         sortOrder: Value(existing.length + 1),
         cyclesFormula: Value(cyclesCtrl.text.trim()),
         condition1Formula: Value(cond1Ctrl.text.trim()),
-        condition1Op: Value(cond1OpCtrl.text.trim()),
+        condition1Op: Value(cond1Op),
         condition1Value: Value(double.tryParse(cond1ValCtrl.text) ?? 0),
         logicCyclesReqs: Value(logicCyclesReqs),
       ),

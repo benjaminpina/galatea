@@ -1430,7 +1430,7 @@ normaliza el operador antes de llegar a `evalLogic`. Descubierto al hacer el ít
 **Aceptación.** Un criterio con `!=` asigna el prototipo cuando la fórmula difiere del umbral. Tests
 de los seis operadores del editor.
 ---
-## Ítem 46b. Operador libre en el diálogo de condiciones de estadio
+## Ítem 46b. Operador libre en el diálogo de condiciones de estadio (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 46.
 **Por qué es necesario.** `stage_list_screen.dart` (~117) pide el operador de las condiciones 1 y 2 en un
 `TextField`. Un valor mal escrito se evalúa como igualdad en el motor sin avisar.
