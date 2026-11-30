@@ -300,6 +300,10 @@ func loadResources(db *storage.DB, w *World, environmentID int64) error {
 		w.Resources.MaxLevel[idx] = int32(o.Capacity) // Site capacity.
 		w.Resources.Quality[idx] = int32(o.Quality)
 		w.Resources.RegenRate[idx] = 1.0 // Egg count does not "regenerate".
+		if w.SiteEggViability == nil {
+			w.SiteEggViability = make(map[int]SiteEggFormulas)
+		}
+		w.SiteEggViability[idx] = SiteEggFormulas{Survive: o.EggSurviveFormula, Die: o.EggDieFormula}
 		w.Resources.Count++
 	}
 

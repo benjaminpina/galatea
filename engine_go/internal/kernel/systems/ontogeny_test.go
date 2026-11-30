@@ -155,7 +155,7 @@ func TestEvaluateStageTransition_Advances(t *testing.T) {
 	idx := w.AddAgent()
 	a := w.Agents
 	a.StageID[idx] = 1                      // In stage 1 (larva).
-	a.TimeInStage[idx] = 25                 // >= 20 required.
+	a.Age[idx] = 25                         // >= 20 required.
 	a.Reserves[idx*cfg.NumNutrients+0] = 50 // >= 10 required.
 	a.Reserves[idx*cfg.NumNutrients+1] = 50
 	a.Sex[idx] = world.SexFemale
@@ -209,7 +209,7 @@ func TestEvaluateStageTransition_NotReady(t *testing.T) {
 	idx := w.AddAgent()
 	a := w.Agents
 	a.StageID[idx] = 1
-	a.TimeInStage[idx] = 5 // < 20 required.
+	a.Age[idx] = 5 // < 20 required.
 	a.Reserves[idx*cfg.NumNutrients+0] = 50
 	a.Reserves[idx*cfg.NumNutrients+1] = 50
 
@@ -247,7 +247,7 @@ func TestEvaluateStageTransition_AdvancesToNextStage(t *testing.T) {
 	idx := w.AddAgent()
 	a := w.Agents
 	a.StageID[idx] = 0
-	a.TimeInStage[idx] = 6 // >= 5 for stage 0.
+	a.Age[idx] = 6 // >= 5 for stage 0.
 	a.Reserves[idx*cfg.NumNutrients+0] = 50
 	a.Reserves[idx*cfg.NumNutrients+1] = 50
 
@@ -361,13 +361,13 @@ func TestResolveCourtshipDynamics_MutualAcceptance(t *testing.T) {
 	if a.Situation[male] != world.SituationRegular {
 		t.Fatalf("male should be regular after copulation, got %d", a.Situation[male])
 	}
-	// 2 packs transferred; fertilization (target 5, capped by 2 packs)
-	// consumes both packs and produces 2 retained fertilized eggs.
-	if a.SpermPackCount(female) != 0 {
-		t.Fatalf("female should have 0 sperm packs after fertilization, got %d", a.SpermPackCount(female))
+	// 2 packs transferred; fertilization (target 5 of 10 gametes) keeps both
+	// packs (item 19.1) and produces 5 retained fertilized eggs.
+	if a.SpermPackCount(female) != 2 {
+		t.Fatalf("female should keep 2 sperm packs after fertilization, got %d", a.SpermPackCount(female))
 	}
-	if a.FertilizedCount(female) != 2 {
-		t.Fatalf("female should have 2 fertilized eggs, got %d", a.FertilizedCount(female))
+	if a.FertilizedCount(female) != 5 {
+		t.Fatalf("female should have 5 fertilized eggs, got %d", a.FertilizedCount(female))
 	}
 }
 
@@ -634,8 +634,8 @@ func TestStageTransitionCustomConditionBlocks(t *testing.T) {
 	idx := w.AddAgent()
 	a := w.Agents
 	a.StageID[idx] = 0
-	a.TimeInStage[idx] = 10 // cycles met
-	a.Age[idx] = 50         // condition Age > 100 → FALSE
+	a.Age[idx] = 10 // cycles met
+	a.Age[idx] = 50 // condition Age > 100 → FALSE
 
 	if EvaluateStageTransition(w, idx, ontCfg) {
 		t.Fatal("should not transition: custom condition (Age>100) fails and logic is AND")
@@ -743,7 +743,7 @@ func TestNextStageLinkedBranchSelected(t *testing.T) {
 	a := w.Agents
 	a.Sex[idx] = world.SexMale
 	a.StageID[idx] = 0
-	a.TimeInStage[idx] = 5 // meets stage 0's cycle requirement
+	a.Age[idx] = 5 // meets stage 0's cycle requirement
 
 	// Age 50: proto 0 (Age>100) fails, proto 1 (Age>0) passes → assigned proto 1
 	// → its linked branch is stage 2.
@@ -772,7 +772,7 @@ func TestNextStageLinkedBranchOther(t *testing.T) {
 	a := w.Agents
 	a.Sex[idx] = world.SexMale
 	a.StageID[idx] = 0
-	a.TimeInStage[idx] = 5
+	a.Age[idx] = 5
 
 	// Age 150: proto 0 (Age>100) passes → assigned proto 0 → branch is stage 1.
 	a.Age[idx] = 150
@@ -812,7 +812,7 @@ func TestNextStageUnlinkedLinearAdvance(t *testing.T) {
 	a := w.Agents
 	a.Sex[idx] = world.SexMale
 	a.StageID[idx] = 0
-	a.TimeInStage[idx] = 5
+	a.Age[idx] = 5
 
 	if !EvaluateStageTransition(w, idx, ontCfg) {
 		t.Fatal("expected a transition")

@@ -73,4 +73,23 @@ void main() {
     )..where((t) => t.id.equals(id))).getSingle();
     expect(row.prototypeId, isNull);
   });
+
+  test('oviposition sites default to eggs that always survive', () async {
+    final e = await db
+        .into(db.environments)
+        .insert(EnvironmentsCompanion.insert(name: 'E', width: 5, height: 5));
+    await db
+        .into(db.environmentOvipositionSites)
+        .insert(
+          EnvironmentOvipositionSitesCompanion.insert(
+            environmentId: e,
+            name: 'S',
+            posX: 1,
+            posY: 1,
+          ),
+        );
+    final site = (await db.select(db.environmentOvipositionSites).get()).single;
+    expect(site.eggSurviveFormula, '1');
+    expect(site.eggDieFormula, '0');
+  });
 }

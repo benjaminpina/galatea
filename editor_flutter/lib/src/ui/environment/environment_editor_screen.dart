@@ -195,6 +195,8 @@ class _EnvironmentEditorScreenState
             name: o.name,
             quality: o.quality,
             capacity: o.capacity,
+            eggSurviveFormula: o.eggSurviveFormula,
+            eggDieFormula: o.eggDieFormula,
           ),
         )
         .toList();
@@ -345,6 +347,8 @@ class _EnvironmentEditorScreenState
               name: o.name,
               quality: o.quality,
               capacity: o.capacity,
+              eggSurviveFormula: o.eggSurviveFormula,
+              eggDieFormula: o.eggDieFormula,
             ),
           )
           .toList();

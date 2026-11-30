@@ -52,6 +52,10 @@ func Open(dbPath string) (*DB, error) {
 		conn.Close()
 		return nil, err
 	}
+	if err := db.ensureColumns(); err != nil {
+		conn.Close()
+		return nil, err
+	}
 
 	return db, nil
 }
@@ -73,6 +77,10 @@ func OpenMemory() (*DB, error) {
 	}
 
 	if err := db.migrate(); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	if err := db.ensureColumns(); err != nil {
 		conn.Close()
 		return nil, err
 	}
@@ -184,4 +192,51 @@ func (db *DB) SchemaVersion() (int, error) {
 		return 0, fmt.Errorf("storage: get schema version: %w", err)
 	}
 	return version, nil
+}
+
+// ensureColumns adds columns introduced after a database was created. The
+// editor creates the file with its own schema, so a numbered SQL migration
+// (ALTER TABLE ... ADD COLUMN) would fail on databases that already have the
+// column. Each addition is checked first, which makes this idempotent.
+func (db *DB) ensureColumns() error {
+	additions := []struct{ table, column, ddl string }{
+		{"environment_oviposition_sites", "egg_survive_formula", "TEXT NOT NULL DEFAULT '1'"},
+		{"environment_oviposition_sites", "egg_die_formula", "TEXT NOT NULL DEFAULT '0'"},
+	}
+	for _, add := range additions {
+		has, err := db.hasColumn(add.table, add.column)
+		if err != nil {
+			return err
+		}
+		if has {
+			continue
+		}
+		stmt := "ALTER TABLE " + add.table + " ADD COLUMN " + add.column + " " + add.ddl
+		if _, err := db.Conn.Exec(stmt); err != nil {
+			return fmt.Errorf("storage: add column %s.%s: %w", add.table, add.column, err)
+		}
+	}
+	return nil
+}
+
+// hasColumn reports whether the table has the named column.
+func (db *DB) hasColumn(table, column string) (bool, error) {
+	rows, err := db.Conn.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return false, fmt.Errorf("storage: table_info %s: %w", table, err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, ctype string
+		var notnull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return false, fmt.Errorf("storage: table_info %s scan: %w", table, err)
+		}
+		if name == column {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
 }

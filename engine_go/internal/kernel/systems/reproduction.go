@@ -265,10 +265,11 @@ func FertilizeGametes(w *world.World, femaleIdx int, count int32, cfg Reproducti
 		}
 		a.AddFertilizedEgg(femaleIdx, egg)
 
-		// Consume one gamete and one sperm pack (mirrors the legacy, where each
-		// fertilization retires a gamete from the gonad and uses up a pack).
+		// Consume one gamete only. Decision (item 19.1): as in the legacy
+		// (FertilizaCantidad: Gonada.Retira(1)), fertilizing does NOT retire the
+		// sperm pack. Packs are depleted by SpermConsumption (metabolism and
+		// paternity degradation), so one pack can fertilize many eggs.
 		a.GametesCount[femaleIdx]--
-		a.RemoveSpermPack(femaleIdx, p)
 
 		fertilized++
 	}
@@ -317,15 +318,22 @@ func Oviposit(w *world.World, femaleIdx int, cfg ReproductionConfig, genCfg Gene
 	}
 
 	eggsToLay := cfg.EggsPerCycle
-	if available := a.FertilizedCount(femaleIdx); eggsToLay > available {
-		eggsToLay = available
-	}
 	// A site bounds the batch by its free capacity; a carrier agent has no cap
 	// (the legacy Acarreados is unbounded).
 	if !carrierIsAgent {
 		if freeCap := r.MaxLevel[target] - r.Level[target]; eggsToLay > freeCap {
 			eggsToLay = freeCap
 		}
+	}
+	// Decision (item 19.1, legacy Ovipositar): fertilization on demand. If the
+	// female retains fewer fertilized eggs than she is about to lay, the
+	// missing ones are fertilized now, bounded by her gametes and only if she
+	// holds sperm (FertilizeGametes checks both).
+	if missing := eggsToLay - a.FertilizedCount(femaleIdx); missing > 0 {
+		FertilizeGametes(w, femaleIdx, missing, cfg, genCfg)
+	}
+	if available := a.FertilizedCount(femaleIdx); eggsToLay > available {
+		eggsToLay = available
 	}
 	if eggsToLay <= 0 {
 		return 0

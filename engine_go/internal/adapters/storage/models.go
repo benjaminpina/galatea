@@ -116,6 +116,11 @@ type OvipositionSite struct {
 	PosY          int
 	Quality       int
 	Capacity      int
+	// EggSurviveFormula and EggDieFormula are the weights of the per-tick
+	// survive/die roulette of the eggs laid in this site (defaults "1" and "0":
+	// always survive).
+	EggSurviveFormula string
+	EggDieFormula     string
 }
 
 // EnvironmentAgent represents an initial agent in the environment.

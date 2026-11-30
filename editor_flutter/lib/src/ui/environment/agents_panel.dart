@@ -826,7 +826,7 @@ class _StageTile extends ConsumerWidget {
       visualDensity: VisualDensity.compact,
       title: Text(stage.name, style: const TextStyle(fontSize: 12)),
       subtitle: Text(
-        'Cycles: ${stage.cyclesFormula}',
+        'Until age: ${stage.cyclesFormula}',
         style: const TextStyle(fontSize: 10),
       ),
       trailing: Row(

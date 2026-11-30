@@ -944,7 +944,12 @@ func applyFilters(ctx *PerceptionContext, idx int) {
 		hasCarrier := hasContender || (ctx.ResourceGrid != nil &&
 			contiguousSource(w, a.PosX[idx], a.PosY[idx], a.Direction[idx],
 				world.ResourceTypeOvipositionSite, true, true, ctx.ResourceGrid) >= 0)
-		if a.Sex[idx] == world.SexMale || a.FertilizedCount(idx) == 0 || !hasCarrier {
+		// Decision (item 19.1): the legacy fertilizes on demand when laying, so
+		// a female can lay if she retains fertilized eggs OR can fertilize some
+		// now (unfertilized gametes and stored sperm packs).
+		canLay := a.FertilizedCount(idx) > 0 ||
+			(a.GametesCount[idx] > 0 && len(a.SpermPacks[idx]) > 0)
+		if a.Sex[idx] == world.SexMale || !canLay || !hasCarrier {
 			a.VDecision[vdBase+ovipositIdx] = 0
 		}
 	}

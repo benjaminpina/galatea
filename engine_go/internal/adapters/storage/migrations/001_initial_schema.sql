@@ -401,7 +401,11 @@ CREATE TABLE IF NOT EXISTS environment_oviposition_sites (
     pos_x            INTEGER NOT NULL,
     pos_y            INTEGER NOT NULL,
     quality          INTEGER NOT NULL DEFAULT 10,
-    capacity         INTEGER NOT NULL DEFAULT 50
+    capacity         INTEGER NOT NULL DEFAULT 50,
+    -- Egg viability weights (legacy dynamic-matrix cells [5,1,2] and [5,1,12]):
+    -- each tick an egg in this site picks survive or die by weighted roulette.
+    egg_survive_formula TEXT NOT NULL DEFAULT '1',
+    egg_die_formula     TEXT NOT NULL DEFAULT '0'
 );
 
 -- Initial agent population.

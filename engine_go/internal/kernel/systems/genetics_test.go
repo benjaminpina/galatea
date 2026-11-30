@@ -226,7 +226,7 @@ func TestGameteReserveConservation(t *testing.T) {
 		GameteCosts:        []int32{5, 5},
 		FractionFertilized: 1.0,
 		EggFraction:        0.2, // mother keeps 20%; egg gets 80% of the ovum.
-		EggsPerCycle:       10,
+		EggsPerCycle:       1,
 		MaleRatio:          50,
 		FemaleRatio:        50,
 	}
@@ -347,16 +347,16 @@ func TestCopulate(t *testing.T) {
 	if w.Agents.GametesCount[male] != 2 {
 		t.Fatalf("male gametes: expected 2, got %d", w.Agents.GametesCount[male])
 	}
-	// Copulate transfers 3 packs, then fertilizes: target = 8 gametes * 0.5 = 4,
-	// but capped by the 3 available packs, so 3 gametes get fertilized and all
-	// 3 packs are consumed (each fertilization uses one pack).
-	if w.Agents.SpermPackCount(female) != 0 {
-		t.Fatalf("expected 0 packs after copulate+fertilize, got %d", w.Agents.SpermPackCount(female))
+	// Copulate transfers 3 packs, then fertilizes: target = 8 gametes * 0.5 = 4.
+	// Fertilizing does not retire packs (legacy, item 19.1), so all 3 remain
+	// and 4 gametes are fertilized.
+	if w.Agents.SpermPackCount(female) != 3 {
+		t.Fatalf("expected 3 packs kept after copulate+fertilize, got %d", w.Agents.SpermPackCount(female))
 	}
-	// 3 retained fertilized eggs, each carrying a crossed genotype from the
+	// 4 retained fertilized eggs, each carrying a crossed genotype from the
 	// donor male, with a sex and a recorded sire.
-	if w.Agents.FertilizedCount(female) != 3 {
-		t.Fatalf("female fertilized: expected 3, got %d", w.Agents.FertilizedCount(female))
+	if w.Agents.FertilizedCount(female) != 4 {
+		t.Fatalf("female fertilized: expected 4, got %d", w.Agents.FertilizedCount(female))
 	}
 	for i, egg := range w.Agents.FertilizedEggs[female] {
 		if len(egg.GenotypeCont) != cfg.NumLoci*2 {
@@ -369,9 +369,9 @@ func TestCopulate(t *testing.T) {
 			t.Fatalf("fertilized egg %d: expected sire %q, got %q", i, donorID(male), egg.Donor)
 		}
 	}
-	// Female: 8 - 3 fertilized = 5 unfertilized gametes remaining.
-	if w.Agents.GametesCount[female] != 5 {
-		t.Fatalf("female gametes: expected 5, got %d", w.Agents.GametesCount[female])
+	// Female: 8 - 4 fertilized = 4 unfertilized gametes remaining.
+	if w.Agents.GametesCount[female] != 4 {
+		t.Fatalf("female gametes: expected 4, got %d", w.Agents.GametesCount[female])
 	}
 	// Both back to regular.
 	if w.Agents.Situation[male] != world.SituationRegular {

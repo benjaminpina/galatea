@@ -112,10 +112,18 @@ func (r *EnvironmentRepo) ListSources(environmentID int64) ([]EnvironmentSource,
 
 // PlaceOvipositionSite adds an oviposition site to an environment.
 func (r *EnvironmentRepo) PlaceOvipositionSite(o *OvipositionSite) (int64, error) {
+	survive, die := o.EggSurviveFormula, o.EggDieFormula
+	if survive == "" {
+		survive = "1"
+	}
+	if die == "" {
+		die = "0"
+	}
 	res, err := r.db.Conn.Exec(
-		`INSERT INTO environment_oviposition_sites (environment_id, name, pos_x, pos_y, quality, capacity)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
-		o.EnvironmentID, o.Name, o.PosX, o.PosY, o.Quality, o.Capacity,
+		`INSERT INTO environment_oviposition_sites
+		   (environment_id, name, pos_x, pos_y, quality, capacity, egg_survive_formula, egg_die_formula)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		o.EnvironmentID, o.Name, o.PosX, o.PosY, o.Quality, o.Capacity, survive, die,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("oviposition site place: %w", err)
@@ -126,7 +134,8 @@ func (r *EnvironmentRepo) PlaceOvipositionSite(o *OvipositionSite) (int64, error
 // ListOvipositionSites returns all oviposition sites in an environment.
 func (r *EnvironmentRepo) ListOvipositionSites(environmentID int64) ([]OvipositionSite, error) {
 	rows, err := r.db.Conn.Query(
-		`SELECT id, environment_id, name, pos_x, pos_y, quality, capacity
+		`SELECT id, environment_id, name, pos_x, pos_y, quality, capacity,
+		        egg_survive_formula, egg_die_formula
 		 FROM environment_oviposition_sites WHERE environment_id = ? ORDER BY id`, environmentID,
 	)
 	if err != nil {
@@ -137,7 +146,8 @@ func (r *EnvironmentRepo) ListOvipositionSites(environmentID int64) ([]Ovipositi
 	var sites []OvipositionSite
 	for rows.Next() {
 		var o OvipositionSite
-		if err := rows.Scan(&o.ID, &o.EnvironmentID, &o.Name, &o.PosX, &o.PosY, &o.Quality, &o.Capacity); err != nil {
+		if err := rows.Scan(&o.ID, &o.EnvironmentID, &o.Name, &o.PosX, &o.PosY, &o.Quality, &o.Capacity,
+			&o.EggSurviveFormula, &o.EggDieFormula); err != nil {
 			return nil, fmt.Errorf("oviposition site scan: %w", err)
 		}
 		sites = append(sites, o)

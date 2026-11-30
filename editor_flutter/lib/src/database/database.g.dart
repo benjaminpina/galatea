@@ -7775,6 +7775,31 @@ class $EnvironmentOvipositionSitesTable extends EnvironmentOvipositionSites
     requiredDuringInsert: false,
     defaultValue: const Constant(50),
   );
+  static const VerificationMeta _eggSurviveFormulaMeta = const VerificationMeta(
+    'eggSurviveFormula',
+  );
+  @override
+  late final GeneratedColumn<String> eggSurviveFormula =
+      GeneratedColumn<String>(
+        'egg_survive_formula',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('1'),
+      );
+  static const VerificationMeta _eggDieFormulaMeta = const VerificationMeta(
+    'eggDieFormula',
+  );
+  @override
+  late final GeneratedColumn<String> eggDieFormula = GeneratedColumn<String>(
+    'egg_die_formula',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('0'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7784,6 +7809,8 @@ class $EnvironmentOvipositionSitesTable extends EnvironmentOvipositionSites
     posY,
     quality,
     capacity,
+    eggSurviveFormula,
+    eggDieFormula,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7847,6 +7874,24 @@ class $EnvironmentOvipositionSitesTable extends EnvironmentOvipositionSites
         capacity.isAcceptableOrUnknown(data['capacity']!, _capacityMeta),
       );
     }
+    if (data.containsKey('egg_survive_formula')) {
+      context.handle(
+        _eggSurviveFormulaMeta,
+        eggSurviveFormula.isAcceptableOrUnknown(
+          data['egg_survive_formula']!,
+          _eggSurviveFormulaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('egg_die_formula')) {
+      context.handle(
+        _eggDieFormulaMeta,
+        eggDieFormula.isAcceptableOrUnknown(
+          data['egg_die_formula']!,
+          _eggDieFormulaMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -7887,6 +7932,14 @@ class $EnvironmentOvipositionSitesTable extends EnvironmentOvipositionSites
         DriftSqlType.int,
         data['${effectivePrefix}capacity'],
       )!,
+      eggSurviveFormula: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}egg_survive_formula'],
+      )!,
+      eggDieFormula: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}egg_die_formula'],
+      )!,
     );
   }
 
@@ -7905,6 +7958,11 @@ class EnvironmentOvipositionSite extends DataClass
   final int posY;
   final int quality;
   final int capacity;
+
+  /// Egg viability weights: each tick an egg in this site picks survive or die
+  /// by weighted roulette (legacy dynamic-matrix cells [5,1,2] and [5,1,12]).
+  final String eggSurviveFormula;
+  final String eggDieFormula;
   const EnvironmentOvipositionSite({
     required this.id,
     required this.environmentId,
@@ -7913,6 +7971,8 @@ class EnvironmentOvipositionSite extends DataClass
     required this.posY,
     required this.quality,
     required this.capacity,
+    required this.eggSurviveFormula,
+    required this.eggDieFormula,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7924,6 +7984,8 @@ class EnvironmentOvipositionSite extends DataClass
     map['pos_y'] = Variable<int>(posY);
     map['quality'] = Variable<int>(quality);
     map['capacity'] = Variable<int>(capacity);
+    map['egg_survive_formula'] = Variable<String>(eggSurviveFormula);
+    map['egg_die_formula'] = Variable<String>(eggDieFormula);
     return map;
   }
 
@@ -7936,6 +7998,8 @@ class EnvironmentOvipositionSite extends DataClass
       posY: Value(posY),
       quality: Value(quality),
       capacity: Value(capacity),
+      eggSurviveFormula: Value(eggSurviveFormula),
+      eggDieFormula: Value(eggDieFormula),
     );
   }
 
@@ -7952,6 +8016,8 @@ class EnvironmentOvipositionSite extends DataClass
       posY: serializer.fromJson<int>(json['posY']),
       quality: serializer.fromJson<int>(json['quality']),
       capacity: serializer.fromJson<int>(json['capacity']),
+      eggSurviveFormula: serializer.fromJson<String>(json['eggSurviveFormula']),
+      eggDieFormula: serializer.fromJson<String>(json['eggDieFormula']),
     );
   }
   @override
@@ -7965,6 +8031,8 @@ class EnvironmentOvipositionSite extends DataClass
       'posY': serializer.toJson<int>(posY),
       'quality': serializer.toJson<int>(quality),
       'capacity': serializer.toJson<int>(capacity),
+      'eggSurviveFormula': serializer.toJson<String>(eggSurviveFormula),
+      'eggDieFormula': serializer.toJson<String>(eggDieFormula),
     };
   }
 
@@ -7976,6 +8044,8 @@ class EnvironmentOvipositionSite extends DataClass
     int? posY,
     int? quality,
     int? capacity,
+    String? eggSurviveFormula,
+    String? eggDieFormula,
   }) => EnvironmentOvipositionSite(
     id: id ?? this.id,
     environmentId: environmentId ?? this.environmentId,
@@ -7984,6 +8054,8 @@ class EnvironmentOvipositionSite extends DataClass
     posY: posY ?? this.posY,
     quality: quality ?? this.quality,
     capacity: capacity ?? this.capacity,
+    eggSurviveFormula: eggSurviveFormula ?? this.eggSurviveFormula,
+    eggDieFormula: eggDieFormula ?? this.eggDieFormula,
   );
   EnvironmentOvipositionSite copyWithCompanion(
     EnvironmentOvipositionSitesCompanion data,
@@ -7998,6 +8070,12 @@ class EnvironmentOvipositionSite extends DataClass
       posY: data.posY.present ? data.posY.value : this.posY,
       quality: data.quality.present ? data.quality.value : this.quality,
       capacity: data.capacity.present ? data.capacity.value : this.capacity,
+      eggSurviveFormula: data.eggSurviveFormula.present
+          ? data.eggSurviveFormula.value
+          : this.eggSurviveFormula,
+      eggDieFormula: data.eggDieFormula.present
+          ? data.eggDieFormula.value
+          : this.eggDieFormula,
     );
   }
 
@@ -8010,14 +8088,25 @@ class EnvironmentOvipositionSite extends DataClass
           ..write('posX: $posX, ')
           ..write('posY: $posY, ')
           ..write('quality: $quality, ')
-          ..write('capacity: $capacity')
+          ..write('capacity: $capacity, ')
+          ..write('eggSurviveFormula: $eggSurviveFormula, ')
+          ..write('eggDieFormula: $eggDieFormula')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, environmentId, name, posX, posY, quality, capacity);
+  int get hashCode => Object.hash(
+    id,
+    environmentId,
+    name,
+    posX,
+    posY,
+    quality,
+    capacity,
+    eggSurviveFormula,
+    eggDieFormula,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -8028,7 +8117,9 @@ class EnvironmentOvipositionSite extends DataClass
           other.posX == this.posX &&
           other.posY == this.posY &&
           other.quality == this.quality &&
-          other.capacity == this.capacity);
+          other.capacity == this.capacity &&
+          other.eggSurviveFormula == this.eggSurviveFormula &&
+          other.eggDieFormula == this.eggDieFormula);
 }
 
 class EnvironmentOvipositionSitesCompanion
@@ -8040,6 +8131,8 @@ class EnvironmentOvipositionSitesCompanion
   final Value<int> posY;
   final Value<int> quality;
   final Value<int> capacity;
+  final Value<String> eggSurviveFormula;
+  final Value<String> eggDieFormula;
   const EnvironmentOvipositionSitesCompanion({
     this.id = const Value.absent(),
     this.environmentId = const Value.absent(),
@@ -8048,6 +8141,8 @@ class EnvironmentOvipositionSitesCompanion
     this.posY = const Value.absent(),
     this.quality = const Value.absent(),
     this.capacity = const Value.absent(),
+    this.eggSurviveFormula = const Value.absent(),
+    this.eggDieFormula = const Value.absent(),
   });
   EnvironmentOvipositionSitesCompanion.insert({
     this.id = const Value.absent(),
@@ -8057,6 +8152,8 @@ class EnvironmentOvipositionSitesCompanion
     required int posY,
     this.quality = const Value.absent(),
     this.capacity = const Value.absent(),
+    this.eggSurviveFormula = const Value.absent(),
+    this.eggDieFormula = const Value.absent(),
   }) : environmentId = Value(environmentId),
        name = Value(name),
        posX = Value(posX),
@@ -8069,6 +8166,8 @@ class EnvironmentOvipositionSitesCompanion
     Expression<int>? posY,
     Expression<int>? quality,
     Expression<int>? capacity,
+    Expression<String>? eggSurviveFormula,
+    Expression<String>? eggDieFormula,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -8078,6 +8177,8 @@ class EnvironmentOvipositionSitesCompanion
       if (posY != null) 'pos_y': posY,
       if (quality != null) 'quality': quality,
       if (capacity != null) 'capacity': capacity,
+      if (eggSurviveFormula != null) 'egg_survive_formula': eggSurviveFormula,
+      if (eggDieFormula != null) 'egg_die_formula': eggDieFormula,
     });
   }
 
@@ -8089,6 +8190,8 @@ class EnvironmentOvipositionSitesCompanion
     Value<int>? posY,
     Value<int>? quality,
     Value<int>? capacity,
+    Value<String>? eggSurviveFormula,
+    Value<String>? eggDieFormula,
   }) {
     return EnvironmentOvipositionSitesCompanion(
       id: id ?? this.id,
@@ -8098,6 +8201,8 @@ class EnvironmentOvipositionSitesCompanion
       posY: posY ?? this.posY,
       quality: quality ?? this.quality,
       capacity: capacity ?? this.capacity,
+      eggSurviveFormula: eggSurviveFormula ?? this.eggSurviveFormula,
+      eggDieFormula: eggDieFormula ?? this.eggDieFormula,
     );
   }
 
@@ -8125,6 +8230,12 @@ class EnvironmentOvipositionSitesCompanion
     if (capacity.present) {
       map['capacity'] = Variable<int>(capacity.value);
     }
+    if (eggSurviveFormula.present) {
+      map['egg_survive_formula'] = Variable<String>(eggSurviveFormula.value);
+    }
+    if (eggDieFormula.present) {
+      map['egg_die_formula'] = Variable<String>(eggDieFormula.value);
+    }
     return map;
   }
 
@@ -8137,7 +8248,9 @@ class EnvironmentOvipositionSitesCompanion
           ..write('posX: $posX, ')
           ..write('posY: $posY, ')
           ..write('quality: $quality, ')
-          ..write('capacity: $capacity')
+          ..write('capacity: $capacity, ')
+          ..write('eggSurviveFormula: $eggSurviveFormula, ')
+          ..write('eggDieFormula: $eggDieFormula')
           ..write(')'))
         .toString();
   }
@@ -26858,6 +26971,8 @@ typedef $$EnvironmentOvipositionSitesTableCreateCompanionBuilder =
       required int posY,
       Value<int> quality,
       Value<int> capacity,
+      Value<String> eggSurviveFormula,
+      Value<String> eggDieFormula,
     });
 typedef $$EnvironmentOvipositionSitesTableUpdateCompanionBuilder =
     EnvironmentOvipositionSitesCompanion Function({
@@ -26868,6 +26983,8 @@ typedef $$EnvironmentOvipositionSitesTableUpdateCompanionBuilder =
       Value<int> posY,
       Value<int> quality,
       Value<int> capacity,
+      Value<String> eggSurviveFormula,
+      Value<String> eggDieFormula,
     });
 
 final class $$EnvironmentOvipositionSitesTableReferences
@@ -26942,6 +27059,16 @@ class $$EnvironmentOvipositionSitesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get eggSurviveFormula => $composableBuilder(
+    column: $table.eggSurviveFormula,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eggDieFormula => $composableBuilder(
+    column: $table.eggDieFormula,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$EnvironmentsTableFilterComposer get environmentId {
     final $$EnvironmentsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -27005,6 +27132,16 @@ class $$EnvironmentOvipositionSitesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get eggSurviveFormula => $composableBuilder(
+    column: $table.eggSurviveFormula,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eggDieFormula => $composableBuilder(
+    column: $table.eggDieFormula,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$EnvironmentsTableOrderingComposer get environmentId {
     final $$EnvironmentsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -27055,6 +27192,16 @@ class $$EnvironmentOvipositionSitesTableAnnotationComposer
 
   GeneratedColumn<int> get capacity =>
       $composableBuilder(column: $table.capacity, builder: (column) => column);
+
+  GeneratedColumn<String> get eggSurviveFormula => $composableBuilder(
+    column: $table.eggSurviveFormula,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get eggDieFormula => $composableBuilder(
+    column: $table.eggDieFormula,
+    builder: (column) => column,
+  );
 
   $$EnvironmentsTableAnnotationComposer get environmentId {
     final $$EnvironmentsTableAnnotationComposer composer = $composerBuilder(
@@ -27129,6 +27276,8 @@ class $$EnvironmentOvipositionSitesTableTableManager
                 Value<int> posY = const Value.absent(),
                 Value<int> quality = const Value.absent(),
                 Value<int> capacity = const Value.absent(),
+                Value<String> eggSurviveFormula = const Value.absent(),
+                Value<String> eggDieFormula = const Value.absent(),
               }) => EnvironmentOvipositionSitesCompanion(
                 id: id,
                 environmentId: environmentId,
@@ -27137,6 +27286,8 @@ class $$EnvironmentOvipositionSitesTableTableManager
                 posY: posY,
                 quality: quality,
                 capacity: capacity,
+                eggSurviveFormula: eggSurviveFormula,
+                eggDieFormula: eggDieFormula,
               ),
           createCompanionCallback:
               ({
@@ -27147,6 +27298,8 @@ class $$EnvironmentOvipositionSitesTableTableManager
                 required int posY,
                 Value<int> quality = const Value.absent(),
                 Value<int> capacity = const Value.absent(),
+                Value<String> eggSurviveFormula = const Value.absent(),
+                Value<String> eggDieFormula = const Value.absent(),
               }) => EnvironmentOvipositionSitesCompanion.insert(
                 id: id,
                 environmentId: environmentId,
@@ -27155,6 +27308,8 @@ class $$EnvironmentOvipositionSitesTableTableManager
                 posY: posY,
                 quality: quality,
                 capacity: capacity,
+                eggSurviveFormula: eggSurviveFormula,
+                eggDieFormula: eggDieFormula,
               ),
           withReferenceMapper: (p0) => p0
               .map(

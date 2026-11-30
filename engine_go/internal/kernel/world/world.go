@@ -9,6 +9,17 @@ type World struct {
 	Resources  *ResourceArrays
 	Substrates *SubstrateMap
 	Tick       int64
+	// SiteEggViability maps the resource index of each oviposition site to the
+	// formulas of its egg survive/die weights (set by the loader; the engine
+	// compiles them in the Cold Path).
+	SiteEggViability map[int]SiteEggFormulas
+}
+
+// SiteEggFormulas holds the egg viability weight formulas of one oviposition
+// site (legacy dynamic-matrix cells [5,1,2] and [5,1,12]).
+type SiteEggFormulas struct {
+	Survive string
+	Die     string
 }
 
 // New creates a fully allocated World based on the given configuration.

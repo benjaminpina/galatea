@@ -7,6 +7,7 @@ import '../../providers/database_provider.dart';
 import '../formula/formula_field.dart';
 import 'movement_tendencies.dart';
 import 'movement_tendency_grid.dart';
+import 'stage_cycles_check.dart';
 
 /// Dedicated edit screen for a single life stage.
 /// Sections: General (cycles, conditions, logic, color, linked prototype),
@@ -105,11 +106,25 @@ class _StageEditScreenState extends ConsumerState<StageEditScreen> {
         linkedPrototypeId: Value(_linkedPrototypeId),
       ),
     );
+    // Warn (without blocking) when cycles do not grow along the stages.
+    final all = await db.stageDao.getAll();
+    final warnings = stageCyclesWarnings([
+      for (final st in all)
+        StageCycles(
+          st.name,
+          st.cyclesFormula,
+          linked: st.linkedPrototypeId != null,
+        ),
+    ]);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Stage saved'),
-          duration: Duration(seconds: 1),
+        SnackBar(
+          content: Text(
+            warnings.isEmpty
+                ? 'Stage saved'
+                : 'Stage saved. ${warnings.join(' ')}',
+          ),
+          duration: Duration(seconds: warnings.isEmpty ? 1 : 8),
         ),
       );
     }
@@ -232,10 +247,20 @@ class _StageEditScreenState extends ConsumerState<StageEditScreen> {
           ),
           const SizedBox(height: 12),
           FormulaField(
-            label: 'Duration cycles',
-            title: '${_nameCtrl.text} — Duration Cycles',
+            label: 'Accumulated age (cycles)',
+            title: '${_nameCtrl.text} — Accumulated Age (cycles)',
             value: _cyclesCtrl.text,
             onChanged: (v) => setState(() => _cyclesCtrl.text = v),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              "Age the agent must reach to leave this stage. It counts the "
+              "agent's total life, not the time in this stage, so each stage "
+              "needs a larger value than the previous one. The egg stage uses "
+              "the egg's own age.",
+              style: TextStyle(fontSize: 11),
+            ),
           ),
           const SizedBox(height: 12),
 

@@ -165,6 +165,12 @@ class EnvironmentOvipositionSites extends Table {
   IntColumn get posY => integer()();
   IntColumn get quality => integer().withDefault(const Constant(10))();
   IntColumn get capacity => integer().withDefault(const Constant(50))();
+
+  /// Egg viability weights: each tick an egg in this site picks survive or die
+  /// by weighted roulette (legacy dynamic-matrix cells [5,1,2] and [5,1,12]).
+  TextColumn get eggSurviveFormula =>
+      text().withDefault(const Constant('1'))();
+  TextColumn get eggDieFormula => text().withDefault(const Constant('0'))();
 }
 
 /// Initial agent population in an environment.

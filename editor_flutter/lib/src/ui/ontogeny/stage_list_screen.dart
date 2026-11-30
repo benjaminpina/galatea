@@ -99,7 +99,7 @@ class StageListScreen extends ConsumerWidget {
                 TextField(
                   controller: cyclesCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'Cycles formula',
+                    labelText: 'Accumulated age (cycles formula)',
                   ),
                 ),
                 const SizedBox(height: 12),

@@ -427,3 +427,46 @@ func TestSchemaAcceptsEditorRows(t *testing.T) {
 		t.Error("turn_index 8 should violate the CHECK")
 	}
 }
+
+// Item 21: oviposition-site egg viability columns round-trip, default to
+// "always survive", and are added to databases created without them.
+func TestOvipositionSiteEggFormulas(t *testing.T) {
+	db, err := OpenMemory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	repo := NewEnvironmentRepo(db)
+	if _, err := db.Conn.Exec(`INSERT INTO environments (name, width, height) VALUES ('E', 5, 5)`); err != nil {
+		t.Fatalf("env: %v", err)
+	}
+	if _, err := repo.PlaceOvipositionSite(&OvipositionSite{EnvironmentID: 1, Name: "A"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.PlaceOvipositionSite(&OvipositionSite{EnvironmentID: 1, Name: "B", EggSurviveFormula: "2", EggDieFormula: "3"}); err != nil {
+		t.Fatal(err)
+	}
+	sites, err := repo.ListOvipositionSites(1)
+	if err != nil || len(sites) != 2 {
+		t.Fatalf("list: %v %d", err, len(sites))
+	}
+	if sites[0].EggSurviveFormula != "1" || sites[0].EggDieFormula != "0" {
+		t.Errorf("defaults = %q/%q, want 1/0", sites[0].EggSurviveFormula, sites[0].EggDieFormula)
+	}
+	if sites[1].EggSurviveFormula != "2" || sites[1].EggDieFormula != "3" {
+		t.Errorf("stored = %q/%q, want 2/3", sites[1].EggSurviveFormula, sites[1].EggDieFormula)
+	}
+	// A database created before the columns existed gets them on open.
+	if _, err := db.Conn.Exec(`ALTER TABLE environment_oviposition_sites DROP COLUMN egg_die_formula`); err != nil {
+		t.Fatalf("drop: %v", err)
+	}
+	if err := db.ensureColumns(); err != nil {
+		t.Fatal(err)
+	}
+	if has, _ := db.hasColumn("environment_oviposition_sites", "egg_die_formula"); !has {
+		t.Fatal("column not re-added")
+	}
+	if err := db.ensureColumns(); err != nil {
+		t.Fatalf("second call must be a no-op: %v", err)
+	}
+}

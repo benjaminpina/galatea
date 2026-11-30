@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"galatea/engine/internal/adapters/storage"
+	"galatea/engine/internal/kernel/systems"
+	"galatea/engine/internal/kernel/world"
 )
 
 // setupTestDB creates an in-memory DB with a minimal but complete project.
@@ -385,5 +387,49 @@ func TestTurnSlotToEngineMapping(t *testing.T) {
 	}
 	if len(seen) != 8 {
 		t.Fatalf("mapping does not cover all 8 slots, got %d", len(seen))
+	}
+}
+
+// Item 21: the egg viability formulas of an oviposition site travel from the
+// database to the engine and decide the fate of the eggs laid in it.
+func TestSiteEggViabilityFromDatabase(t *testing.T) {
+	for _, tc := range []struct {
+		name, survive, die string
+		wantEggs           int
+	}{
+		{"default survives", "", "", 1},
+		{"die weight kills", "0", "5", 0},
+		{"survive weight keeps", "5", "0", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := setupTestDB(t)
+			defer db.Close()
+			if _, err := storage.NewEnvironmentRepo(db).PlaceOvipositionSite(&storage.OvipositionSite{
+				EnvironmentID: 1, Name: "S", PosX: 3, PosY: 3, Quality: 10, Capacity: 5,
+				EggSurviveFormula: tc.survive, EggDieFormula: tc.die,
+			}); err != nil {
+				t.Fatal(err)
+			}
+			e, err := Build(db, DefaultEngineConfig(1))
+			if err != nil {
+				t.Fatalf("Build: %v", err)
+			}
+			site := -1
+			for i := 0; i < e.World.Resources.Count; i++ {
+				if e.World.Resources.TypeID[i] == world.ResourceTypeOvipositionSite {
+					site = i
+				}
+			}
+			if site < 0 {
+				t.Fatal("site not loaded")
+			}
+			e.World.Eggs.Count = 1
+			e.World.Eggs.CarrierAgentIdx[0] = -1
+			e.World.Eggs.CarrierResourceIdx[0] = int32(site)
+			systems.EvaluateEggViability(e.World, e.Registry, e.Eval, e.EnvBuilder)
+			if got := e.World.Eggs.Count; got != tc.wantEggs {
+				t.Fatalf("eggs left = %d, want %d", got, tc.wantEggs)
+			}
+		})
 	}
 }

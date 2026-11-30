@@ -73,6 +73,27 @@ func (w *World) resetAgentSlot(idx int) {
 	a.MorphologyFixed[idx] = false
 }
 
+// ResetMemory clears the agent's perception, interaction and behavior memory
+// (and the last opponent action) to the "never" state, as the legacy
+// TAgente.Inicializa does on every stage change.
+func (w *World) ResetMemory(idx int) {
+	a := w.Agents
+	cfg := w.Config
+	fill := func(s []int32, stride int, v int32) {
+		for k := idx * stride; k < (idx+1)*stride; k++ {
+			s[k] = v
+		}
+	}
+	memSlots := cfg.NumSubstrates + cfg.NumResourceTypes + cfg.NumPrototypes
+	fill(a.MemoryLastPerceived, memSlots, -1)
+	fill(a.MemoryNumPerceived, memSlots, 0)
+	fill(a.MemoryLastInteracted, memSlots, -1)
+	fill(a.MemoryNumInteracted, memSlots, 0)
+	fill(a.MemoryLastBehavior, cfg.NumBehaviors, -1)
+	fill(a.MemoryNumBehavior, cfg.NumBehaviors, 0)
+	a.LastOpponentAction[idx] = 0
+}
+
 // RemoveAgent removes the agent at the given index using swap-and-pop.
 // The last active agent is moved to the vacated slot to maintain contiguity.
 // Returns the index of the agent that was swapped in (or -1 if it was the last).

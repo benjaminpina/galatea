@@ -56,7 +56,7 @@ func TestMaturedAgentGetsOwnPrototypeIdentity(t *testing.T) {
 			idx := w.AddAgent()
 			a := w.Agents
 			a.StageID[idx] = 1
-			a.TimeInStage[idx] = 25
+			a.Age[idx] = 25
 			a.Reserves[idx*cfg.NumNutrients+0] = 50
 			a.Reserves[idx*cfg.NumNutrients+1] = 50
 			if tc.female {

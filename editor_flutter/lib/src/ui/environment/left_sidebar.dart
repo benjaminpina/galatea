@@ -1,6 +1,10 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../database/database.dart';
+import '../../providers/database_provider.dart';
+import '../formula/formula_field.dart';
 import 'agent_edit_dialog.dart';
 import 'editor_state.dart';
 
@@ -562,13 +566,24 @@ class LeftSidebar extends StatelessWidget {
   }
 
   Widget _oviProps(BuildContext context, PlacedOvipositionSite o) {
-    return _PropTable(
-      rows: [
-        ('Type', 'Oviposition'),
-        ('Name', o.name),
-        ('Pos', '(${o.posX}, ${o.posY})'),
-        ('Quality', '${o.quality}'),
-        ('Capacity', '${o.capacity}'),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _PropTable(
+          rows: [
+            ('Type', 'Oviposition'),
+            ('Name', o.name),
+            ('Pos', '(${o.posX}, ${o.posY})'),
+            ('Quality', '${o.quality}'),
+            ('Capacity', '${o.capacity}'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _EggViabilityFields(
+          key: ValueKey('egg-viability-${o.id}'),
+          site: o,
+          onSaved: onElementUpdated,
+        ),
       ],
     );
   }
@@ -806,6 +821,75 @@ class _BrushShapeBtn extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Editable egg viability weights of an oviposition site. Each tick an egg laid
+/// in the site picks survive or die by weighted roulette; the defaults (1 and
+/// 0) mean the egg always survives. Changes are saved immediately.
+class _EggViabilityFields extends ConsumerStatefulWidget {
+  const _EggViabilityFields({super.key, required this.site, this.onSaved});
+
+  final PlacedOvipositionSite site;
+  final VoidCallback? onSaved;
+
+  @override
+  ConsumerState<_EggViabilityFields> createState() =>
+      _EggViabilityFieldsState();
+}
+
+class _EggViabilityFieldsState extends ConsumerState<_EggViabilityFields> {
+  late String _survive = widget.site.eggSurviveFormula;
+  late String _die = widget.site.eggDieFormula;
+
+  Future<void> _save() async {
+    final db = ref.read(databaseProvider);
+    if (db == null) return;
+    await (db.update(
+      db.environmentOvipositionSites,
+    )..where((t) => t.id.equals(widget.site.id))).write(
+      EnvironmentOvipositionSitesCompanion(
+        eggSurviveFormula: Value(_survive.trim().isEmpty ? '1' : _survive),
+        eggDieFormula: Value(_die.trim().isEmpty ? '0' : _die),
+      ),
+    );
+    widget.onSaved?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FormulaField(
+          label: 'Egg survive weight',
+          title: '${widget.site.name} — Egg Survive Weight',
+          value: _survive,
+          onChanged: (v) {
+            setState(() => _survive = v);
+            _save();
+          },
+        ),
+        const SizedBox(height: 8),
+        FormulaField(
+          label: 'Egg die weight',
+          title: '${widget.site.name} — Egg Die Weight',
+          value: _die,
+          onChanged: (v) {
+            setState(() => _die = v);
+            _save();
+          },
+        ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Text(
+            'Each tick an egg in this site survives or dies by a roulette '
+            'between these two weights. 1 and 0 mean it always survives.',
+            style: TextStyle(fontSize: 10),
+          ),
+        ),
+      ],
     );
   }
 }

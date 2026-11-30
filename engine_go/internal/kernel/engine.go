@@ -356,6 +356,16 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 		return nil, fmt.Errorf("engine build: load substrate_velocities: %w", err)
 	}
 
+	// Compile the egg viability formulas of each oviposition site (keyed by
+	// resource index, the same index the eggs use as carrier).
+	for resIdx, f := range w.SiteEggViability {
+		if err := registry.Compile(systems.SiteEggKey(resIdx, true), f.Survive); err != nil {
+			return nil, fmt.Errorf("engine build: site %d egg survive formula: %w", resIdx, err)
+		}
+		if err := registry.Compile(systems.SiteEggKey(resIdx, false), f.Die); err != nil {
+			return nil, fmt.Errorf("engine build: site %d egg die formula: %w", resIdx, err)
+		}
+	}
 	// Load and evaluate reproduction formulas from the singleton table.
 	// These are global (not per-agent), so we evaluate them once here and use
 	// the values directly in reproCfg instead of hardcoded constants.

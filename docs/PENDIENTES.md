@@ -9,10 +9,10 @@ repetir el contexto en cada sesión.
 
 Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del código
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
-Los ítems 1 a 9, 11 a 23, 25 a 27, 29 y 30 son hallazgos concretos con archivo y línea aproximada. El ítem 10
-fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 23 (los ítems 12 y 21 se
-hallaron al hacer el 11). El ítem 24 es opcional. El ítem 28 cierra con la documentación.
-Los ítems 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 y 18 ya están hechos.
+Los ítems 1 a 9, 11 a 25, 27 a 29, 31 y 32 son hallazgos concretos con archivo y línea aproximada. El ítem 10
+fue el repaso sistemático (hecho) y de él salieron los ítems 11 y 13 a 25 (los ítems 12 y 23 se
+hallaron al hacer el 11, y los ítems 20 y 21 al hacer el 19). El ítem 26 es opcional. El ítem 30 cierra con la documentación.
+Los ítems 1 a 21 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -36,18 +36,20 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 16 | ~~Cortejo que no termina cuando la cópula no transfiere paquetes~~ **HECHO** | Alta |
 | 17 | ~~Muerte por inanición y conducta "Morir"~~ **HECHO** | Alta |
 | 18 | ~~Distancia redondeada y filtros de contigüidad~~ **HECHO** | Media |
-| 19 | Fertilización, estadios, memoria y huevos | Media |
-| 20 | Costos faltantes, regeneración, CLI y JSON, comentarios de bugs | Baja |
-| 21 | Fórmulas `vdecision.*` que nadie compila | Baja |
-| 22 | Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico | Baja |
-| 23 | Documentar el orden de fases | Baja |
-| 24 | Validación estadística legacy contra nuevo | Opcional |
-| 25 | Memoria de percepción de sustratos mixtos | Baja |
-| 26 | Semilla de azar opcional para depuración | Baja |
-| 27 | Orden total en la carga de interacción de agentes y fuentes | Baja |
-| 28 | Actualizar la documentación y las métricas | Final |
-| 29 | Genotipo de los agentes iniciales | Media |
-| 30 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
+| 19 | ~~Fertilización, estadios, memoria y huevos~~ **HECHO** | Media |
+| 20 | ~~Ciclos de estadio como edad acumulada en el editor y los datos~~ **HECHO** | Baja |
+| 21 | ~~Viabilidad configurable del huevo en sitios de oviposición~~ **HECHO** | Baja |
+| 22 | Costos faltantes, regeneración, CLI y JSON, comentarios de bugs | Baja |
+| 23 | Fórmulas `vdecision.*` que nadie compila | Baja |
+| 24 | Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico | Baja |
+| 25 | Documentar el orden de fases | Baja |
+| 26 | Validación estadística legacy contra nuevo | Opcional |
+| 27 | Memoria de percepción de sustratos mixtos | Baja |
+| 28 | Semilla de azar opcional para depuración | Baja |
+| 29 | Orden total en la carga de interacción de agentes y fuentes | Baja |
+| 30 | Actualizar la documentación y las métricas | Final |
+| 31 | Genotipo de los agentes iniciales | Media |
+| 32 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
 
 ---
 
@@ -206,7 +208,7 @@ con mapas sintéticos (un sustrato dinámico, fórmulas constantes); no se midi�
 
 **Por qué va en este lugar.** Se afirmó que el campo precomputado elimina el barrido
 O(agentes×radio²×ticks), pero nunca se midió. Hay que medir antes de seguir optimizando o
-documentando cifras (el ítem 28 usa estas mediciones).
+documentando cifras (el ítem 30 usa estas mediciones).
 
 **Por qué es necesario.**
 - `SubstrateField` reserva `perceptores × celdas × (8 + NumBehaviors)` enteros de 32 bits
@@ -520,8 +522,8 @@ corregidas, esquemas Go y Drift sin divergencias en las tablas que lee el engine
 ## Ítem 10. Repaso sistemático legacy contra engine (HECHO)
 
 **Estado:** hecho. Se recorrieron `TProyecto.Itera` y sus procedimientos y los métodos de `TAgente`/`THuevo`
-contra `Tick` y `systems/`. Sin cambios de código. Hallazgos H1 a H17 repartidos en los ítems 11 a 23
-(con (a) las asignaciones de `Perceive` y (b) el radio dinámico en el ítem 22). Mediciones de (a): 54
+contra `Tick` y `systems/`. Sin cambios de código. Hallazgos H1 a H17 repartidos en los ítems 11 a 25
+(con (a) las asignaciones de `Perceive` y (b) el radio dinámico en el ítem 24). Mediciones de (a): 54
 asignaciones y 340 B por llamada; 69 % por `Evaluator.SetInt` (boxing de enteros > 255 en
 `map[string]any`) y 30 % por `util.Itoa` en `applyBaseTendencies`. (b) no se midió. Los hallazgos se
 obtuvieron leyendo el código; ninguno se reprodujo ejecutando el engine.
@@ -769,7 +771,7 @@ NO, NE, O, E, SO, SE, atrás) con desempate al azar y descarte si el elegido ya 
 
 ---
 
-## Ítem 19. Fertilización, estadios, memoria y huevos
+## Ítem 19. Fertilización, estadios, memoria y huevos (HECHO)
 
 **Prioridad:** media. **Depende de:** ítems 10 a 13 (H8, H9, H11).
 
@@ -791,10 +793,61 @@ NO, NE, O, E, SO, SE, atrás) con desempate al azar y descarte si el elegido ya 
 > Implementa lo decidido con test y comentarios que registren la decisión.
 
 **Aceptación.** Tres decisiones registradas con test cada una.
+**Resultado.** Decisiones del usuario (se aceptaron las recomendaciones):
+(1) fiel al legacy: `FertilizeGametes` ya no retira paquetes espermáticos (solo consume el gameto; los
+agota `SpermConsumption`), `Oviposit` fertiliza bajo demanda lo que falta (limitado por gametos y por
+la capacidad del sitio, y solo si hay esperma) y `applyFilters` permite ovipositar con huevos
+fertilizados o con gametos y paquetes. (2) `CyclesRequired` se compara con `Age` acumulada, cada cambio
+de estadio (y volverse adulto) reinicia la memoria (`World.ResetMemory`) y se vuelve a fijar la
+morfología. (3) La viabilidad del huevo con portador agente se lee en `[portador, estadio 1]` (observado
+= índice 0, perceptor = portador); los sitios quedaron primero como "siempre sobreviven" y el ítem 21
+los hizo configurables. Tests en `systems/item19_test.go`; se ajustaron cinco tests que asumían el
+comportamiento anterior. Los modelos que configuraron la viabilidad en `[portador, portador]` la
+pierden. Hallazgos derivados: ítems 20 y 21.
+---
+## Ítem 20. Ciclos de estadio como edad acumulada en el editor y los datos (HECHO)
+**Prioridad:** baja. **Depende de:** ítem 19.
+**Por qué es necesario.** Desde el ítem 19 el engine compara `CiclosEstadioN` con la edad acumulada del
+agente, no con el tiempo en el estadio. El editor lo llamaba "Duration cycles" y no avisaba si un estadio
+no superaba al anterior.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: el engine compara `CiclosEstadioN` con la
+> edad acumulada (ítem 19). Revisa que el editor Flutter etiquete el campo como edad acumulada, valida
+> que los ciclos crezcan de un estadio al siguiente y revisa los modelos o datos de ejemplo que asumían
+> duración por estadio. Si hay que migrar valores, presenta la opción al usuario.
+**Aceptación.** Etiquetas correctas en el editor; aviso cuando los ciclos no crecen; modelos de ejemplo
+revisados.
+**Resultado.** Etiquetas "Accumulated age (cycles)" con nota explicativa en la pantalla del estadio y
+textos equivalentes en la lista de estadios y en el panel de agentes. `stage_cycles_check.dart` avisa al
+guardar, sin bloquear, cuando un estadio no supera en ciclos al anterior (solo valores numéricos; no
+compara el primer estadio, que usa la edad del huevo, ni los estadios ligados a un prototipo). Tests en
+`test/stage_cycles_check_test.dart`. El repositorio no tiene modelos de ejemplo con estadios (solo
+fixtures de tests), así que no hubo valores que migrar; un modelo externo que use duración por estadio
+cambiaría de comportamiento y el aviso solo lo detecta al guardar un estadio.
+---
+## Ítem 21. Viabilidad configurable del huevo en sitios de oviposición (HECHO)
+**Prioridad:** baja. **Depende de:** ítem 19.
+**Por qué es necesario.** El legacy lee la viabilidad del huevo de un sitio en la matriz dinámica
+(`InteraccionDinamicos[5,1,2]` y `[5,1,12]`). El engine hacía sobrevivir siempre a los huevos de sitio.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: agrega columnas de fórmula de supervivencia y
+> muerte en `environment_oviposition_sites`, con migración, cargador, evaluación en
+> `EvaluateEggViability` y campos en el editor.
+**Aceptación.** Un sitio con peso de muerte hace morir a sus huevos; el valor por defecto mantiene la
+supervivencia.
+**Resultado.** Columnas `egg_survive_formula` (por defecto `'1'`) y `egg_die_formula` (`'0'`). En el
+engine, `DB.ensureColumns` las agrega a bases anteriores (idempotente; se evitó una migración numerada
+porque el editor crea el archivo con su propio esquema y el `ALTER` fallaría si la columna ya existe).
+El cargador deja las fórmulas en `World.SiteEggViability`, `Build` las compila con `SiteEggKey` y
+`EvaluateEggViability` las evalúa por ruleta (solo ven variables del mundo). En el editor, esquema Drift
+versión 2 con `onUpgrade`, y el panel del sitio seleccionado tiene los dos campos. Tests en
+`storage/db_test.go`, `kernel/engine_test.go` y `editor_flutter/test/schema_test.dart`. Pendiente: la
+exportación JSON no incluye sitios de oviposición, así que estas fórmulas no viajan por ahí; la interfaz
+no se probó a mano.
 
 ---
 
-## Ítem 20. Costos faltantes, regeneración, CLI y JSON, comentarios de bugs
+## Ítem 22. Costos faltantes, regeneración, CLI y JSON, comentarios de bugs
 
 **Prioridad:** baja. **Depende de:** ítems 10 y 11 (H10, H12, H13, H16, H17).
 
@@ -819,7 +872,7 @@ NO, NE, O, E, SO, SE, atrás) con desempate al azar y descarte si el elegido ya 
 
 ---
 
-## Ítem 21. Fórmulas `vdecision.*` que nadie compila
+## Ítem 23. Fórmulas `vdecision.*` que nadie compila
 
 **Prioridad:** baja. **Depende de:** ítem 11 (hallado allí).
 
@@ -837,7 +890,7 @@ origen. Parece código muerto, o una función de pesos base que nunca se conect�
 
 ---
 
-## Ítem 22. Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico
+## Ítem 24. Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico
 
 **Prioridad:** baja. **Depende de:** ítems 10 y 14 (H14, (a), (b)).
 
@@ -862,7 +915,7 @@ origen. Parece código muerto, o una función de pesos base que nunca se conect�
 
 ---
 
-## Ítem 23. Documentar el orden de fases
+## Ítem 25. Documentar el orden de fases
 
 **Prioridad:** baja. **Depende de:** ítem 10 (H15).
 
@@ -880,15 +933,15 @@ de fidelidad, pero no está documentado.
 
 ---
 
-## Ítem 24. Validación estadística legacy contra nuevo (opcional)
+## Ítem 26. Validación estadística legacy contra nuevo (opcional)
 
-**Prioridad:** opcional. **Depende de:** ítems 10 a 23 (necesita saber qué diferencias quedan
+**Prioridad:** opcional. **Depende de:** ítems 10 a 25 (necesita saber qué diferencias quedan
 abiertas para interpretar las discrepancias).
 
 **Por qué va en este lugar.** El criterio del usuario es que los resultados sean
 estadísticamente semejantes al legacy. Hasta ahora la fidelidad se ha verificado por lectura
 de código y tests unitarios, no por comparación de corridas. Comparar antes de cerrar los
-ítems 1 a 23 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
+ítems 1 a 25 produciría discrepancias ya conocidas. No se sabe si el legacy (Lazarus/
 FreePascal) se puede compilar y ejecutar en esta máquina.
 
 **Prompt.**
@@ -908,7 +961,7 @@ qué no es posible y una alternativa propuesta.
 
 ---
 
-## Ítem 25. Memoria de percepción de sustratos mixtos
+## Ítem 27. Memoria de percepción de sustratos mixtos
 
 **Prioridad:** baja. **Depende de:** decisión del usuario.
 
@@ -940,7 +993,7 @@ fija.
 
 ---
 
-## Ítem 26. Semilla de azar opcional para depuración
+## Ítem 28. Semilla de azar opcional para depuración
 
 **Prioridad:** baja. **Depende de:** nada, pero conviene después del ítem 10 para no tocar
 código de azar que el repaso vaya a modificar.
@@ -963,7 +1016,7 @@ fijar un test estadístico. No bloquea nada.
 
 ---
 
-## Ítem 27. Orden total en la carga de interacción de agentes y fuentes
+## Ítem 29. Orden total en la carga de interacción de agentes y fuentes
 **Prioridad:** baja. **Depende de:** ítem 5.
 **Por qué va en este lugar.** Hallado en el ítem 5. Solo afecta a configuraciones con filas
 duplicadas para el mismo par y conducta, que el editor normalmente no genera. No bloquea nada.
@@ -978,10 +1031,10 @@ por `rowid`.
 > Agrega un test con dos filas específicas duplicadas para el mismo par y conducta.
 **Aceptación.** Con dos filas duplicadas, siempre gana la de mayor `id`.
 ---
-## Ítem 28. Actualizar la documentación y las métricas
+## Ítem 30. Actualizar la documentación y las métricas
 
-**Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 21 (estado final de
-fidelidad). Idealmente también del 21 si se hizo.
+**Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
+fidelidad). Idealmente también del 26 (validación estadística) si se hizo.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.
@@ -994,7 +1047,7 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: poner al día `docs/ARCHITECTURE.md`
 > y `docs/MIGRATION_REPORT.md`. Usa las mediciones del ítem 3 (benchmarks en el repo) y, si
-> existen, los resultados del ítem 24 en `docs/validacion/`. Cuenta los tests reales
+> existen, los resultados del ítem 26 en `docs/validacion/`. Cuenta los tests reales
 > (`go test ./... -v | grep -c '^--- PASS'`) y reemplaza las cifras. Documenta: la
 > clasificación constante/dinámica de fórmulas y su impacto de rendimiento (para el usuario
 > que diseña modelos: una fórmula con variables o con `Random*` se evalúa por agente y cuesta
@@ -1009,13 +1062,13 @@ reservas por gameto no aparecen. `docs/ARCHITECTURE.md` no se ha revisado en est
 
 ---
 
-## Ítem 29. Genotipo de los agentes iniciales
+## Ítem 31. Genotipo de los agentes iniciales
 
 **Prioridad:** media. **Depende de:** ítem 8 (hallado allí).
 
 **Por qué va en este lugar.** Es una diferencia confirmada que afecta a los resultados de
 todo proyecto con loci, y las fórmulas de reservas iniciales (ítem 8), morfología y longevidad
-leen esas variables. Si el ítem 24 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
+leen esas variables. Si el ítem 26 (validación estadística) se hace antes de corregirlo, compararía corridas con agentes iniciales de genotipo vacío. No bloquea ningún ítem pendiente.
 
 **Por qué es necesario.** `loadAgents` (`world/loader.go`) no asigna genotipo ni dominancia a
 los agentes iniciales: quedan en 0. El legacy fija cada locus continuo y discreto, paterno y
@@ -1036,7 +1089,7 @@ materno, al valor dominante del juego de agentes (`EditorEntornos.pas`, `Inserta
 
 ---
 
-## Ítem 30. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
+## Ítem 32. Redondeo de fórmulas enteras e IDs de nutriente no contiguos
 
 **Prioridad:** baja. **Depende de:** ítem 10 (para decidir con el repaso completo) y decisión
 del usuario.

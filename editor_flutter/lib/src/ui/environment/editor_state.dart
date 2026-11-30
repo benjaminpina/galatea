@@ -96,6 +96,8 @@ class PlacedOvipositionSite extends PlacedElement {
     required this.name,
     required this.quality,
     required this.capacity,
+    this.eggSurviveFormula = '1',
+    this.eggDieFormula = '0',
   });
 
   @override
@@ -107,6 +109,10 @@ class PlacedOvipositionSite extends PlacedElement {
   final String name;
   final int quality;
   final int capacity;
+
+  /// Weights of the per-tick survive/die roulette of the eggs laid here.
+  final String eggSurviveFormula;
+  final String eggDieFormula;
 }
 
 class PlacedAgent extends PlacedElement {

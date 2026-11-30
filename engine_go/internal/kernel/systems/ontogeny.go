@@ -10,7 +10,7 @@ import (
 
 // StageConfig holds transition parameters for a single life stage.
 type StageConfig struct {
-	CyclesRequired int32   // Minimum cycles in stage before transition.
+	CyclesRequired int32   // Accumulated age (cycles) required for the transition (legacy CiclosEstadioN).
 	NutrientReqs   []int32 // Required reserve level per nutrient.
 	NutrientCosts  []int32 // Cost deducted on transition per nutrient.
 
@@ -71,13 +71,27 @@ type OntogenyConfig struct {
 // configured (both zero), the egg survives by default.
 //
 // Carrier resolution:
-//   - Carrier AGENT: weights come from interaction.agent.<carrierProto>.<carrierProto>.<Egg_*>.
+//   - Carrier AGENT: weights come from interaction.agent.<stage 1 = 0>.<carrierProto>.<Egg_*>
+//     (observed = egg stage, perceiver = carrier, as in the legacy).
 //   - Carrier SITE: oviposition sites are not part of the source-interaction
 //     matrix (that matrix is per-nutrient), so a site-borne egg currently
-//     always survives unless its site is gone. Configurable site viability is a
-//     known follow-up.
+//     survives unless its site is gone, or its own survive/die weight
+//     formulas (item 21, the legacy dynamic-matrix cells [5,1,2] and [5,1,12])
+//     say otherwise. The defaults are survive=1, die=0.
 //
 // Must run before EvaluateEggs (eclosion) each tick.
+// SiteEggKey is the registry key of an oviposition site's egg survive (true) or
+// die (false) weight formula, by resource index.
+func SiteEggKey(resourceIdx int, survive bool) string {
+	if survive {
+		return fmt.Sprintf("site.%d.egg_survive", resourceIdx)
+	}
+	return fmt.Sprintf("site.%d.egg_die", resourceIdx)
+}
+
+// eggObservedIdx is the observed row of the egg-viability cells: stage 1.
+const eggObservedIdx = 0
+
 func EvaluateEggViability(
 	w *world.World,
 	reg *formulas.Registry, eval *formulas.Evaluator, envBuilder *formulas.EnvBuilder,
@@ -110,8 +124,11 @@ func EvaluateEggViability(
 			// own variables so the formula can depend on the carrier's state.
 			envBuilder.SetAgentVars(w, int(carrierAgent))
 			proto := getPerceiverIndex(a, int(carrierAgent), cfg)
-			survive = evalInteractionInt(reg, eval, InteractionKeyAgent(proto, proto, surviveIdx))
-			die = evalInteractionInt(reg, eval, InteractionKeyAgent(proto, proto, dieIdx))
+			// Decision (item 19.3): as in the legacy ProveePercepciones, the
+			// perceiver is the carrier's prototype and the observed row is
+			// stage 1 (the egg stage, unified index 0): [carrier, stage 1].
+			survive = evalInteractionInt(reg, eval, InteractionKeyAgent(eggObservedIdx, proto, surviveIdx))
+			die = evalInteractionInt(reg, eval, InteractionKeyAgent(eggObservedIdx, proto, dieIdx))
 
 		case carrierSite >= 0:
 			if int(carrierSite) >= w.Resources.Count ||
@@ -121,9 +138,15 @@ func EvaluateEggViability(
 				died++
 				continue
 			}
-			// Site viability is not configurable via the current matrices;
-			// default to survival (survive=1, die=0).
+			// Item 21: each site carries its own survive/die weight formulas
+			// (registry keys SiteEggKey). A site without compiled formulas
+			// (e.g. built by hand) defaults to survival (1, 0). The formulas
+			// see only the world variables, not any agent's.
 			survive, die = 1, 0
+			if p := reg.Get(SiteEggKey(int(carrierSite), true)); p != nil {
+				survive = evalInteractionInt(reg, eval, SiteEggKey(int(carrierSite), true))
+				die = evalInteractionInt(reg, eval, SiteEggKey(int(carrierSite), false))
+			}
 
 		default:
 			// No carrier at all → forced death.
@@ -355,7 +378,11 @@ func EvaluateStageTransition(w *world.World, idx int, ontCfg OntogenyConfig) boo
 	stage := ontCfg.Stages[currentStage]
 
 	// Evaluate transition conditions.
-	cyclesMet := a.TimeInStage[idx] >= stage.CyclesRequired
+	// Decision (item 19.2): as in the legacy EvaluaPasoEstadio, CyclesRequired
+	// is compared with the agent's accumulated age (Agente.Edad), not with the
+	// time spent in the current stage. Stage durations are therefore cumulative:
+	// each stage's cycles must be greater than the previous one's.
+	cyclesMet := a.Age[idx] >= stage.CyclesRequired
 
 	reqsMet := true
 	numNut := cfg.NumNutrients
@@ -393,6 +420,11 @@ func EvaluateStageTransition(w *world.World, idx int, ontCfg OntogenyConfig) boo
 	} else {
 		a.StageID[idx] = int32(nextStage)
 		a.TimeInStage[idx] = 0
+		// Decision (item 19.2): every stage change re-initializes the agent as
+		// the legacy Inicializa does: memory is cleared and the morphology is
+		// fixed again (FijaMorfologia) for the new stage.
+		w.ResetMemory(idx)
+		FixMorphology(w, idx, ontCfg.Registry, ontCfg.Eval, ontCfg.EnvBuilder)
 	}
 
 	return true
@@ -474,6 +506,8 @@ func becomeAdult(w *world.World, idx int, ontCfg OntogenyConfig) {
 	a.Situation[idx] = world.SituationRegular
 	a.TimeInStage[idx] = 0
 
+	// Decision (item 19.2): becoming adult also re-initializes memory.
+	w.ResetMemory(idx)
 	// Fix morphology.
 	FixMorphology(w, idx, ontCfg.Registry, ontCfg.Eval, ontCfg.EnvBuilder)
 }
