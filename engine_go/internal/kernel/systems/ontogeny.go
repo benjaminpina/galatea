@@ -692,6 +692,20 @@ func ResolveCourtshipDynamics(
 			continue
 		}
 
+		// Item 34: UpdateAgent (step 8) marks deaths before this step and
+		// RemoveDeadAgents (step 13) runs after it, so a partner may be dead
+		// but still present. The legacy reads freed memory in that case; the
+		// test harness copy (docs/validacion/legacy/Proyectos.pas, Copula)
+		// rejects the courtship. We do the same (user decision, option A): no
+		// copulation, no packet transfer and no copulation cost. The living
+		// member leaves courtship; the dead one is left untouched. A dead
+		// agent never reaches this point because its Situation is no longer
+		// SituationCourtship.
+		if a.Situation[interactant] == world.SituationDead {
+			rejectCourtship(a, i)
+			continue
+		}
+
 		// Check for mutual acceptance: both signaled accept (LastOpponentAction == 3).
 		if a.LastOpponentAction[i] == 3 && a.LastOpponentAction[interactant] == 3 {
 			// Copulation! Determine male/female.

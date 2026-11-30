@@ -821,3 +821,47 @@ func TestNextStageUnlinkedLinearAdvance(t *testing.T) {
 		t.Fatalf("expected linear advance to stage 1, got %d", a.StageID[idx])
 	}
 }
+
+// Item 34: a courtship whose partner died in the same cycle is rejected
+// instead of copulating.
+func TestResolveCourtshipDynamics_DeadPartnerRejected(t *testing.T) {
+	for _, deadIsMale := range []bool{true, false} {
+		cfg := testCfg()
+		w := world.New(cfg)
+		male := w.AddAgent()
+		female := w.AddAgent()
+		a := w.Agents
+		a.Sex[male] = world.SexMale
+		a.Sex[female] = world.SexFemale
+		a.Situation[male] = world.SituationCourtship
+		a.Situation[female] = world.SituationCourtship
+		a.InteractantIdx[male] = int32(female)
+		a.InteractantIdx[female] = int32(male)
+		a.LastOpponentAction[male] = 3
+		a.LastOpponentAction[female] = 3
+		a.GametesCount[male] = 5
+		a.GametesCount[female] = 10
+		dead, alive := female, male
+		if deadIsMale {
+			dead, alive = male, female
+		}
+		a.Situation[dead] = world.SituationDead
+		reproCfg := ReproductionConfig{PacksTransferred: 2, MaxStoredPacks: 10, FractionFertilized: 0.5}
+		n := ResolveCourtshipDynamics(w, 100, reproCfg, GeneticsConfig{NumLoci: cfg.NumLoci}, nil, nil, nil, nil)
+		if n != 0 {
+			t.Fatalf("deadIsMale=%v: expected 0 copulations, got %d", deadIsMale, n)
+		}
+		if a.SpermPackCount(female) != 0 || a.FertilizedCount(female) != 0 {
+			t.Fatalf("deadIsMale=%v: no packets or eggs expected", deadIsMale)
+		}
+		if a.GametesCount[male] != 5 {
+			t.Fatalf("deadIsMale=%v: male gametes changed to %d", deadIsMale, a.GametesCount[male])
+		}
+		if a.Situation[alive] != world.SituationRegular || a.InteractantIdx[alive] != -1 {
+			t.Fatalf("deadIsMale=%v: living partner should leave courtship", deadIsMale)
+		}
+		if a.Situation[dead] != world.SituationDead {
+			t.Fatalf("deadIsMale=%v: dead agent must stay dead", deadIsMale)
+		}
+	}
+}
