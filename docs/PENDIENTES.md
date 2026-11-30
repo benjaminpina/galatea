@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31 y 33 a 40 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33. El ítem 32 es opcional. El ítem 44 es la validación final y el 45 cierra con la documentación.
-Los ítems 1 a 34 ya están hechos.
+Los ítems 1 a 35 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -52,7 +52,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 32 | ~~Validación estadística legacy contra nuevo~~ **HECHO** | Opcional |
 | 33 | ~~Diferencia de población entre el engine y el legacy~~ **HECHO** | Alta |
 | 34 | ~~Copulación con pareja muerta en el mismo ciclo~~ **HECHO** | Baja |
-| 35 | Revisar helpers con índices absolutos en arreglos planos por agente | Baja |
+| 35 | ~~Revisar helpers con índices absolutos en arreglos planos por agente~~ **HECHO** | Baja |
 | 36 | Memoria de percepción de sustratos mixtos | Baja |
 | 37 | Semilla de azar opcional para depuración | Baja |
 | 38 | Orden total en la carga de interacción de agentes y fuentes | Baja |
@@ -1185,7 +1185,7 @@ rechazando el cortejo.
 transferencia de paquetes (o el comportamiento que el usuario elija).
 ---
 
-## Ítem 35. Revisar helpers con índices absolutos en arreglos planos por agente
+## Ítem 35. Revisar helpers con índices absolutos en arreglos planos por agente (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 33 (hecho).
 **Por qué va en este lugar.** Hallado al hacer el ítem 33. El bug de `zeroIfValid` (índice absoluto
 comparado con un tamaño por agente) pasó inadvertido porque los tests solo usaban el agente 0 y dejó
