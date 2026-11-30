@@ -39,7 +39,7 @@ COST_OVIPOSIT = 1                        # por nutrimento, al ovipositar
 # Estadios: huevo y un inmaduro. El adulto es el prototipo.
 EGG_CYCLES = 5
 IMM_CYCLES = 10                          # edad acumulada desde la eclosión
-LONGEVITY = 200
+LONGEVITY = 500
 
 # Reproducción.
 MAX_EGGS = 2
@@ -75,16 +75,23 @@ MATE_ATTR = (30, 6)
 
 # Estrategia de cortejo (fila = última acción de la pareja: 1 desplegó,
 # 2 escaló, 3 aceptó; columnas: desplegar, escalar, aceptar, rechazar).
-# Se acepta en cuanto la pareja despliega o escala.
+# Si la pareja desplegó o escaló, se acepta o se rechaza con igual peso. Si la
+# pareja aceptó, se acepta (y hay cópula) o se escala con igual peso.
 #
-# La fila 3 no es "aceptar" a propósito. El legacy lee Cortejo[i, 0] para quien
+# Hace falta poder aceptar en la fila 3: los dos sistemas copulan cuando un
+# agente acepta después de que la pareja aceptó. Con la fila 3 anterior
+# (0, 100, 0, 0) la respuesta a "aceptó" era siempre escalar y ninguno de los
+# dos sistemas copulaba. Hace falta poder rechazar en las filas 1 y 2 para que
+# los cortejos sin salida terminen.
+#
+# La fila 1 está atada a la fila 3. El legacy lee Cortejo[i, 0] para quien
 # inicia el cortejo (su UltAccionContendiente sigue en 0; Pretencion solo la fija
 # en el cortejado). Con range checks apagados, Cortejo[i, 0] es la celda anterior
 # en memoria: Combate[3,2], Cortejo[1,3], Cortejo[2,3], Cortejo[3,3]
 # (comprobado con un programa de prueba). El engine corrige ese bug y usa la
 # fila 1. Con esta fila 3 y Combate[3,2] = 0, el iniciador del legacy lee
-# (0, 0, 100, 0), igual que la fila 1 del engine.
-COURT_STRATEGY = {1: (0, 0, 100, 0), 2: (0, 0, 100, 0), 3: (0, 100, 0, 0)}
+# (0, 0, 100, 100), igual que la fila 1 del engine.
+COURT_STRATEGY = {1: (0, 0, 100, 100), 2: (0, 0, 100, 100), 3: (0, 100, 100, 0)}
 
 # Fuentes en una retícula cada SOURCE_STEP celdas, alternando nutrimento.
 SOURCE_STEP = 4

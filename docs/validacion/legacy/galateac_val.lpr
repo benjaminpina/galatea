@@ -1,10 +1,12 @@
 program galateac_val;
 {$mode objfpc}{$H+}
 { Arnés de validación del legacy. Usa las unidades de legacy_pascal/ sin
-  modificarlas (solo se compilan con -Fu apuntando a esa carpeta) y escribe
-  una fila CSV por ciclo con las mismas columnas que engine_go/cmd/validate:
+  modificarlas (se compilan con -Fu apuntando a esa carpeta), salvo
+  Proyectos.pas, que se toma de la copia de esta carpeta (-Fulegacy primero;
+  ver la guarda en TProyecto.Copula). Escribe una fila CSV por ciclo con las
+  mismas columnas que engine_go/cmd/validate:
   tick,eggs,immature,males,females,mean_r1,mean_r2
-  Uso: galateac_val proyecto.pgl ciclos salida.csv }
+  Uso: galateac_val proyecto.pgl ciclos salida.csv [semilla] }
 uses
   {$IFDEF UNIX}{$IFDEF UseCThreads}
   cthreads,
@@ -30,6 +32,24 @@ begin
   Fmt.DecimalSeparator := '.';
   Inm := 0; Mac := 0; Hem := 0;
   SumaAgua := 0; SumaAzucar := 0;
+  { Corrección del arnés para un fallo del legacy (no se modifica legacy_pascal/).
+    Si el compañero de un combate o cortejo muere, el sobreviviente conserva en
+    Interactuante un puntero a un objeto ya liberado, y ProveeValoresReferencia
+    lo desreferencia (Interactuante as TAgente) y falla con EAccessViolation.
+    El legacy ya tiene la salida correcta: DinamicaCortejo y DinamicaCombate
+    detectan que el compañero no está en la lista y rechazan o dan la victoria,
+    pero ese código se alcanza después del acceso fallido. Aquí se pone
+    Interactuante en nil (solo se compara el puntero con la lista, sin
+    desreferenciarlo) y las dos rutinas hacen el resto como siempre. }
+  with Proyecto.Entorno.ListaAgentes do
+    for i := 1 to Contador do
+    begin
+      Agente := Elementos[i];
+      if (Agente.Situacion in [stCombate, stCortejo]) and
+          Assigned(Agente.Interactuante) and
+          (IndiceDe(TAgente(Agente.Interactuante)) = 0) then
+        Agente.Interactuante := nil;
+    end;
   with Proyecto.Entorno.ListaAgentes do
   begin
     n := Contador;
@@ -65,10 +85,16 @@ var
 begin
   if ParamCount < 3 then
   begin
-    WriteLn('Uso: galateac_val proyecto.pgl ciclos salida.csv');
+    WriteLn('Uso: galateac_val proyecto.pgl ciclos salida.csv [semilla]');
     Halt(1);
   end;
-  Randomize;
+  { Randomize siembra con el reloj en segundos: las corridas lanzadas en
+    paralelo en el mismo segundo salían idénticas. Con un cuarto argumento
+    cada repetición recibe su propia semilla. }
+  if ParamCount >= 4 then
+    RandSeed := StrToInt(ParamStr(4))
+  else
+    Randomize;
   Arnes := TArnes.Create;
   Arnes.Ciclos := StrToInt(ParamStr(2));
   AssignFile(Arnes.Salida, ParamStr(3));
