@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 26, 28 a 30, 32 y 33 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 27 es opcional. El ítem 31 cierra con la documentación.
-Los ítems 1 a 24 ya están hechos.
+Los ítems 1 a 25 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -42,7 +42,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 22 | ~~Costos faltantes, regeneración, CLI y JSON, comentarios de bugs~~ **HECHO** | Baja |
 | 23 | ~~Fórmulas `vdecision.*` que nadie compila~~ **HECHO** | Baja |
 | 24 | ~~Rendimiento: asignaciones de `Perceive`, evaluación de referencia y radio dinámico~~ **HECHO** | Baja |
-| 25 | Tope configurable del radio dinámico de percepción | Baja |
+| 25 | ~~Tope configurable del radio dinámico de percepción~~ **HECHO** | Baja |
 | 26 | Documentar el orden de fases | Baja |
 | 27 | Validación estadística legacy contra nuevo | Opcional |
 | 28 | Memoria de percepción de sustratos mixtos | Baja |
@@ -53,6 +53,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 33 | Redondeo de fórmulas enteras e IDs de nutriente no contiguos | Baja |
 | 34 | Exportar e importar matrices de interacción en JSON | Baja |
 | 35 | Test de ida y vuelta del intercambio JSON en el editor | Baja |
+| 36 | Test del diálogo "Project settings" y de la migración Drift v3 | Baja |
 
 ---
 
@@ -959,7 +960,7 @@ origen. Parece código muerto, o una función de pesos base que nunca se conect�
   fase lea de `tickRefs`. Con fórmulas de referencia sin fila para un prototipo, el valor por defecto
   es el que había en ese `AgentRef` (antes único y compartido, ahora uno por índice de agente).
 ---
-## Ítem 25. Tope configurable del radio dinámico de percepción
+## Ítem 25. Tope configurable del radio dinámico de percepción (HECHO)
 **Prioridad:** baja. **Depende de:** ítem 24 (mediciones).
 **Por qué es necesario.** Con un radio dinámico de agentes o fuentes, `pairBuilder.finish` fija la
 cota de consulta en la diagonal de la grilla. La consulta devuelve todos los agentes del mundo y evalúa
@@ -1220,3 +1221,11 @@ desconocidas se reportan.
 > `JsonImporter` y compara.
 
 **Aceptación.** Test que falla si se pierde algún campo en la ida y vuelta.
+---
+## Ítem 36. Test del diálogo "Project settings" y de la migración Drift v3
+**Prioridad:** baja. **Depende de:** ítem 25.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: prueba de widget del diálogo de
+> `max_perception_radius` (valor inicial, validación, guardado) y test de `onUpgrade` de la versión 2
+> a la 3 de Drift.
+**Aceptación.** Los tests fallan si el diálogo no guarda o si la migración no agrega la columna.
