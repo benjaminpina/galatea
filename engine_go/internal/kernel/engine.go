@@ -318,6 +318,25 @@ func Build(db *storage.DB, cfg EngineConfig) (*Engine, error) {
 			// ("behavior_cost.<behaviorIdx>.<nutrientIdx>"). Previously this
 			// used a "behavior_cost_named.*" key that reference.go never read,
 			// so the behavior_costs table had no effect at all.
+			// "Feed" is generic: its row for nutrient n is the cost, in
+			// nutrient n, of feeding on ANY source (item 51). The legacy
+			// CostosAlimentacion is a feed-behavior x nutrient matrix, but the
+			// editor and the schema only hold one Feed cost per nutrient. Before,
+			// that formula was compiled only for the Feed_<n> x n cell, and the
+			// cells Feed_<m> x n (m != n) were never set, so they took the
+			// default cost of 1: feeding on water silently charged 1 of every
+			// other nutrient, which starved the agents (item 51).
+			if behavior == "Feed" {
+				for m := 0; m < w.Config.NumResourceTypes; m++ {
+					bIdx := behaviorNameToIndex(behavior, m, w.Config)
+					if bIdx < 0 {
+						continue
+					}
+					registry.Compile(
+						fmt.Sprintf("behavior_cost.%d.%d", bIdx, nIdx), costF)
+				}
+				continue
+			}
 			bIdx := behaviorNameToIndex(behavior, nIdx, w.Config)
 			if bIdx < 0 {
 				continue

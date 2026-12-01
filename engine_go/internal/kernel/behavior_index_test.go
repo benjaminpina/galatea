@@ -167,6 +167,60 @@ func TestBehaviorIndexCostsChargedToCorrectBehavior(t *testing.T) {
 	}
 }
 
+// The generic "Feed" cost of a nutrient is charged in that nutrient whichever
+// source the agent feeds on (item 51). Before, only the Feed_<n> x n cell was
+// set: feeding on one source charged the default cost (1) of every other
+// nutrient, which silently starved agents in the validation scenarios.
+func TestFeedCostAppliesToEveryFeedBehavior(t *testing.T) {
+	db := setupTestDB(t)
+	defer db.Close()
+	_, cfg, _, _ := builderEnv(t, db)
+	if cfg.NumNutrients < 2 || cfg.NumResourceTypes < 2 {
+		t.Skip("needs at least two nutrients")
+	}
+	rows, err := db.Conn.Query("SELECT id FROM nutrients ORDER BY sort_order, id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	// Nutrient 0 costs 0 and nutrient 1 costs 7; further nutrients have no row.
+	for i, f := range []string{"0", "7"} {
+		if _, err := db.Conn.Exec(
+			`INSERT INTO behavior_costs (behavior, nutrient_id, cost_formula) VALUES ('Feed', ?, ?)`,
+			ids[i], f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e, err := Build(db, DefaultEngineConfig(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := e.World
+	a := w.Agents
+	nn := cfg.NumNutrients
+	for src := 0; src < cfg.NumResourceTypes; src++ {
+		for r := 0; r < nn; r++ {
+			a.Reserves[r] = 1000
+		}
+		a.Decision[0] = uint8(behaviorNameToIndex("Feed", src, cfg))
+		systems.EvalRefValues(w, 0, e.Registry, e.Eval, e.EnvBuilder, e.agentRef)
+		systems.ChargeNutrients(w, 0, e.agentRef.BehaviorCosts)
+		for n, want := range []int32{0, 7} {
+			if got := 1000 - a.Reserves[n]; got != want {
+				t.Errorf("feeding on source %d charged %d of nutrient %d, want %d", src, got, n, want)
+			}
+		}
+	}
+}
+
 // Egg viability weights written by the editor (Egg_Survive / Egg_Die columns of
 // the agent matrix) are the ones EvaluateEggViability reads.
 func TestBehaviorIndexEggColumnsReadByEggs(t *testing.T) {
