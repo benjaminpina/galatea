@@ -89,6 +89,20 @@ Una diferencia explicada por esta lista no cuenta como falla.
     (`CierraCiclo` tras las cópulas); los resultados del ítem 48 se obtuvieron
     con el legacy original. Efecto en S0, ciclos 601 a 1000: fracción de reposo
     0.258 en el legacy original y 0.182 corregido (engine 0.176).
+13. **Orden de lista en el tercer paso de `Itera` del legacy** (añadida en el
+    ítem 53). `Actua`, `CobraNutrimentos` y `Actualiza` recorren `ListaAgentes`
+    en orden de lista, y los agentes nuevos se añaden al final. Con fuentes
+    escasas (unos 10 por ciclo cada una), los agentes viejos comen primero y los
+    jóvenes encuentran la fuente vacía, así que la inanición cae sobre ellos
+    (en S0, 53 % de las muertes por inanición a edades de 100 a 200 ciclos
+    contra 43 % en el engine). Depende del orden de la lista, no del modelo. El
+    engine recorre una permutación aleatoria nueva en cada ciclo. La
+    comparación del ítem 53 y posteriores usa `legacy/Proyectos.pas` de este
+    directorio, que recorre ese paso en orden aleatorio (Fisher-Yates). Los
+    resultados del ítem 48 se obtuvieron con el legacy original. Efecto en S0,
+    ciclos 601 a 1000 (15 corridas por sistema): inanición por agente y ciclo
+    0.00131 en el legacy original, 0.00076 corregido, 0.00061 en el engine
+    (0.00080 con `--legacy-sperm`, que aísla la diferencia 10).
 Si aparece una diferencia que ninguno de estos puntos explica, abre un ítem
 nuevo.
 

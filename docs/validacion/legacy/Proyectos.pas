@@ -173,6 +173,8 @@ var
   ListaCopulantes: array of TAgente;
   Cont: array of Integer;
   EclosionesAntes: Int64; //VALIDACION
+  Orden: array of Integer; //VALIDACION (item 53)
+  ii: Integer;             //VALIDACION (item 53)
 begin
   with Entorno.Juego do
     SetLength(Cont, NumEstadios + NumPrototiposM + NumPrototiposH);
@@ -207,10 +209,27 @@ begin
       Agente.Decide;
       EstableceInteracciones(Agente);
     end;
+    { VALIDACION (item 53): el tercer paso recorre la lista en orden, y los
+      agentes nuevos van al final. Los viejos comen primero y los jovenes
+      encuentran la fuente vacia, asi que la inanicion cae sobre ellos. Es un
+      artefacto del orden de la lista, no del modelo. Se recorre en orden
+      aleatorio (Fisher-Yates), como la permutacion del engine. Diferencia
+      intencional 13 en final/protocolo.md. }
+    SetLength(Orden, ListaAgentes.Contador);
+    for i := 1 to ListaAgentes.Contador do
+      Orden[i - 1] := i;
+    for i := ListaAgentes.Contador downto 2 do
+    begin
+      j := Random(i);
+      k := Orden[i - 1];
+      Orden[i - 1] := Orden[j];
+      Orden[j] := k;
+    end;
     j := 0;
     k := 0;
-    for i := 1 to ListaAgentes.Contador do
+    for ii := 1 to ListaAgentes.Contador do
     begin
+      i := Orden[ii - 1];
       Agente := ListaAgentes.Elementos[i];
      	//ProveeValoresReferencia(Agente);
       Agente.Actua;

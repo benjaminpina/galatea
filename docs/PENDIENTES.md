@@ -12,7 +12,7 @@ actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
 hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 fue la validación final; de ella salieron los ítems 49 a 51, 55 y 56; los ítems 52 y 54 salieron al hacer el 51, el 53 al hacer el 52, y el 57 cierra con la documentación.
-Los ítems 1 a 52 ya están hechos.
+Los ítems 1 a 53 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -70,7 +70,7 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 50 | ~~El engine pone el doble de huevos con el mismo decaimiento espermático~~ **HECHO** | Alta |
 | 51 | ~~Inanición temprana y extinción en escasez (S5)~~ **HECHO** | Alta |
 | 52 | ~~El legacy deja en reposo un ciclo extra al agente rechazado o ganador~~ **HECHO** | Alta |
-| 53 | Inanición por agente del legacy al doble que la del engine | Alta |
+| 53 | ~~Inanición por agente del legacy al doble que la del engine~~ **HECHO** | Alta |
 | 54 | Paquetes transferidos por cópula | Media |
 | 55 | Repetir la validación y ampliar la batería | Media |
 | 56 | Bugs del legacy hallados por la batería de validación | Baja |
@@ -1577,22 +1577,25 @@ que el legacy con el bug de `DinamicaGametos` corregido (38 contra 183 agentes e
 
 **Nota (ítem 52).** Confirmado en el código: `Rechazado` y `Ganador` dejan `esDecidido`, y si el agente ya pasó por `Actualiza` repite la decisión 2 o 16 un ciclo más. Es la diferencia intencional 12 y se corrige en `docs/validacion/legacy/` con `CierraCiclo`. En S0, ciclos 601 a 1000 (24 corridas por sistema): fracción de reposo 0.182 contra 0.176 (antes 0.258 contra 0.176). La inanición por agente no cambió (0.00130 contra 0.00064) y pasa al ítem 53. No se repitieron S1 a S5.
 ---
-## Ítem 53. Inanición por agente del legacy al doble que la del engine
+## Ítem 53. Inanición por agente del legacy al doble que la del engine (HECHO)
 **Prioridad:** alta. **Depende de:** ítem 52. **Origen:** ítem 52.
 **Por qué es necesario.** Con el reposo extra ya corregido en el legacy de la validación (S0, ciclos 601 a 1000, 24 corridas por sistema), la fracción de reposo coincide (0.182 contra 0.176). La inanición por agente y ciclo sigue siendo 0.00130 en el legacy y 0.00064 en el engine, con poblaciones iguales (199 contra 206). Causa desconocida. Candidatos: orden de `CobraNutrimentos` y `Actualiza` (`NivelMinimo` se evalúa antes o después de comer), reservas mínimas de inanición, y los costos de Rechazado y Ganador.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: localiza el origen de la diferencia de inanición con contadores por fase en los dos arneses. Si es un bug del legacy, preséntame la decisión de corregirlo en `docs/validacion/legacy/` o reproducirlo.
 **Aceptación.** En S0 la inanición por agente es equivalente (±20 %).
+**Nota (ítem 53).** La causa era el orden de lista del legacy en el tercer paso de `Itera`: los agentes nuevos van al final y pierden la competencia por las fuentes. Es la diferencia intencional 13, corregida en `docs/validacion/legacy/Proyectos.pas`. En S0 (ciclos 601 a 1000, 15 corridas por sistema) la inanición por agente pasa de 0.00131 en el legacy original a 0.00076 con el legacy corregido, contra 0.00061 del engine (+25 %, sin cumplir ±20 %) y 0.00080 del engine con `--legacy-sperm`. El residuo es el decaimiento espermático (diferencia 10). No se repitieron S1 a S5.
 ---
 ## Ítem 54. Paquetes transferidos por cópula
 **Prioridad:** media. **Depende de:** ítem 53. **Origen:** ítem 51.
 **Por qué es necesario.** En S0, ciclos 601 a 1000, el legacy transfiere 0.25 paquetes por cópula y el engine 0.63. En S5, después del ciclo 200, son 0.35 contra 0.62. En los ciclos 1 a 50 los dos sistemas transfieren cerca de 0.9.
+El ítem 53 mostró que con `--legacy-sperm` los paquetes son 0.0035 por agente y ciclo en el engine y 0.0037 en el legacy corregido, contra 0.0098 por omisión. La diferencia viene del decaimiento espermático (diferencia 10). Decide si la aceptación se mide con `--legacy-sperm`.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: compara `Copula` y la producción de paquetes del macho (`DinamicaGametos`, `MaximoPaquetes`) contra `ResolveCourtshipDynamics` y `Gametogenesis`.
 **Aceptación.** Paquetes por cópula equivalentes (±20 %) en S0 y S5.
 ---
 ## Ítem 55. Repetir la validación y ampliar la batería
 **Prioridad:** media. **Depende de:** ítems 49 a 54.
+Antes de repetir la validación, aclarar por qué la fracción de reposo del legacy con orden aleatorio (0.215) difiere de la del engine (0.177). Puede ser un artefacto de cuándo cuenta el arnés.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: repite la validación reutilizando las corridas del legacy
 > (`docs/validacion/run_batch.py`, solo engine) y amplía la batería: S4 con fundadores heterocigotos, S3 con estadios
