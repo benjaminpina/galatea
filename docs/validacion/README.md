@@ -21,6 +21,7 @@ Dos validaciones, en orden:
 | `legacy/ValContadores.pas`, `legacy/Agentes.pas`, `legacy/Proyectos.pas` | Copias de las unidades del legacy con contadores de eventos (marcados `VALIDACION`) y las guardas de punteros liberados. `legacy_pascal/` no se modifica. |
 | `legacy/Agentes.pas` (ítem 50) | Además de los contadores, corrige `DinamicaGametos`: `CanPosible := i - 1`. El legacy original produce un gameto que no puede pagar y deja reservas negativas (diferencia intencional 7 en `final/protocolo.md`). |
 | `legacy/Entornos.pas` | Copia de `legacy_pascal/Entornos.pas` con una sola diferencia (ítem 49): `AgenteAdultoContiguo` y `AgenteAdultoSexoOpuestoContiguo` comprueban siempre que el candidato esté indeciso y regular, también cuando es el único. Ver diferencia intencional 11 en `final/protocolo.md`. |
+| `legacy/Agentes.pas`, `legacy/Proyectos.pas` (ítem 52) | Además, `TAgente.CierraCiclo` deja a todos los agentes indecisos tras las cópulas, para que `Rechazado` y `Ganador` no provoquen un ciclo extra de reposo (diferencia intencional 12 en `final/protocolo.md`). |
 | `../../engine_go/cmd/validate` | Arnés del engine. Mismas columnas. Banderas `--seed`, `--sites-only` y `--legacy-sperm`. |
 | `setup_root.sh` | Compila los dos arneses, genera los escenarios y registra el entorno. |
 | `run_batch.py` | Lanza las corridas por tandas, en paralelo y reanudables. Imprime una línea de avance por minuto. |

@@ -288,6 +288,7 @@ type
     procedure Ganador;
     procedure Rechazado;
     procedure Regular;
+    procedure CierraCiclo; //VALIDACION (item 52)
     procedure ForzarReposo;
     procedure ForzarSituacion(SituacionNueva: TSituacion);
     procedure TerminarCortejoConCopula;
@@ -1573,6 +1574,17 @@ begin
   Interactuante := nil;
   FDecision := 2;
   Tiempo.InteraccionActual := 0;
+end;
+
+{ VALIDACION (item 52): Rechazado y Ganador dejan FEstado := esDecidido. Si el
+  agente ya paso por Actualiza en este ciclo (indice menor que el del
+  contendiente), el estado persiste al ciclo siguiente, Decide sale sin
+  sortear y el agente repite la decision 2 o 16. Es un ciclo extra de reposo
+  que depende del orden de la lista. Se corrige cerrando cada ciclo con todos
+  los agentes indecisos, como hace el engine. }
+procedure TAgente.CierraCiclo;
+begin
+  FEstado := esIndeciso;
 end;
 
 procedure TAgente.Regular;

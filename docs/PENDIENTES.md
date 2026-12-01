@@ -11,8 +11,8 @@ Origen de la lista: historial de trabajo de las sesiones anteriores, lectura del
 actual (grep de TODO y aproximaciones) y revisión de `docs/MIGRATION_REPORT.md`.
 Los ítems 1 a 9, 11 a 31 y 33 a 42 son hallazgos concretos con archivo y línea aproximada. El ítem 10
 fue el repaso sistemático (hecho) y de él salieron los ítems 11, 13 a 24 y 26 (el ítem 27 salió al hacer el 26; los ítems 12 y 23 se
-hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 fue la validación final; de ella salieron los ítems 49 a 51, 54 y 55; los ítems 52 y 53 salieron al hacer el 51, y el 56 cierra con la documentación.
-Los ítems 1 a 51 ya están hechos.
+hallaron al hacer el 11, los ítems 20 y 21 al hacer el 19 y el ítem 25 al hacer el 24). El ítem 28 salió al hacer el 27 y el ítem 30 al hacer el 29. Los ítems 29 y 31 salieron al intentar el 32 y lo bloquean. Los ítems 33 y 34 salieron al avanzar el 32; el 35 salió al hacer el 33; el 42 salió al hacer el 37; el 40 salió al hacer el 39; el 45 salió al hacer el 44. El ítem 32 es opcional. El ítem 46 salió al hacer el 45. El ítem 48 fue la validación final; de ella salieron los ítems 49 a 51, 55 y 56; los ítems 52 y 54 salieron al hacer el 51, el 53 al hacer el 52, y el 57 cierra con la documentación.
+Los ítems 1 a 52 ya están hechos.
 Los hallazgos nuevos se insertan según su severidad después del último ítem hecho y se renumeran
 los pendientes; los ítems ya hechos conservan su número y su lugar.
 
@@ -69,11 +69,12 @@ los pendientes; los ítems ya hechos conservan su número y su lugar.
 | 49 | ~~El engine inicia menos cortejos y cópulas desde el ciclo 1~~ **HECHO** | Alta |
 | 50 | ~~El engine pone el doble de huevos con el mismo decaimiento espermático~~ **HECHO** | Alta |
 | 51 | ~~Inanición temprana y extinción en escasez (S5)~~ **HECHO** | Alta |
-| 52 | El legacy deja en reposo un ciclo extra al agente rechazado o ganador | Alta |
-| 53 | Paquetes transferidos por cópula | Media |
-| 54 | Repetir la validación y ampliar la batería | Media |
-| 55 | Bugs del legacy hallados por la batería de validación | Baja |
-| 56 | Actualizar la documentación y las métricas | Final |
+| 52 | ~~El legacy deja en reposo un ciclo extra al agente rechazado o ganador~~ **HECHO** | Alta |
+| 53 | Inanición por agente del legacy al doble que la del engine | Alta |
+| 54 | Paquetes transferidos por cópula | Media |
+| 55 | Repetir la validación y ampliar la batería | Media |
+| 56 | Bugs del legacy hallados por la batería de validación | Baja |
+| 57 | Actualizar la documentación y las métricas | Final |
 
 ---
 
@@ -1460,7 +1461,7 @@ de los seis operadores del editor.
 **Resultado.** Veredicto: **no validada** (33 de 42 métricas primarias diferentes, 3 equivalentes,
 6 no concluyentes). Informe en `docs/validacion/final/informe.md`. No se cumplieron el N por potencia
 (30 corridas en vez de 90 a 700), los controles equivalentes (tandas de 15) ni varios estadios en S3
-(bug del legacy). Origen de los ítems 49 a 51, 54 y 55.
+(bug del legacy). Origen de los ítems 49 a 51, 55 y 56.
 **Nota (ítem 33).** La comparación arrastra una diferencia aceptada: el engine permite ovipositar
 sobre un agente portador contiguo y el legacy solo con un sitio contiguo. Hay que contarla al
 interpretar discrepancias de población, o decidir si la batería restringe temporalmente el engine a
@@ -1567,29 +1568,38 @@ que el legacy con el bug de `DinamicaGametos` corregido (38 contra 183 agentes e
 **Aceptación.** Muertes por inanición de los ciclos 1 a 50 y mediana de extinción equivalentes en S5; inanición por agente y población equivalentes (±20 %) en S0 frente al legacy corregido.
 **Nota (ítem 51).** La alimentación (`actFeed`) y la regeneración (`RegenerateResources`) ya eran equivalentes a `Comer` y `TDinamico.Actualiza`. La causa era la carga de `behavior_costs` en `engine.go`: el costo "Feed" de un nutriente solo se compilaba para la celda Feed_n × n, y las celdas Feed_m × n (m ≠ n) tomaban el costo por omisión de 1. Comer agua cobraba 1 de azúcar y al revés, en todos los escenarios. Ahora el costo "Feed" del nutriente n se cobra en n al alimentarse de cualquier fuente (test `TestFeedCostAppliesToEveryFeedBehavior`). Resultados frente al legacy corregido: en S5 (40 corridas por sistema, 2000 ciclos) la inanición de los ciclos 1 a 50 es 0.03 por corrida en el legacy y 0 en el engine (antes 1.54); los dos se extinguen en las 40 corridas, con mediana 739 en el legacy y 902 en el engine (+22 %, log-rank p = 0.09), sin equivalencia demostrada. En S0 (24 corridas por sistema, ciclos 401 a 1000) la población es 180.1 ± 3.8 contra 180.0 ± 4.4 (antes 42), pero la inanición por agente y ciclo es 0.00108 contra 0.00060 (−44 %); esa diferencia pasa al ítem 52. Este bug invalida los resultados del ítem 48 en todos los escenarios; S1 a S4 no se repitieron (ítem 54). El esquema guarda un solo costo "Feed" por nutriente, no la matriz completa de `CostosAlimentacion` del legacy.
 ---
-## Ítem 52. El legacy deja en reposo un ciclo extra al agente rechazado o ganador
+## Ítem 52. El legacy deja en reposo un ciclo extra al agente rechazado o ganador (HECHO)
 **Prioridad:** alta. **Depende de:** ítem 51. **Origen:** ítem 51.
 **Por qué es necesario.** En S0, ciclos 601 a 1000, el legacy decide reposar en el 25.8 % de los ciclos de agente y el engine en el 17.6 %. El legacy además tiene casi el doble de inanición por agente (0.00124 contra 0.00065), aunque las dos poblaciones son iguales. Hipótesis medida en una corrida de 400 ciclos: 948 de 13384 agentes regulares empiezan su decisión ya decididos. `TAgente.Rechazado` y `TAgente.Ganador` ponen `FEstado := esDecidido` en la fase de acción. Si el agente ya pasó por `Actualiza`, que es lo que lo vuelve indeciso, en el ciclo siguiente se salta `Decide` y repite la decisión 2 (reposar) o la 16. El engine pone a todos como indecisos al final de cada ciclo.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: confirma la hipótesis. Después presenta al usuario la decisión: declararlo como bug del legacy (diferencia 12) y corregirlo en `docs/validacion/legacy/`, o reproducirlo en el engine.
 **Aceptación.** Con la opción elegida, en S0 la fracción de reposo y la inanición por agente son equivalentes (±20 %).
+
+**Nota (ítem 52).** Confirmado en el código: `Rechazado` y `Ganador` dejan `esDecidido`, y si el agente ya pasó por `Actualiza` repite la decisión 2 o 16 un ciclo más. Es la diferencia intencional 12 y se corrige en `docs/validacion/legacy/` con `CierraCiclo`. En S0, ciclos 601 a 1000 (24 corridas por sistema): fracción de reposo 0.182 contra 0.176 (antes 0.258 contra 0.176). La inanición por agente no cambió (0.00130 contra 0.00064) y pasa al ítem 53. No se repitieron S1 a S5.
 ---
-## Ítem 53. Paquetes transferidos por cópula
-**Prioridad:** media. **Depende de:** ítem 52. **Origen:** ítem 51.
+## Ítem 53. Inanición por agente del legacy al doble que la del engine
+**Prioridad:** alta. **Depende de:** ítem 52. **Origen:** ítem 52.
+**Por qué es necesario.** Con el reposo extra ya corregido en el legacy de la validación (S0, ciclos 601 a 1000, 24 corridas por sistema), la fracción de reposo coincide (0.182 contra 0.176). La inanición por agente y ciclo sigue siendo 0.00130 en el legacy y 0.00064 en el engine, con poblaciones iguales (199 contra 206). Causa desconocida. Candidatos: orden de `CobraNutrimentos` y `Actualiza` (`NivelMinimo` se evalúa antes o después de comer), reservas mínimas de inanición, y los costos de Rechazado y Ganador.
+**Prompt.**
+> Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: localiza el origen de la diferencia de inanición con contadores por fase en los dos arneses. Si es un bug del legacy, preséntame la decisión de corregirlo en `docs/validacion/legacy/` o reproducirlo.
+**Aceptación.** En S0 la inanición por agente es equivalente (±20 %).
+---
+## Ítem 54. Paquetes transferidos por cópula
+**Prioridad:** media. **Depende de:** ítem 53. **Origen:** ítem 51.
 **Por qué es necesario.** En S0, ciclos 601 a 1000, el legacy transfiere 0.25 paquetes por cópula y el engine 0.63. En S5, después del ciclo 200, son 0.35 contra 0.62. En los ciclos 1 a 50 los dos sistemas transfieren cerca de 0.9.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: compara `Copula` y la producción de paquetes del macho (`DinamicaGametos`, `MaximoPaquetes`) contra `ResolveCourtshipDynamics` y `Gametogenesis`.
 **Aceptación.** Paquetes por cópula equivalentes (±20 %) en S0 y S5.
 ---
-## Ítem 54. Repetir la validación y ampliar la batería
-**Prioridad:** media. **Depende de:** ítems 49 a 53.
+## Ítem 55. Repetir la validación y ampliar la batería
+**Prioridad:** media. **Depende de:** ítems 49 a 54.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: repite la validación reutilizando las corridas del legacy
 > (`docs/validacion/run_batch.py`, solo engine) y amplía la batería: S4 con fundadores heterocigotos, S3 con estadios
 > ligados, y controles con N suficiente para demostrar equivalencia.
 **Aceptación.** Informe nuevo en `docs/validacion/final/` con veredicto por métrica.
 ---
-## Ítem 55. Bugs del legacy hallados por la batería de validación
+## Ítem 56. Bugs del legacy hallados por la batería de validación
 **Prioridad:** baja. **Depende de:** ninguno.
 **Prompt.**
 > Lee docs/PENDIENTES.md, sección "Contexto común". Tarea: documenta en `docs/MIGRATION_REPORT.md` `Combate[i,0]`
@@ -1597,10 +1607,10 @@ que el legacy con el bug de `DinamicaGametos` corregido (38 contra 183 agentes e
 > `Coordenadas fuera de intervalo` con muchos agentes; decide con el usuario cuáles replicar.
 **Aceptación.** Sección en `MIGRATION_REPORT.md` con cada bug y su decisión.
 ---
-## Ítem 56. Actualizar la documentación y las métricas
+## Ítem 57. Actualizar la documentación y las métricas
 
 **Prioridad:** final. **Depende de:** ítems 3 (mediciones reales) y 10 a 23 (estado final de
-fidelidad). También de los ítems 32 y 48 (validación rápida y validación final, en `docs/validacion/`) y de los ítems 49 a 55.
+fidelidad). También de los ítems 32 y 48 (validación rápida y validación final, en `docs/validacion/`) y de los ítems 49 a 56.
 
 **Por qué va en este lugar.** Documentar antes de medir obligaría a reescribir las cifras.
 Debe ser el último ítem.

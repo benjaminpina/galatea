@@ -260,6 +260,10 @@ begin
     for i := 1 to k do
       if Assigned(ListaCopulantes[i-1]) then
         Copula(ListaCopulantes[i-1]);           //Realizando cópulas
+    { VALIDACION (item 52): ningun agente empieza el ciclo siguiente ya
+      decidido por un Rechazado o Ganador llamado tras su Actualiza. }
+    for i := 1 to ListaAgentes.Contador do
+      ListaAgentes.Elementos[i].CierraCiclo;
     EclosionesAntes := ValC[vcEclosiones]; //VALIDACION
     for i := 1 to ListaHuevos.Contador do
     begin

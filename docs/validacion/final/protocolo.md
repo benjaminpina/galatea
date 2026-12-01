@@ -78,6 +78,17 @@ Una diferencia explicada por esta lista no cuenta como falla.
     posteriores usa `legacy/Entornos.pas` de este directorio, que aplica la
     comprobación siempre; los resultados de la validación del ítem 48 se
     obtuvieron con el legacy original.
+12. **Ciclo extra de reposo tras `Rechazado` o `Ganador` en el legacy**
+    (añadida en el ítem 52). Las dos rutinas ponen `FEstado := esDecidido`. Si
+    el agente afectado ya pasó por `Actualiza` en ese ciclo (índice menor que el
+    del contendiente), el estado persiste, el ciclo siguiente `Decide` sale sin
+    sortear y el agente repite la decisión 2 o 16. Depende del orden de la
+    lista, no del modelo, así que es un bug. El engine deja a todos indecisos al
+    cerrar el ciclo. La comparación de los ítems 52 y posteriores usa
+    `legacy/Agentes.pas` y `legacy/Proyectos.pas` de este directorio
+    (`CierraCiclo` tras las cópulas); los resultados del ítem 48 se obtuvieron
+    con el legacy original. Efecto en S0, ciclos 601 a 1000: fracción de reposo
+    0.258 en el legacy original y 0.182 corregido (engine 0.176).
 Si aparece una diferencia que ninguno de estos puntos explica, abre un ítem
 nuevo.
 
